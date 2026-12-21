@@ -24,26 +24,34 @@ type Model struct {
 
 // App owns the store and the backend services the shell composes.
 type App struct {
-	Store        *ui.Store[Model]
-	Home         *services.HomeService
-	Instances    *instances.Manager
-	Selected     *ui.Signal[string]
-	View         *ui.Signal[ViewState]
-	Query        *ui.Signal[string]
-	LoaderFilter *ui.Signal[string]
-	Sort         *ui.Signal[string]
-	Filtered     *ui.Memo[[]instances.Instance]
-	Activity     *ui.Signal[Activity]
-	Create       *ui.Signal[CreateState]
-	Detail       *ui.Signal[DetailState]
-	Delete       *ui.Signal[DeleteState]
-	CreateOpen   *ui.Signal[bool]
-	DetailOpen   *ui.Signal[bool]
-	DeleteOpen   *ui.Signal[bool]
-	DiscardOpen  *ui.Signal[bool]
-	System       *services.SystemService
-	InstancesSvc *services.InstanceService
-	Post         func(func())
+	Store               *ui.Store[Model]
+	Home                *services.HomeService
+	Instances           *instances.Manager
+	Selected            *ui.Signal[string]
+	View                *ui.Signal[ViewState]
+	Query               *ui.Signal[string]
+	LoaderFilter        *ui.Signal[string]
+	Sort                *ui.Signal[string]
+	Filtered            *ui.Memo[[]instances.Instance]
+	Activity            *ui.Signal[Activity]
+	Create              *ui.Signal[CreateState]
+	Detail              *ui.Signal[DetailState]
+	Delete              *ui.Signal[DeleteState]
+	CreateOpen          *ui.Signal[bool]
+	DetailOpen          *ui.Signal[bool]
+	DeleteOpen          *ui.Signal[bool]
+	DiscardOpen         *ui.Signal[bool]
+	System              *services.SystemService
+	Presence            *services.PresenceService
+	Accounts            *services.AccountService
+	InstancesSvc        *services.InstanceService
+	Post                func(func())
+	ApplyTheme          func(setting string)
+	ApplyMotion         func(mode string)
+	Settings            *ui.Signal[SettingsState]
+	SettingsOpen        *ui.Signal[bool]
+	SettingsDiscardOpen *ui.Signal[bool]
+	Setup               *ui.Signal[SetupState]
 }
 
 // NewApp builds the model empty; callers fill it from services.
@@ -58,6 +66,7 @@ func NewApp() *App {
 	a.InitLibrary()
 	a.InitActivity()
 	a.InitDialogs()
+	a.InitSettings()
 	return a
 }
 
