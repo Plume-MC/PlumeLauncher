@@ -139,7 +139,7 @@ func javaStep(a *appmodel.App) {
 			ui.Text("Scanning...").Style(mutedSt)
 		}, func() {
 			ui.Show(func() bool { return len(a.Setup.Get().JavaList) == 0 }, func() {
-				ui.Text("No Java found. Download one below or skip to set a path later in Settings.").Style(mutedSt)
+				ui.Text("No Java found. Continue to skip; you can set a Java path later in Settings.").Style(mutedSt)
 			}, func() {
 				ui.Column().Style(s.Gap(6)).Children(func() {
 					for _, j := range a.Setup.Peek().JavaList {

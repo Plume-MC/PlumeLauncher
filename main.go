@@ -150,7 +150,6 @@ func main() {
 		}
 		fn()
 	}
-	_ = accountService
 
 	askClose := ui.NewSignal(false)
 	allowClose := false
