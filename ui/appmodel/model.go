@@ -27,6 +27,7 @@ type App struct {
 	Instances *instances.Manager
 	Selected  *ui.Signal[string]
 	View      *ui.Signal[ViewState]
+	Query     *ui.Signal[string]
 	Filtered  *ui.Memo[[]instances.Instance]
 }
 
@@ -130,9 +131,11 @@ type ViewState struct {
 // InitLibrary wires the derived filtered list. Call once from NewApp.
 func (a *App) InitLibrary() {
 	a.View = ui.NewSignal(ViewState{Sort: "newest"})
+	a.Query = ui.NewSignal("")
 	a.Filtered = ui.NewMemoFunc(func() []instances.Instance {
 		m := a.Store.Get()
 		v := a.View.Get()
+		v.Search = a.Query.Get()
 		out := make([]instances.Instance, 0, len(m.Instances))
 		for _, inst := range m.Instances {
 			if v.LoaderFilter != "" && string(inst.Loader) != v.LoaderFilter {

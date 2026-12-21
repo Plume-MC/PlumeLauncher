@@ -89,7 +89,7 @@ func TestFilteredListSearchLoaderSort(t *testing.T) {
 	if got := names(); !slices.Equal(got, []string{"Beta", "Gamma"}) {
 		t.Fatalf("loader filter = %v", got)
 	}
-	a.SetView(func(v *ViewState) { v.Search = "gam" })
+	a.Query.Set("gam")
 	if got := names(); !slices.Equal(got, []string{"Gamma"}) {
 		t.Fatalf("search = %v", got)
 	}
