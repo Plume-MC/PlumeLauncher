@@ -66,10 +66,13 @@ type EventSink interface {
 	Emit(Event)
 }
 
-// eventFunc adapts a plain Go func to EventSink.
-type eventFunc func(Event)
+// SinkFunc adapts a plain Go func to EventSink.
+type SinkFunc func(Event)
 
-func (f eventFunc) Emit(e Event) { f(e) }
+func (f SinkFunc) Emit(e Event) { f(e) }
+
+// eventFunc is the historical name kept for internal adapters.
+type eventFunc = SinkFunc
 
 func emit(sink EventSink, name string, data any) {
 	if sink != nil {

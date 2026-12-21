@@ -1,0 +1,6 @@
+{
+  "name": "Plume Launcher",
+  "identifier": "com.plumemc.plumelauncher",
+  "version": "1.2.0",
+  "out": "build"
+}
