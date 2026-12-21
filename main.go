@@ -70,7 +70,7 @@ func main() {
 	accountService := &services.AccountService{DataRoot: config.DataRoot, Keyring: auth.OSKeyring{}}
 	instanceManager := instances.NewManager(config.DataRoot, defaults)
 	launchService := &services.LaunchService{DataRoot: config.DataRoot, Registry: registry, Instances: instanceManager, Logger: logger, Presence: presenceClient}
-	_ = &services.InstanceService{DataRoot: config.DataRoot, Manager: instanceManager}
+	instanceService := &services.InstanceService{DataRoot: config.DataRoot, Manager: instanceManager}
 	javaDL := runtimes.NewJavaDownloader(config.DataRoot)
 	runtimeM := runtimes.NewRuntimeManager(config.DataRoot)
 
@@ -103,13 +103,22 @@ func main() {
 	})
 	launchService.Events = sink
 	a.Home.Events = sink
-	_ = &services.SystemService{
+	systemSvc := &services.SystemService{
 		DataRoot: config.DataRoot,
 		Defaults: defaults,
 		JavaDL:   javaDL,
 		RuntimeM: runtimeM,
 		Presence: presenceClient,
 		Emit:     func(name string, data any) { sink.Emit(services.Event{Name: name, Data: data}) },
+	}
+	a.InstancesSvc = instanceService
+	a.System = systemSvc
+	a.Post = func(fn func()) {
+		if winCtx != nil {
+			winCtx.Post(fn)
+			return
+		}
+		fn()
 	}
 	_ = accountService
 

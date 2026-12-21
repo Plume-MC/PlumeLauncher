@@ -37,6 +37,10 @@ type App struct {
 	Create       *ui.Signal[CreateState]
 	Detail       *ui.Signal[DetailState]
 	Delete       *ui.Signal[DeleteState]
+	CreateOpen   *ui.Signal[bool]
+	DetailOpen   *ui.Signal[bool]
+	DeleteOpen   *ui.Signal[bool]
+	DiscardOpen  *ui.Signal[bool]
 	System       *services.SystemService
 	InstancesSvc *services.InstanceService
 	Post         func(func())

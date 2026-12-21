@@ -70,6 +70,10 @@ type DeleteState struct {
 
 // InitDialogs creates the dialog signals. Call in NewApp.
 func (a *App) InitDialogs() {
+	a.CreateOpen = ui.NewSignal(false)
+	a.DetailOpen = ui.NewSignal(false)
+	a.DeleteOpen = ui.NewSignal(false)
+	a.DiscardOpen = ui.NewSignal(false)
 	a.Create = ui.NewSignalFunc(CreateState{Loader: "vanilla"}, func(x, y CreateState) bool {
 		return x.Open == y.Open && x.Name == y.Name && x.Loader == y.Loader && x.Version == y.Version &&
 			x.LoaderVersion == y.LoaderVersion && x.LoadingVersions == y.LoadingVersions && x.LoadingLoaders == y.LoadingLoaders &&
@@ -91,12 +95,14 @@ func (a *App) post(fn func()) {
 // current loader.
 func (a *App) OpenCreate() {
 	a.Create.Set(CreateState{Open: true, Loader: "vanilla"})
+	a.CreateOpen.Set(true)
 	a.loadCreateVersions()
 }
 
 // CloseCreate hides the dialog.
 func (a *App) CloseCreate() {
 	a.Create.Update(func(v CreateState) CreateState { v.Open = false; return v })
+	a.CreateOpen.Set(false)
 }
 
 // SetCreateLoader switches loader and reloads the version list.
@@ -231,6 +237,7 @@ func (a *App) OpenDetail(inst instances.Instance) {
 		Draft: settingsToDraft(inst.Settings), Saved: settingsToDraft(inst.Settings),
 	}
 	a.Detail.Set(d)
+	a.DetailOpen.Set(true)
 	a.ReloadIcon(inst.ID)
 	if a.System != nil {
 		go func() {
@@ -247,9 +254,31 @@ func (a *App) OpenDetail(inst instances.Instance) {
 	}
 }
 
+// AskDiscard opens the discard-unsaved-changes confirmation.
+func (a *App) AskDiscard() {
+	a.DiscardOpen.Set(true)
+}
+
+// CancelDiscard closes the discard confirmation.
+func (a *App) CancelDiscard() {
+	a.DiscardOpen.Set(false)
+}
+
+// DiscardAndClose closes the detail sheet, dropping the draft.
+func (a *App) DiscardAndClose() {
+	a.DiscardOpen.Set(false)
+	a.CloseDetail()
+}
+
+// PostUI runs fn on the UI thread via the configured Post hook.
+func (a *App) PostUI(fn func()) {
+	a.post(fn)
+}
+
 // CloseDetail hides the detail sheet.
 func (a *App) CloseDetail() {
 	a.Detail.Update(func(v DetailState) DetailState { v.Open = false; return v })
+	a.DetailOpen.Set(false)
 }
 
 // DetailDirty reports whether draft settings differ from saved.
@@ -420,11 +449,13 @@ func (a *App) ReloadIcon(id string) {
 // RequestDelete opens the delete confirmation for an instance.
 func (a *App) RequestDelete(id, name string) {
 	a.Delete.Set(DeleteState{Open: true, ID: id, Name: name})
+	a.DeleteOpen.Set(true)
 }
 
 // CancelDelete closes the delete confirmation.
 func (a *App) CancelDelete() {
 	a.Delete.Update(func(v DeleteState) DeleteState { v.Open = false; return v })
+	a.DeleteOpen.Set(false)
 }
 
 // ConfirmDelete deletes the instance and refreshes.
@@ -447,9 +478,14 @@ func (a *App) ConfirmDelete() {
 				return v
 			})
 			if err == nil {
+				a.DeleteOpen.Set(false)
 				a.Detail.Update(func(v DetailState) DetailState { v.Open = false; return v })
+				a.DetailOpen.Set(false)
 				a.refresh()
+				return
 			}
+			a.DeleteOpen.Set(false)
+			a.DeleteOpen.Set(true)
 		})
 	}()
 }

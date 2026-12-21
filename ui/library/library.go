@@ -54,6 +54,9 @@ func View(a *appmodel.App) {
 		header(a)
 		filters(a)
 		body(a)
+		CreateDialog(a)
+		DetailSheet(a)
+		DeleteDialog(a)
 	})
 }
 
@@ -63,7 +66,10 @@ func header(a *appmodel.App) {
 			ui.Text("Instance Library").Style(titleSt)
 			contextStrip(a)
 		})
-		ui.Button("Create instance").Label("Create instance").Style(createBtn).Disabled(true).OnClick(func() {})
+		ui.ButtonBase().Label("Create instance").Style(createBtn).OnClick(func() { a.OpenCreate() }).Children(func() {
+			ui.Icon(assets.Icon("plus")).Style(s.Width(14), s.Height(14))
+			ui.Text("Create instance")
+		})
 	})
 }
 
@@ -131,7 +137,14 @@ func card(a *appmodel.App, i instances.Instance) {
 		ui.Row().Style(cardHead).Children(func() {
 			ui.Image(assets.LoaderIcon(string(i.Loader))).Style(s.Width(44), s.Height(44), s.Radius(10))
 			ui.Column().Style(cardBody).Children(func() {
-				ui.Text(i.Name).Style(nameSt)
+				ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Start), s.Gap(6)).Children(func() {
+					ui.Text(i.Name).Style(nameSt)
+					ui.ButtonBase().Label("Open details for "+i.Name).Style(s.Width(24), s.Height(24), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.Palette.SurfaceHover))).OnClick(func() {
+						a.OpenDetail(i)
+					}).Children(func() {
+						ui.Icon(assets.Icon("dots-vertical")).Style(s.Width(14), s.Height(14))
+					})
+				})
 				ui.Row().Style(s.Gap(6), s.Wrap(true)).Children(func() {
 					ui.Text(i.MCVersion).Style(mono)
 					ui.Text(strings.ToLower(string(i.Loader))).Style(chipLoader(i.Loader))
