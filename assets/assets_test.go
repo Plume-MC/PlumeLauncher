@@ -50,3 +50,11 @@ func TestRegisterFonts(t *testing.T) {
 		t.Errorf("registered fonts not listed: sans=%v mono=%v", foundSans, foundMono)
 	}
 }
+
+func TestLoaderIconsDecode(t *testing.T) {
+	for _, name := range []string{"vanilla", "fabric", "quilt"} {
+		if LoaderIcon(name) == nil {
+			t.Errorf("loader %q missing", name)
+		}
+	}
+}

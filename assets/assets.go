@@ -20,6 +20,9 @@ var iconFiles embed.FS
 //go:embed plume-mark.svg plume-mark.png plume-logo.png plume-logo-512.png
 var brandFiles embed.FS
 
+//go:embed loaders/*.png
+var loaderFiles embed.FS
+
 // RegisterFonts registers the embedded Geist faces under the theme's
 // family names. Call once before the window opens.
 func RegisterFonts() {
@@ -42,6 +45,7 @@ var (
 	mark    *ui.Bitmap
 	logo    *ui.Bitmap
 	logo512 *ui.Bitmap
+	loaders map[string]*ui.Bitmap
 )
 
 func init() {
@@ -61,6 +65,18 @@ func init() {
 	mark = mustBitmap("plume-mark.png")
 	logo = mustBitmap("plume-logo.png")
 	logo512 = mustBitmap("plume-logo-512.png")
+	loaders = map[string]*ui.Bitmap{}
+	for _, name := range []string{"vanilla", "fabric", "quilt"} {
+		data, err := loaderFiles.ReadFile("loaders/" + name + ".png")
+		if err != nil {
+			log.Fatalf("assets: loader %s: %v", name, err)
+		}
+		b, err := ui.DecodeBitmap(data)
+		if err != nil {
+			log.Fatalf("assets: decode loader %s: %v", name, err)
+		}
+		loaders[name] = b
+	}
 }
 
 func mustBitmap(name string) *ui.Bitmap {
@@ -102,4 +118,13 @@ func MarkSVG() *ui.SVG {
 		log.Fatalf("assets: mark svg: %v", err)
 	}
 	return ui.MustParseSVG(data)
+}
+
+// LoaderIcon returns the loader logo for "vanilla", "fabric" or "quilt";
+// unknown loaders fall back to vanilla.
+func LoaderIcon(loader string) *ui.Bitmap {
+	if b, ok := loaders[loader]; ok {
+		return b
+	}
+	return loaders["vanilla"]
 }
