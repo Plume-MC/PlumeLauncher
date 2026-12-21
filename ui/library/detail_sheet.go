@@ -64,7 +64,9 @@ func DetailSheet(a *appmodel.App) {
 func detailHead(a *appmodel.App) {
 	ui.Row().Style(sheetHead).Children(func() {
 		ui.Row().Style(s.Gap(12), s.Align(s.Start)).Children(func() {
-			ui.Image(assets.LoaderIcon(a.Detail.Get().Loader)).Style(s.Width(40), s.Height(40), s.Radius(8))
+			ui.DynamicOn(func() string { return a.Detail.Get().Loader }, func(loader string) {
+				ui.Image(assets.LoaderIcon(loader)).Style(s.Width(40), s.Height(40), s.Radius(8))
+			})
 			ui.Column().Style(s.Gap(4)).Children(func() {
 				ui.Text(func() string { return a.Detail.Get().Name }).Style(s.FontSize(15), s.FontWeight(s.Bold))
 				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
