@@ -1,6 +1,8 @@
 package services
 
 import (
+	"strings"
+
 	"plumelauncher/internal/instances"
 	"plumelauncher/internal/launch"
 )
@@ -124,4 +126,58 @@ func (s *InstanceService) DeleteInstance(id string) error {
 		return NewNotFoundError("Instance not found.")
 	}
 	return nil
+}
+
+// RenameInstance changes only the display name (annex A-3).
+func (s *InstanceService) RenameInstance(id, name string) error {
+	if id == "" {
+		return NewValidationError("Something went wrong. Restart the launcher and try again.", "id")
+	}
+	if strings.TrimSpace(name) == "" {
+		return NewValidationError("Enter an instance name.", "name")
+	}
+	if err := s.Manager.Rename(id, name); err != nil {
+		return NewNotFoundError("Instance not found.")
+	}
+	return nil
+}
+
+// SetInstanceIcon stores a custom square icon for the instance (annex A-4).
+func (s *InstanceService) SetInstanceIcon(id string, data []byte) error {
+	if id == "" {
+		return NewValidationError("Something went wrong. Restart the launcher and try again.", "id")
+	}
+	if len(data) == 0 {
+		return NewValidationError("Pick an image file.", "icon")
+	}
+	if err := s.Manager.SetIcon(id, data); err != nil {
+		if strings.Contains(err.Error(), "decode image") {
+			return NewValidationError("The image could not be read. Pick a PNG or JPEG.", "icon")
+		}
+		return NewNotFoundError("Instance not found.")
+	}
+	return nil
+}
+
+// ClearInstanceIcon removes the custom icon (annex A-4).
+func (s *InstanceService) ClearInstanceIcon(id string) error {
+	if id == "" {
+		return NewValidationError("Something went wrong. Restart the launcher and try again.", "id")
+	}
+	if err := s.Manager.ClearIcon(id); err != nil {
+		return NewNotFoundError("Instance not found.")
+	}
+	return nil
+}
+
+// InstanceIconBytes returns the stored icon bytes, or nil when none is set.
+func (s *InstanceService) InstanceIconBytes(id string) ([]byte, error) {
+	if id == "" {
+		return nil, NewValidationError("Something went wrong. Restart the launcher and try again.", "id")
+	}
+	data, err := s.Manager.IconBytes(id)
+	if err != nil {
+		return nil, NewNotFoundError("Instance not found.")
+	}
+	return data, nil
 }
