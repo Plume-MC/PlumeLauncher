@@ -1,0 +1,49 @@
+package shell
+
+import (
+	"plumelauncher/assets"
+	"plumelauncher/ui/appmodel"
+	"plumelauncher/ui/theme"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+var (
+	topBar    = s.Of(s.Width(s.Fill), s.Height(56), s.Padding(16, 20), s.Align(s.Center), s.Justify(s.SpaceBetween), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border), s.Background(s.Palette.Background))
+	brandRow  = s.Of(s.Gap(12), s.Align(s.Center))
+	brandText = s.Of(s.FontSize(14), s.FontWeight(s.Bold))
+	brandSub  = s.Of(s.FontSize(10), s.TextColor(s.Palette.TextMuted))
+	actionRow = s.Of(s.Gap(6), s.Align(s.Center))
+	ghostBtn  = s.Of(s.Width(36), s.Height(36), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.Palette.SurfaceHover)))
+	signInBtn = s.Of(s.Height(36), s.Padding(6, 10), s.Radius(8), s.Gap(6), s.Align(s.Center), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Hover(s.Background(s.Palette.SurfaceHover)))
+)
+
+// TopBar recreates the Wails top bar: brand mark + name on the left,
+// Sign in, activity, and settings actions on the right. Phase 4 keeps
+// the actions inert (dialogs arrive in later phases).
+func TopBar(a *appmodel.App) {
+	ui.Row().Style(topBar).Children(func() {
+		ui.Row().Style(brandRow).Children(func() {
+			ui.Image(assets.PlumeMark()).Style(s.Width(32), s.Height(32), s.Radius(8))
+			ui.Column().Style(s.Gap(0)).Children(func() {
+				ui.Text("Plume").Style(brandText)
+				ui.Text("Launcher").Style(brandSub)
+			})
+		})
+		ui.Row().Style(actionRow).Children(func() {
+			ui.ButtonBase().Label("Sign in").Style(signInBtn).Disabled(true).Children(func() {
+				ui.Icon(assets.Icon("user")).Style(s.Width(14), s.Height(14))
+				ui.Text("Sign in").Style(s.FontSize(12), s.FontWeight(s.Medium))
+			})
+			ui.ButtonBase().Label("Toggle activity panel").Style(ghostBtn).Disabled(true).Children(func() {
+				ui.Icon(assets.Icon("layout-sidebar-right")).Style(s.Width(16), s.Height(16))
+			})
+			ui.ButtonBase().Label("Open settings").Style(ghostBtn).Disabled(true).Children(func() {
+				ui.Icon(assets.Icon("settings")).Style(s.Width(16), s.Height(16))
+			})
+		})
+	})
+}
+
+var _ = theme.Card

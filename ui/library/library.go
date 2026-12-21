@@ -1,0 +1,197 @@
+// Package library is the Home instance library screen (Fase 4: read-only
+// recreation of the Wails layout with Solar Ember tokens).
+package library
+
+import (
+	"strings"
+
+	"plumelauncher/assets"
+	"plumelauncher/internal/instances"
+	"plumelauncher/ui/appmodel"
+	"plumelauncher/ui/theme"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+var (
+	page       = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Padding(20, 20), s.Gap(12))
+	titleRow   = s.Of(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.End), s.Gap(12))
+	titleSt    = s.Of(s.FontSize(20), s.FontWeight(s.Bold))
+	mono       = s.Of(s.Font(theme.FontMono), s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+	toolbarRow = s.Of(s.Width(s.Fill), s.Gap(8), s.Align(s.Center))
+	chip       = s.Of(s.Padding(2, 6), s.Radius(4), s.FontSize(11))
+	chipMuted  = s.Of(chip, s.Background(s.Palette.Surface), s.TextColor(s.Palette.TextMuted))
+	cardBox    = s.Of(s.Padding(14), s.Gap(8), s.Radius(12), s.Background(theme.Card), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
+	cardHead   = s.Of(s.Gap(10), s.Align(s.Start))
+	cardBody   = s.Of(s.Gap(4), s.Grow(1))
+	nameSt     = s.Of(s.FontSize(14), s.FontWeight(s.Bold))
+	emptyBox   = s.Of(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Padding(24), s.Gap(8), s.Radius(12), s.BorderWidth(1), s.BorderStyle(s.Dashed), s.BorderColor(s.Palette.Border))
+	createBtn  = s.Of(s.Padding(6, 12), s.Radius(8), s.Background(s.Palette.Text), s.TextColor(s.Palette.Background), s.FontSize(13), s.FontWeight(s.Bold))
+	selectSt   = s.Of(s.Padding(6, 10), s.Radius(8), s.FontSize(12), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
+	popupSt    = s.Of(s.Padding(4), s.Gap(2), s.Radius(8), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
+	itemSt     = s.Of(s.Padding(4, 8), s.Radius(6), s.FontSize(12), s.Hover(s.Background(s.Palette.SurfaceHover)))
+)
+
+var loaderChoices = []string{"", "vanilla", "fabric", "quilt"}
+var sortChoices = []string{"newest", "oldest", "name"}
+
+func loaderLabel(v string) string {
+	if v == "" {
+		return "All loaders"
+	}
+	return strings.ToUpper(v[:1]) + v[1:]
+}
+
+func sortLabel(v string) string {
+	return strings.ToUpper(v[:1]) + v[1:]
+}
+
+// View is the library screen content. It assumes the persistent shell
+// (TopBar) is already mounted above it.
+func View(a *appmodel.App) {
+	ui.Column().Style(page).Children(func() {
+		header(a)
+		filters(a)
+		body(a)
+	})
+}
+
+func header(a *appmodel.App) {
+	ui.Row().Style(titleRow).Children(func() {
+		ui.Column().Style(s.Gap(4)).Children(func() {
+			ui.Text("Instance Library").Style(titleSt)
+			contextStrip(a)
+		})
+		ui.Button("Create instance").Label("Create instance").Style(createBtn).Disabled(true).OnClick(func() {})
+	})
+}
+
+func contextStrip(a *appmodel.App) {
+	ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+		ui.Textf("%d instances", a.Count()).Style(mono)
+		ui.Show(func() bool { return appmodel.LiveStatus(a.Store.Get()) != "" }, func() {
+			ui.Text(func() string { return appmodel.LiveStatus(a.Store.Get()) }).Style(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(theme.Info))
+		})
+	})
+}
+
+func filters(a *appmodel.App) {
+	ui.Row().Style(toolbarRow).Children(func() {
+		ui.SearchField(a.Query).Label("Search instances").Placeholder("Search instances...").Style(s.Width(240), s.Height(34), s.FontSize(12))
+		selectControl(a.LoaderFilter, loaderChoices, loaderLabel, "Filter by loader", 150)
+		selectControl(a.Sort, sortChoices, sortLabel, "Sort instances", 120)
+	})
+}
+
+func selectControl(sel *ui.Signal[string], choices []string, label func(string) string, accessible string, width float32) {
+	parts := ui.SelectBase(sel)
+	parts.Trigger.Label(accessible).Style(selectSt, s.Width(width)).Children(func() {
+		ui.Text(func() string { return label(sel.Get()) })
+	})
+	parts.Popup(func(panel ui.Element) {
+		panel.Style(popupSt)
+		for _, c := range choices {
+			parts.Item(c).Label(label(c)).Style(itemSt).Children(func() {
+				ui.Text(label(c))
+			})
+		}
+	})
+}
+
+func body(a *appmodel.App) {
+	ui.Show(func() bool { return a.Count().Get() == 0 }, func() {
+		emptyState()
+	}, func() {
+		ui.Show(func() bool { return len(a.Filtered.Get()) == 0 }, func() {
+			ui.Text("No matching instances.").Style(s.Padding(32), s.TextColor(s.Palette.TextMuted), s.Width(s.Fill), s.TextAlign(s.Center))
+		}, func() {
+			grid(a)
+		})
+	})
+}
+
+func emptyState() {
+	ui.Column().Style(emptyBox).Children(func() {
+		ui.Icon(assets.Icon("box")).Style(s.Width(40), s.Height(40), s.TextColor(s.Palette.TextMuted))
+		ui.Text("No instances yet").Style(s.FontSize(16), s.FontWeight(s.Bold))
+		ui.Text("Create your first instance (Vanilla, Fabric, or Quilt). Files stay isolated under your data root.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	})
+}
+
+func grid(a *appmodel.App) {
+	ui.GridView(a.Filtered, func(i instances.Instance) string { return i.ID }, func(i instances.Instance, _ ui.ListRow) {
+		card(a, i)
+	}).CellSize(310, 150).Label("Instances").Style(s.Grow(1), s.Height(0), s.Gap(12))
+}
+
+func card(a *appmodel.App, i instances.Instance) {
+	state := a.Store.SelectFunc(func(m *appmodel.Model) string { return m.States[i.ID] }, func(x, y string) bool { return x == y })
+	ui.Column().Style(cardBox).Children(func() {
+		ui.Row().Style(cardHead).Children(func() {
+			ui.Image(assets.LoaderIcon(string(i.Loader))).Style(s.Width(44), s.Height(44), s.Radius(10))
+			ui.Column().Style(cardBody).Children(func() {
+				ui.Text(i.Name).Style(nameSt)
+				ui.Row().Style(s.Gap(6), s.Wrap(true)).Children(func() {
+					ui.Text(i.MCVersion).Style(mono)
+					ui.Text(strings.ToLower(string(i.Loader))).Style(chipLoader(i.Loader))
+					ui.Show(func() bool {
+						return state.Get() != string(instances.StateNotInstalled)
+					}, func() {
+						ui.Text(func() string {
+							return stateLabel(instances.InstanceState(state.Get()))
+						}).Style(s.Dynamic(func() s.Attr { return chipState(instances.InstanceState(state.Get())) }))
+					})
+				})
+			})
+		})
+	})
+}
+
+func stateLabel(st instances.InstanceState) string {
+	switch st {
+	case instances.StateNotInstalled:
+		return "Not installed"
+	case instances.StatePlanning:
+		return "Planning"
+	case instances.StateDownloading:
+		return "Downloading"
+	case instances.StateVerifying:
+		return "Verifying"
+	case instances.StateReady:
+		return "Ready"
+	case instances.StateRunning:
+		return "Running"
+	case instances.StateStopped:
+		return "Stopped"
+	case instances.StateCrashed:
+		return "Crashed"
+	case instances.StateFailed:
+		return "Failed"
+	}
+	return "Unknown"
+}
+
+func chipLoader(l instances.LoaderType) s.Attr {
+	switch l {
+	case instances.LoaderFabric:
+		return s.Of(chip, s.Background(s.Palette.Warning.Alpha(0.15)), s.TextColor(s.Palette.Warning))
+	case instances.LoaderQuilt:
+		return s.Of(chip, s.Background(s.Palette.Accent.Alpha(0.15)), s.TextColor(s.Palette.Accent))
+	default:
+		return s.Of(chip, s.Background(s.Palette.Success.Alpha(0.15)), s.TextColor(s.Palette.Success))
+	}
+}
+
+func chipState(st instances.InstanceState) s.Attr {
+	switch st {
+	case instances.StateReady, instances.StateRunning:
+		return s.Of(chip, s.Background(s.Palette.Success.Alpha(0.15)), s.TextColor(s.Palette.Success))
+	case instances.StateDownloading, instances.StatePlanning, instances.StateVerifying:
+		return s.Of(chip, s.Background(theme.Info.Alpha(0.15)), s.TextColor(theme.Info))
+	case instances.StateFailed, instances.StateCrashed:
+		return s.Of(chip, s.Background(s.Palette.Danger.Alpha(0.15)), s.TextColor(s.Palette.Danger))
+	default:
+		return chipMuted
+	}
+}

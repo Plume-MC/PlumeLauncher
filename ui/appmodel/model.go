@@ -22,13 +22,15 @@ type Model struct {
 
 // App owns the store and the backend services the shell composes.
 type App struct {
-	Store     *ui.Store[Model]
-	Home      *services.HomeService
-	Instances *instances.Manager
-	Selected  *ui.Signal[string]
-	View      *ui.Signal[ViewState]
-	Query     *ui.Signal[string]
-	Filtered  *ui.Memo[[]instances.Instance]
+	Store        *ui.Store[Model]
+	Home         *services.HomeService
+	Instances    *instances.Manager
+	Selected     *ui.Signal[string]
+	View         *ui.Signal[ViewState]
+	Query        *ui.Signal[string]
+	LoaderFilter *ui.Signal[string]
+	Sort         *ui.Signal[string]
+	Filtered     *ui.Memo[[]instances.Instance]
 }
 
 // NewApp builds the model empty; callers fill it from services.
@@ -132,10 +134,11 @@ type ViewState struct {
 func (a *App) InitLibrary() {
 	a.View = ui.NewSignal(ViewState{Sort: "newest"})
 	a.Query = ui.NewSignal("")
+	a.LoaderFilter = ui.NewSignal("")
+	a.Sort = ui.NewSignal("newest")
 	a.Filtered = ui.NewMemoFunc(func() []instances.Instance {
 		m := a.Store.Get()
-		v := a.View.Get()
-		v.Search = a.Query.Get()
+		v := ViewState{Search: a.Query.Get(), LoaderFilter: a.LoaderFilter.Get(), Sort: a.Sort.Get()}
 		out := make([]instances.Instance, 0, len(m.Instances))
 		for _, inst := range m.Instances {
 			if v.LoaderFilter != "" && string(inst.Loader) != v.LoaderFilter {
@@ -163,6 +166,10 @@ func (a *App) InitLibrary() {
 // SetView applies a change to the library view state.
 func (a *App) SetView(fn func(*ViewState)) {
 	a.View.Update(func(v ViewState) ViewState { fn(&v); return v })
+	v := a.View.Peek()
+	a.Query.Set(v.Search)
+	a.LoaderFilter.Set(v.LoaderFilter)
+	a.Sort.Set(v.Sort)
 }
 
 // LiveStatus mirrors the React context strip wording for the current
