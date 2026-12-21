@@ -94,3 +94,18 @@ func TestFilteredListSearchLoaderSort(t *testing.T) {
 		t.Fatalf("search = %v", got)
 	}
 }
+
+func TestLiveStatusWording(t *testing.T) {
+	a := NewApp()
+	if got := LiveStatus(a.Store.Peek()); got != "" {
+		t.Fatalf("idle = %q, want empty", got)
+	}
+	a.Apply(services.Event{Name: services.EventDownloadProgress, Data: services.DownloadProgressEvent{InstanceID: "i", Status: "downloading", FileProgress: 3, TotalFiles: 10}})
+	if got := LiveStatus(a.Store.Peek()); got != "Downloading 3/10" {
+		t.Fatalf("downloading = %q", got)
+	}
+	a.Apply(services.Event{Name: services.EventDownloadProgress, Data: services.DownloadProgressEvent{InstanceID: "i", Status: "repairing"}})
+	if got := LiveStatus(a.Store.Peek()); got != "Repairing instance" {
+		t.Fatalf("repairing = %q", got)
+	}
+}
