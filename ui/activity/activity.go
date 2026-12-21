@@ -250,8 +250,8 @@ func consoleBody(a *appmodel.App) {
 			ui.Text("No console output.").Style(s.Padding(12), dimSt)
 		}, func() {
 			ui.List(logs, func(l appmodel.LogLine) int { return l.ID }, func(l appmodel.LogLine, _ ui.ListRow) {
-				ui.Text(l.Message).Style(logRow)
-			}).Label("Console output").Style(s.Grow(1), s.Height(0)).RowHeight(18)
+				ui.Text(l.Message).Style(s.Of(logRow, logTone(l.Level)))
+			}).Label("Console output").Style(s.Grow(1), s.Height(0)).EstimatedRowHeight(18)
 		})
 	})
 }
@@ -313,6 +313,16 @@ func toastFor() appmodel.ToastSink {
 			}
 		}
 	}
+}
+
+func logTone(level string) s.Attr {
+	switch level {
+	case "error":
+		return s.TextColor(s.Palette.Danger)
+	case "warn", "warning":
+		return s.TextColor(s.Palette.Warning)
+	}
+	return s.TextColor(s.Palette.TextMuted)
 }
 
 func copyLogs(a *appmodel.App) {
