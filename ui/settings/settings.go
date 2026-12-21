@@ -319,12 +319,7 @@ func textField(label string, get func() string, set func(string)) {
 	ui.Column().Style(fieldStack).Children(func() {
 		ui.Text(label).Style(s.FontSize(11), s.FontWeight(s.Medium))
 		sig := ui.NewSignal("")
-		ui.Watch(func() string { return sig.Get() }, func(v string, _ string) { set(v) })
-		ui.Watch(get, func(v string, _ string) {
-			if sig.Peek() != v {
-				sig.Set(v)
-			}
-		})
+		syncField(sig, get, set)
 		el := ui.TextInputBase(sig)
 		el.Element.Style(inputSt)
 		el.Label(label).Placeholder("Default")
@@ -335,12 +330,7 @@ func selectField(label string, choices []string, display func(string) string, ge
 	ui.Column().Style(fieldStack).Children(func() {
 		ui.Text(label).Style(s.FontSize(11), s.FontWeight(s.Medium))
 		sig := ui.NewSignal("")
-		ui.Watch(func() string { return sig.Get() }, func(v string, _ string) { set(v) })
-		ui.Watch(get, func(v string, _ string) {
-			if sig.Peek() != v {
-				sig.Set(v)
-			}
-		})
+		syncField(sig, get, set)
 		parts := ui.SelectBase(sig)
 		parts.Trigger.Label(label).Style(selectSt).Children(func() {
 			ui.Text(func() string {
@@ -364,12 +354,7 @@ func boolField(label string, get func() bool, set func(bool)) {
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
 		ui.Text(label).Style(s.FontSize(12))
 		sig := ui.NewSignal(false)
-		ui.Watch(func() bool { return sig.Get() }, func(v bool, _ bool) { set(v) })
-		ui.Watch(get, func(v bool, _ bool) {
-			if sig.Peek() != v {
-				sig.Set(v)
-			}
-		})
+		syncField(sig, get, set)
 		ui.SwitchBase(sig).Label(label)
 	})
 }
@@ -412,3 +397,21 @@ func presenceLabel(status string) string {
 }
 
 var _ = primitives.Badge
+
+// syncField keeps a local widget signal in step with the model: the
+// first (model→signal) watch primes the signal, then signal changes
+// write back to the model. Avoids wiping the draft with the empty zero.
+func syncField[T comparable](sig *ui.Signal[T], get func() T, set func(T)) {
+	primed := false
+	ui.Watch(get, func(v T, _ T) {
+		if sig.Peek() != v {
+			sig.Set(v)
+		}
+		primed = true
+	})
+	ui.Watch(func() T { return sig.Get() }, func(v T, _ T) {
+		if primed {
+			set(v)
+		}
+	})
+}

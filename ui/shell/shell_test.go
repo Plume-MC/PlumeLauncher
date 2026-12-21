@@ -55,3 +55,28 @@ func TestShellTogglesActivityPanelAndBadge(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestShellSettingsAndSetupGate(t *testing.T) {
+	a := appmodel.NewApp()
+	tt := ui.NewTester(func() { View(a) }, 1600, 900)
+	if err := tt.Click("Open settings"); err != nil {
+		t.Fatal(err)
+	}
+	if !a.SettingsOpen.Peek() || !tt.HasText("APPEARANCE") {
+		t.Errorf("settings sheet did not open, texts %q", tt.Texts())
+	}
+	if err := tt.Click("Close settings"); err != nil {
+		t.Fatal(err)
+	}
+	if a.SettingsOpen.Peek() {
+		t.Errorf("settings did not close dirty=%v stack=%+v", appmodel.SettingsDirty(a.Settings.Peek()), a.Settings.Peek())
+	}
+	a.StartSetup()
+	tt.Frame()
+	if !tt.HasText("Set up once. Launch clean.") || tt.HasText("Instance Library") {
+		t.Errorf("setup wizard must replace the shell, texts %q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}
