@@ -3,7 +3,6 @@ package shell
 import (
 	"plumelauncher/assets"
 	"plumelauncher/ui/appmodel"
-	"plumelauncher/ui/theme"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -36,8 +35,13 @@ func TopBar(a *appmodel.App) {
 				ui.Icon(assets.Icon("user")).Style(s.Width(14), s.Height(14))
 				ui.Text("Sign in").Style(s.FontSize(12), s.FontWeight(s.Medium))
 			})
-			ui.ButtonBase().Label("Toggle activity panel").Style(ghostBtn).Disabled(true).Children(func() {
+			ui.ButtonBase().Label("Toggle activity panel").Style(ghostBtn).OnClick(func() {
+				a.SetActivity(func(v *appmodel.Activity) { v.PanelOpen = !v.PanelOpen })
+			}).Children(func() {
 				ui.Icon(assets.Icon("layout-sidebar-right")).Style(s.Width(16), s.Height(16))
+				ui.Show(func() bool { return activityCount(a) > 0 }, func() {
+					ui.Textf("%d", ui.NewMemoFunc(func() int { return activityCount(a) }, func(x, y int) bool { return x == y })).Style(s.FontSize(9), s.FontWeight(s.Bold), s.TextColor(s.Palette.Accent))
+				})
 			})
 			ui.ButtonBase().Label("Open settings").Style(ghostBtn).Disabled(true).Children(func() {
 				ui.Icon(assets.Icon("settings")).Style(s.Width(16), s.Height(16))
@@ -46,4 +50,16 @@ func TopBar(a *appmodel.App) {
 	})
 }
 
-var _ = theme.Card
+// activityCount is 1 while a download or launch is active, as the Wails
+// TopBar badge counts.
+func activityCount(a *appmodel.App) int {
+	act := a.Activity.Get()
+	n := 0
+	if d := act.Download; d != nil && (d.Status == "downloading" || d.Status == "repairing") {
+		n++
+	}
+	if l := act.Launch; l != nil && (l.State == "preparing" || l.State == "running" || l.State == "stopping") {
+		n++
+	}
+	return n
+}

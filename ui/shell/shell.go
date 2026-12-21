@@ -1,8 +1,10 @@
 // Package shell holds the persistent window shell: TopBar plus the
-// screen slot. One window, one root (RULES B-10).
+// screen slot and the floating activity overlay. One window, one root
+// (RULES B-10).
 package shell
 
 import (
+	"plumelauncher/ui/activity"
 	"plumelauncher/ui/appmodel"
 	"plumelauncher/ui/library"
 
@@ -13,15 +15,24 @@ import (
 var (
 	shellRoot = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Direction(s.Vertical))
 	screenBox = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0))
+	panelBox  = s.Of(s.Position(s.Absolute), s.Right(16), s.Bottom(16), s.Width(460), s.Height(440), s.Radius(12), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Background(s.Palette.Background), s.Shadow(s.BoxShadow{Y: -4, Blur: 24, Color: s.RGBA(0, 0, 0, 0.35)}))
 )
 
-// View is the persistent shell: TopBar on top, the Home library below.
-// Screens swap inside the slot; the shell never remounts.
+// View is the persistent shell: TopBar on top, the Home library below,
+// and the activity panel floating over the content when open. Screens
+// swap inside the slot; the shell never remounts.
 func View(a *appmodel.App) {
 	ui.Column().Style(shellRoot).Children(func() {
 		TopBar(a)
 		ui.Box().Style(screenBox).Children(func() {
 			library.View(a)
+		})
+		ui.Show(func() bool { return a.Activity.Get().PanelOpen }, func() {
+			ui.Overlay(func() {
+				ui.Box().Style(panelBox).Children(func() {
+					activity.View(a)
+				})
+			})
 		})
 	})
 }

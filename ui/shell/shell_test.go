@@ -31,3 +31,27 @@ func TestShellShowsInstancesAndEventUpdates(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestShellTogglesActivityPanelAndBadge(t *testing.T) {
+	a := appmodel.NewApp()
+	tt := ui.NewTester(func() { View(a) }, 1600, 900)
+	if err := tt.Click("Toggle activity panel"); err != nil {
+		t.Fatal(err)
+	}
+	if !a.Activity.Peek().PanelOpen || !tt.HasText("Activity") {
+		t.Errorf("panel did not open, texts %q", tt.Texts())
+	}
+	if err := tt.Click("Close activity panel"); err != nil {
+		t.Fatal(err)
+	}
+	if a.Activity.Peek().PanelOpen {
+		t.Error("panel did not close")
+	}
+	a.Apply(services.Event{Name: services.EventDownloadProgress, Data: services.DownloadProgressEvent{InstanceID: "i", Status: "downloading"}})
+	if !a.Activity.Peek().PanelOpen || activityCount(a) != 1 {
+		t.Errorf("download event must open panel with badge 1, count=%d", activityCount(a))
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}
