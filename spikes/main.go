@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -22,8 +23,14 @@ type instance struct {
 }
 
 type app struct {
-	items *ui.Signal[[]instance]
-	data  string
+	items       *ui.Signal[[]instance]
+	data        string
+	dialogOpen  *ui.Signal[bool]
+	alertOpen   *ui.Signal[bool]
+	sheetOpen   *ui.Signal[bool]
+	alertResult *ui.Signal[string]
+	allowClose  bool
+	dummyCmd    *exec.Cmd
 }
 
 func newApp() *app {
@@ -31,7 +38,7 @@ func newApp() *app {
 	if root == "" {
 		root = os.Getenv("PLUME_SPIKE_DATA_ROOT")
 	}
-	a := &app{items: ui.NewSignalFunc[[]instance](nil, slices.Equal), data: root}
+	a := &app{items: ui.NewSignalFunc[[]instance](nil, slices.Equal), data: root, dialogOpen: ui.NewSignal(false), alertOpen: ui.NewSignal(false), sheetOpen: ui.NewSignal(false), alertResult: ui.NewSignal("")}
 	a.load()
 	return a
 }
@@ -74,6 +81,7 @@ func (a *app) view() {
 	ui.Column().Style(page).Children(func() {
 		ui.Text("Plume Launcher").Style(s.FontSize(22), s.FontWeight(s.Bold))
 		ui.Textf("%d instances", a.count()).Style(muted)
+		a.overlays()
 		ui.GridView(a.items, func(i instance) string { return i.ID }, func(i instance, _ ui.ListRow) {
 			ui.Column().Style(card).Children(func() {
 				ui.Text(i.Name).Style(s.FontWeight(s.Bold))
@@ -87,7 +95,7 @@ func (a *app) view() {
 func main() {
 	a := newApp()
 	mygo.App.WhenReady(func() {
-		mygo.NewWindow(mygo.WindowOptions{
+		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:     "Plume Launcher",
 			Width:     1600,
 			Height:    900,
@@ -96,6 +104,7 @@ func main() {
 			StateKey:  "main",
 			Content:   ui.View(a.view),
 		})
+		a.installCloseGuard(win)
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
