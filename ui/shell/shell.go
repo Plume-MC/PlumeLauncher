@@ -7,6 +7,8 @@ import (
 	"plumelauncher/ui/activity"
 	"plumelauncher/ui/appmodel"
 	"plumelauncher/ui/library"
+	"plumelauncher/ui/settings"
+	"plumelauncher/ui/setup"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -22,6 +24,16 @@ var (
 // and the activity panel floating over the content when open. Screens
 // swap inside the slot; the shell never remounts.
 func View(a *appmodel.App) {
+	ui.DynamicOn(func() bool { return a.Setup.Get().Active }, func(setupActive bool) {
+		if setupActive {
+			setup.Wizard(a)
+			return
+		}
+		shellContent(a)
+	})
+}
+
+func shellContent(a *appmodel.App) {
 	ui.Column().Style(shellRoot).Children(func() {
 		TopBar(a)
 		ui.Box().Style(screenBox).Children(func() {
@@ -34,5 +46,6 @@ func View(a *appmodel.App) {
 				})
 			})
 		})
+		settings.Sheet(a)
 	})
 }

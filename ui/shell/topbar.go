@@ -43,7 +43,7 @@ func TopBar(a *appmodel.App) {
 					ui.Textf("%d", ui.NewMemoFunc(func() int { return activityCount(a) }, func(x, y int) bool { return x == y })).Style(s.FontSize(9), s.FontWeight(s.Bold), s.TextColor(s.Palette.Accent))
 				})
 			})
-			ui.ButtonBase().Label("Open settings").Style(ghostBtn).Disabled(true).Children(func() {
+			ui.ButtonBase().Label("Open settings").Style(ghostBtn).OnClick(func() { a.OpenSettings() }).Children(func() {
 				ui.Icon(assets.Icon("settings")).Style(s.Width(16), s.Height(16))
 			})
 		})

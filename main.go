@@ -11,6 +11,7 @@ import (
 	"plumelauncher/internal/instances"
 	"plumelauncher/internal/java"
 	"plumelauncher/internal/logging"
+	"plumelauncher/internal/motion"
 	"plumelauncher/internal/presence"
 	"plumelauncher/internal/runtimes"
 	"plumelauncher/internal/services"
@@ -26,6 +27,16 @@ import (
 // public identifier (visible on every profile showing the activity), not a
 // secret, so it lives in source rather than a build-time injection.
 const presenceAppID = "1562665058754895872"
+
+func motionSetting(mode string) ui.MotionSetting {
+	switch mode {
+	case "reduced":
+		return ui.MotionReduced
+	case "full":
+		return ui.MotionFull
+	}
+	return ui.MotionSystem
+}
 
 func main() {
 	config, err := bootstrap.Initialize("")
@@ -113,6 +124,25 @@ func main() {
 	}
 	a.InstancesSvc = instanceService
 	a.System = systemSvc
+	a.Accounts = accountService
+	presenceSvc := &services.PresenceService{Presence: presenceClient}
+	a.Presence = presenceSvc
+	if accounts, err := accountService.ListAccounts(); err == nil && len(accounts) == 0 {
+		a.StartSetup()
+	}
+	motionMode, _ := motion.Load(config.DataRoot)
+	a.ApplyMotion = func(mode string) {
+		if winCtx == nil {
+			return
+		}
+		winCtx.Post(func() { winCtx.SetMotion(motionSetting(mode)) })
+	}
+	a.ApplyTheme = func(setting string) {
+		if winCtx == nil {
+			return
+		}
+		winCtx.Post(func() { winCtx.SetTheme(theme.ForSetting(setting)) })
+	}
 	a.Post = func(fn func()) {
 		if winCtx != nil {
 			winCtx.Post(fn)
@@ -137,6 +167,7 @@ func main() {
 			Content: ui.View(func() {
 				winCtx = ui.Current()
 				winCtx.SetTheme(theme.ForSetting(defaults.Theme))
+				winCtx.SetMotion(motionSetting(string(motionMode)))
 				shell.View(a)
 				ui.AlertDialog(askClose, "Minecraft is still running", "Stop Minecraft and close Plume Launcher?",
 					ui.AlertButton{Label: "Keep open"},
