@@ -135,7 +135,19 @@ func card(a *appmodel.App, i instances.Instance) {
 	state := a.Store.SelectFunc(func(m *appmodel.Model) string { return m.States[i.ID] }, func(x, y string) bool { return x == y })
 	ui.Column().Style(cardBox).Children(func() {
 		ui.Row().Style(cardHead).Children(func() {
-			ui.Image(assets.LoaderIcon(string(i.Loader))).Style(s.Width(44), s.Height(44), s.Radius(10))
+			icon := a.Store.SelectFunc(func(m *appmodel.Model) *ui.Bitmap {
+				if m.Icons == nil {
+					return nil
+				}
+				return m.Icons[i.ID]
+			}, func(x, y *ui.Bitmap) bool { return x == y })
+			ui.DynamicOn(func() bool { return icon.Get() != nil }, func(has bool) {
+				if has {
+					ui.Image(icon.Peek()).Style(s.Width(44), s.Height(44), s.Radius(10))
+				} else {
+					ui.Image(assets.LoaderIcon(string(i.Loader))).Style(s.Width(44), s.Height(44), s.Radius(10))
+				}
+			})
 			ui.Column().Style(cardBody).Children(func() {
 				ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Start), s.Gap(6)).Children(func() {
 					ui.Text(i.Name).Style(nameSt)
