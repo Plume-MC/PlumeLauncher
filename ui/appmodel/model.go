@@ -18,6 +18,7 @@ type Model struct {
 	Downloads    map[string]services.DownloadProgressEvent
 	Logs         []services.LogLineEvent
 	LogSeq       int
+	Icons        map[string]*ui.Bitmap
 	JavaProgress *services.JavaDownloadProgressEvent
 }
 
@@ -33,6 +34,12 @@ type App struct {
 	Sort         *ui.Signal[string]
 	Filtered     *ui.Memo[[]instances.Instance]
 	Activity     *ui.Signal[Activity]
+	Create       *ui.Signal[CreateState]
+	Detail       *ui.Signal[DetailState]
+	Delete       *ui.Signal[DeleteState]
+	System       *services.SystemService
+	InstancesSvc *services.InstanceService
+	Post         func(func())
 }
 
 // NewApp builds the model empty; callers fill it from services.
@@ -46,6 +53,7 @@ func NewApp() *App {
 	}
 	a.InitLibrary()
 	a.InitActivity()
+	a.InitDialogs()
 	return a
 }
 
