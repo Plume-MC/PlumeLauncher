@@ -66,6 +66,8 @@ type Instance struct {
 	Settings      Settings      `json:"settings"`
 	CreatedAt     time.Time     `json:"createdAt"`
 	UpdatedAt     time.Time     `json:"updatedAt"`
+	// IconPath is the annex A-4 custom icon file name, omitted when unset.
+	IconPath string `json:"iconPath,omitempty"`
 }
 
 // LoaderType identifies the mod loader.
