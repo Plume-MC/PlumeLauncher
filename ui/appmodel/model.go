@@ -17,6 +17,7 @@ type Model struct {
 	States       map[string]string
 	Downloads    map[string]services.DownloadProgressEvent
 	Logs         []services.LogLineEvent
+	LogSeq       int
 	JavaProgress *services.JavaDownloadProgressEvent
 }
 
@@ -126,6 +127,7 @@ func (a *App) Apply(ev services.Event) {
 			}
 		case services.EventLogLine:
 			if p, ok := ev.Data.(services.LogLineEvent); ok {
+				m.LogSeq++
 				m.Logs = append(m.Logs, p)
 				if len(m.Logs) > 500 {
 					m.Logs = m.Logs[len(m.Logs)-500:]
@@ -266,4 +268,23 @@ func activeDownload(status string) bool {
 // activeLaunch reports whether a launch is in a running state.
 func activeLaunch(state string) bool {
 	return state == "preparing" || state == "running" || state == "stopping"
+}
+
+// LogsMemo returns the console log lines with stable keys for ui.List.
+func (a *App) LogsMemo() *ui.Memo[[]LogLine] {
+	return a.Store.SelectFunc(func(m *Model) []LogLine {
+		out := make([]LogLine, len(m.Logs))
+		base := m.LogSeq - len(m.Logs)
+		for i, l := range m.Logs {
+			out[i] = LogLine{ID: base + i, Message: l.Message, Level: l.Level}
+		}
+		return out
+	}, func(x, y []LogLine) bool { return slices.Equal(x, y) })
+}
+
+// LogLine is a keyed console line for the virtualized list.
+type LogLine struct {
+	ID      int
+	Message string
+	Level   string
 }
