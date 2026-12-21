@@ -31,6 +31,7 @@ type App struct {
 	LoaderFilter *ui.Signal[string]
 	Sort         *ui.Signal[string]
 	Filtered     *ui.Memo[[]instances.Instance]
+	Activity     *ui.Signal[Activity]
 }
 
 // NewApp builds the model empty; callers fill it from services.
@@ -43,6 +44,7 @@ func NewApp() *App {
 		Selected: ui.NewSignal(""),
 	}
 	a.InitLibrary()
+	a.InitActivity()
 	return a
 }
 
@@ -99,12 +101,28 @@ func (a *App) Apply(ev services.Event) {
 		case services.EventDownloadProgress:
 			if p, ok := ev.Data.(services.DownloadProgressEvent); ok {
 				m.Downloads[p.InstanceID] = p
+				cp := p
+				a.Activity.Update(func(v Activity) Activity {
+					v.Download = &cp
+					if activeDownload(p.Status) || p.Status == "failed" {
+						v.PanelOpen = true
+					}
+					return v
+				})
 			}
 		case services.EventLaunchState:
 			if p, ok := ev.Data.(services.LaunchStateEvent); ok {
 				if p.State != "" {
 					m.States[p.InstanceID] = p.State
 				}
+				cp := p
+				a.Activity.Update(func(v Activity) Activity {
+					v.Launch = &cp
+					if activeLaunch(p.State) || p.State == "failed" || p.State == "crashed" {
+						v.PanelOpen = true
+					}
+					return v
+				})
 			}
 		case services.EventLogLine:
 			if p, ok := ev.Data.(services.LogLineEvent); ok {
@@ -117,6 +135,12 @@ func (a *App) Apply(ev services.Event) {
 			if p, ok := ev.Data.(services.JavaDownloadProgressEvent); ok {
 				cp := p
 				m.JavaProgress = &cp
+				a.Activity.Update(func(v Activity) Activity {
+					if p.Status == "downloading" || p.Status == "extracting" {
+						v.PanelOpen = true
+					}
+					return v
+				})
 			}
 		}
 	})
@@ -210,4 +234,36 @@ func itoa(n int) string {
 		buf[i] = '-'
 	}
 	return string(buf[i:])
+}
+
+// Activity is the actions panel state: busy instance id, download and
+// launch event snapshots, active panel/tab. Owned by the model so the
+// panel and cards bind it (Fase 5).
+type Activity struct {
+	BusyID    string
+	Download  *services.DownloadProgressEvent
+	Launch    *services.LaunchStateEvent
+	PanelOpen bool
+	Tab       int // 0 console, 1 java
+	Following bool
+}
+
+// InitActivity adds the activity state to the model. Call in NewApp.
+func (a *App) InitActivity() {
+	a.Activity = ui.NewSignal(Activity{Following: true})
+}
+
+// SetActivity mutates the activity state.
+func (a *App) SetActivity(fn func(*Activity)) {
+	a.Activity.Update(func(v Activity) Activity { fn(&v); return v })
+}
+
+// activeDownload reports whether a download is in a running state.
+func activeDownload(status string) bool {
+	return status == "downloading" || status == "repairing"
+}
+
+// activeLaunch reports whether a launch is in a running state.
+func activeLaunch(state string) bool {
+	return state == "preparing" || state == "running" || state == "stopping"
 }

@@ -109,3 +109,28 @@ func TestLiveStatusWording(t *testing.T) {
 		t.Fatalf("repairing = %q", got)
 	}
 }
+
+func TestActivityEventsOpenPanelAndTrackStatus(t *testing.T) {
+	a := NewApp()
+	if a.Activity.Peek().PanelOpen {
+		t.Fatal("panel must start closed")
+	}
+	a.Apply(services.Event{Name: services.EventDownloadProgress, Data: services.DownloadProgressEvent{InstanceID: "i1", Status: "downloading", FileProgress: 1, TotalFiles: 4}})
+	act := a.Activity.Peek()
+	if !act.PanelOpen || act.Download == nil || act.Download.InstanceID != "i1" {
+		t.Fatalf("download event: %+v", act)
+	}
+	a.SetActivity(func(v *Activity) { v.PanelOpen = false })
+	a.Apply(services.Event{Name: services.EventLaunchState, Data: services.LaunchStateEvent{InstanceID: "i1", State: "crashed", ExitCode: intPtr(1)}})
+	act = a.Activity.Peek()
+	if !act.PanelOpen || act.Launch == nil || act.Launch.State != "crashed" {
+		t.Fatalf("launch crash must open panel: %+v", act)
+	}
+	a.SetActivity(func(v *Activity) { v.PanelOpen = false; v.Tab = 1 })
+	a.Apply(services.Event{Name: services.EventJavaDownloadProgress, Data: services.JavaDownloadProgressEvent{Major: 21, Status: "extracting"}})
+	if !a.Activity.Peek().PanelOpen {
+		t.Fatal("java extracting must open panel")
+	}
+}
+
+func intPtr(v int) *int { return &v }
