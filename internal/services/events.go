@@ -2,11 +2,9 @@ package services
 
 import (
 	"plumelauncher/internal/runtimes"
-
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// Event types emitted via Wails app.Event.Emit
+// EventSink receives typed backend events for the UI seam.
 const (
 	EventDownloadProgress     = "download-progress"
 	EventInstanceState        = "instance-state"
@@ -57,8 +55,24 @@ type LogLineEvent struct {
 // JavaDownloadProgressEvent is emitted during JDK download operations.
 type JavaDownloadProgressEvent = runtimes.JavaDownloadProgressEvent
 
-func emit(app *application.App, name string, data any) {
-	if app != nil {
-		app.Event.Emit(name, data)
+// Event is one backend event on the seam: name plus typed payload.
+type Event struct {
+	Name string
+	Data any
+}
+
+// EventSink is the seam the shell subscribes to once; nil sinks drop events.
+type EventSink interface {
+	Emit(Event)
+}
+
+// eventFunc adapts a plain Go func to EventSink.
+type eventFunc func(Event)
+
+func (f eventFunc) Emit(e Event) { f(e) }
+
+func emit(sink EventSink, name string, data any) {
+	if sink != nil {
+		sink.Emit(Event{Name: name, Data: data})
 	}
 }

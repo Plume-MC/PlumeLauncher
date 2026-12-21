@@ -21,10 +21,10 @@ func (s *HomeService) LaunchInstance(id string) (err error) {
 	if inst.State != instances.StateReady && inst.State != instances.StateStopped && inst.State != instances.StateCrashed {
 		return NewConflictError("This instance is not ready. Install it first.")
 	}
-	emit(s.App, EventLaunchState, LaunchStateEvent{InstanceID: id, State: "preparing"})
+	emit(s.Events, EventLaunchState, LaunchStateEvent{InstanceID: id, State: "preparing"})
 	defer func() {
 		if err != nil {
-			emit(s.App, EventLaunchState, LaunchStateEvent{InstanceID: id, State: "failed", Error: err.Error()})
+			emit(s.Events, EventLaunchState, LaunchStateEvent{InstanceID: id, State: "failed", Error: err.Error()})
 		}
 	}()
 	detail, err := s.resolveInstanceDetail(context.Background(), inst)

@@ -6,8 +6,6 @@ import (
 	"plumelauncher/internal/instances"
 	"plumelauncher/internal/logging"
 	"plumelauncher/internal/metadata"
-
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // HomeService exposes instance actions in terms of persisted instance IDs.
@@ -19,7 +17,7 @@ type HomeService struct {
 	Registry  *instances.Registry
 	Launch    *LaunchService
 	Accounts  *AccountService
-	App       *application.App
+	Events    EventSink
 	Logger    *logging.Logger
 }
 
