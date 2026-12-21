@@ -38,9 +38,9 @@ func NewApp() *App {
 	}
 }
 
-// InstanceIDs returns store field for GridView keying by domain id.
-func (a *App) InstanceIDs() *ui.Store[[]instances.Instance] {
-	return a.Store.Field(func(m *Model) *[]instances.Instance { return &m.Instances })
+// InstancesMemo is the list as a memo, for GridView (a ListValue).
+func (a *App) InstancesMemo() *ui.Memo[[]instances.Instance] {
+	return a.Store.SelectFunc(func(m *Model) []instances.Instance { return m.Instances }, slices.Equal)
 }
 
 // Count is a memo of the instance count for bindings.

@@ -1,0 +1,33 @@
+package shell
+
+import (
+	"testing"
+
+	"plumelauncher/internal/instances"
+	"plumelauncher/internal/services"
+	"plumelauncher/ui/appmodel"
+
+	"github.com/egoist/mygo/ui"
+)
+
+func TestShellShowsInstancesAndEventUpdates(t *testing.T) {
+	a := appmodel.NewApp()
+	a.SetInstances([]instances.Instance{
+		{ID: "a", Name: "Alpha One", MCVersion: "1.21.1", Loader: instances.LoaderFabric, State: instances.StateReady},
+	})
+	tt := ui.NewTester(func() { View(a) }, 1600, 900)
+	if !tt.HasText("Alpha One") {
+		t.Errorf("instance card missing, texts %q", tt.Texts())
+	}
+	if !tt.HasText("1 instances") {
+		t.Errorf("count missing, texts %q", tt.Texts())
+	}
+	a.Apply(services.Event{Name: services.EventInstanceState, Data: services.InstanceStateEvent{InstanceID: "a", NewState: "running"}})
+	tt.Frame()
+	if !tt.HasText("running") {
+		t.Errorf("running state not shown after seam event, texts %q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}
