@@ -2,6 +2,7 @@ package appmodel
 
 import (
 	"slices"
+	"strings"
 
 	"plumelauncher/internal/instances"
 	"plumelauncher/internal/services"
@@ -25,17 +26,21 @@ type App struct {
 	Home      *services.HomeService
 	Instances *instances.Manager
 	Selected  *ui.Signal[string]
+	View      *ui.Signal[ViewState]
+	Filtered  *ui.Memo[[]instances.Instance]
 }
 
 // NewApp builds the model empty; callers fill it from services.
 func NewApp() *App {
-	return &App{
+	a := &App{
 		Store: ui.NewStore(Model{
 			States:    map[string]string{},
 			Downloads: map[string]services.DownloadProgressEvent{},
 		}),
 		Selected: ui.NewSignal(""),
 	}
+	a.InitLibrary()
+	return a
 }
 
 // InstancesMemo is the list as a memo, for GridView (a ListValue).
@@ -112,4 +117,47 @@ func (a *App) Apply(ev services.Event) {
 			}
 		}
 	})
+}
+
+// ViewState is the library's read-only presentation state (Fase 4):
+// search, loader filter, sort. Kept in the model so the view only binds it.
+type ViewState struct {
+	Search       string
+	LoaderFilter string // "" = all
+	Sort         string // "newest" | "oldest" | "name"
+}
+
+// InitLibrary wires the derived filtered list. Call once from NewApp.
+func (a *App) InitLibrary() {
+	a.View = ui.NewSignal(ViewState{Sort: "newest"})
+	a.Filtered = ui.NewMemoFunc(func() []instances.Instance {
+		m := a.Store.Get()
+		v := a.View.Get()
+		out := make([]instances.Instance, 0, len(m.Instances))
+		for _, inst := range m.Instances {
+			if v.LoaderFilter != "" && string(inst.Loader) != v.LoaderFilter {
+				continue
+			}
+			if v.Search != "" && !strings.Contains(strings.ToLower(inst.Name), strings.ToLower(v.Search)) {
+				continue
+			}
+			out = append(out, inst)
+		}
+		slices.SortFunc(out, func(x, y instances.Instance) int {
+			switch v.Sort {
+			case "oldest":
+				return x.CreatedAt.Compare(y.CreatedAt)
+			case "name":
+				return strings.Compare(strings.ToLower(x.Name), strings.ToLower(y.Name))
+			default:
+				return y.CreatedAt.Compare(x.CreatedAt)
+			}
+		})
+		return out
+	}, slices.Equal)
+}
+
+// SetView applies a change to the library view state.
+func (a *App) SetView(fn func(*ViewState)) {
+	a.View.Update(func(v ViewState) ViewState { fn(&v); return v })
 }

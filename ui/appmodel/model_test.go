@@ -1,7 +1,9 @@
 package appmodel
 
 import (
+	"slices"
 	"testing"
+	"time"
 
 	"plumelauncher/internal/instances"
 	"plumelauncher/internal/services"
@@ -55,5 +57,40 @@ func TestApplyCapsLogBuffer(t *testing.T) {
 	}
 	if n := len(a.Store.Peek().Logs); n != 500 {
 		t.Fatalf("logs = %d, want capped 500", n)
+	}
+}
+
+func TestFilteredListSearchLoaderSort(t *testing.T) {
+	a := NewApp()
+	a.SetInstances([]instances.Instance{
+		{ID: "a", Name: "Alpha", MCVersion: "1.20", Loader: instances.LoaderVanilla, State: instances.StateReady, CreatedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)},
+		{ID: "b", Name: "Beta", MCVersion: "1.21", Loader: instances.LoaderFabric, State: instances.StateReady, CreatedAt: time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)},
+		{ID: "c", Name: "Gamma", MCVersion: "1.21", Loader: instances.LoaderFabric, State: instances.StateReady, CreatedAt: time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)},
+	})
+	names := func() []string {
+		var out []string
+		for _, i := range a.Filtered.Peek() {
+			out = append(out, i.Name)
+		}
+		return out
+	}
+	if got := names(); !slices.Equal(got, []string{"Gamma", "Beta", "Alpha"}) {
+		t.Fatalf("newest = %v", got)
+	}
+	a.SetView(func(v *ViewState) { v.Sort = "oldest" })
+	if got := names(); !slices.Equal(got, []string{"Alpha", "Beta", "Gamma"}) {
+		t.Fatalf("oldest = %v", got)
+	}
+	a.SetView(func(v *ViewState) { v.Sort = "name" })
+	if got := names(); !slices.Equal(got, []string{"Alpha", "Beta", "Gamma"}) {
+		t.Fatalf("name = %v", got)
+	}
+	a.SetView(func(v *ViewState) { v.LoaderFilter = "fabric" })
+	if got := names(); !slices.Equal(got, []string{"Beta", "Gamma"}) {
+		t.Fatalf("loader filter = %v", got)
+	}
+	a.SetView(func(v *ViewState) { v.Search = "gam" })
+	if got := names(); !slices.Equal(got, []string{"Gamma"}) {
+		t.Fatalf("search = %v", got)
 	}
 }
