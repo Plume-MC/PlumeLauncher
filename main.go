@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 
+	"plumelauncher/assets"
 	"plumelauncher/internal/auth"
 	"plumelauncher/internal/bootstrap"
 	"plumelauncher/internal/cleanup"
@@ -15,6 +16,7 @@ import (
 	"plumelauncher/internal/services"
 	"plumelauncher/ui/appmodel"
 	"plumelauncher/ui/shell"
+	"plumelauncher/ui/theme"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -72,6 +74,8 @@ func main() {
 	javaDL := runtimes.NewJavaDownloader(config.DataRoot)
 	runtimeM := runtimes.NewRuntimeManager(config.DataRoot)
 
+	assets.RegisterFonts()
+
 	a := appmodel.NewApp()
 	a.Home = &services.HomeService{
 		DataRoot:  config.DataRoot,
@@ -123,6 +127,7 @@ func main() {
 			StateKey:  "main",
 			Content: ui.View(func() {
 				winCtx = ui.Current()
+				winCtx.SetTheme(theme.ForSetting(defaults.Theme))
 				shell.View(a)
 				ui.AlertDialog(askClose, "Minecraft is still running", "Stop Minecraft and close Plume Launcher?",
 					ui.AlertButton{Label: "Keep open"},
