@@ -13,3 +13,6 @@ build/android/overlay.json
 build/android/gen/
 # Dev data root
 .minecraft-dev/
+.mygo/
+spikes/build/
+spikes/plumespike
