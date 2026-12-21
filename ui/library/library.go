@@ -29,7 +29,7 @@ var (
 	emptyBox   = s.Of(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Padding(24), s.Gap(8), s.Radius(12), s.BorderWidth(1), s.BorderStyle(s.Dashed), s.BorderColor(s.Palette.Border))
 	createBtn  = s.Of(s.Padding(6, 12), s.Radius(8), s.Background(s.Palette.Text), s.TextColor(s.Palette.Background), s.FontSize(13), s.FontWeight(s.Bold))
 	selectSt   = s.Of(s.Padding(6, 10), s.Radius(8), s.FontSize(12), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
-	popupSt    = s.Of(s.Padding(4), s.Gap(2), s.Radius(8), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
+	popupSt    = s.Of(s.Padding(4), s.Gap(2), s.Radius(8), s.MaxHeight(280), s.Overflow(s.Scroll), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
 	itemSt     = s.Of(s.Padding(4, 8), s.Radius(6), s.FontSize(12), s.Hover(s.Background(s.Palette.SurfaceHover)))
 )
 

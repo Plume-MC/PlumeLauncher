@@ -28,7 +28,7 @@ var (
 		s.Background(s.Palette.Surface),
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
 	)
-	selectPopup = s.Of(s.Padding(6), s.Gap(2), s.Radius(8), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
+	selectPopup = s.Of(s.Padding(6), s.Gap(2), s.Radius(8), s.MaxHeight(280), s.Overflow(s.Scroll), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
 	selectItem  = s.Of(s.Padding(6, 10), s.Radius(6), s.Hover(s.Background(s.Palette.SurfaceHover)))
 
 	badgeBase = s.Of(s.Padding(2, 8), s.Radius(9999), s.FontSize(12))
