@@ -122,7 +122,7 @@ func emptyState() {
 func grid(a *appmodel.App) {
 	ui.GridView(a.Filtered, func(i instances.Instance) string { return i.ID }, func(i instances.Instance, _ ui.ListRow) {
 		card(a, i)
-	}).CellSize(280, 96).Label("Instances").Style(s.Grow(1), s.Height(0), s.Gap(12), s.Padding(0))
+	}).CellSize(280, 150).Label("Instances").Style(s.Grow(1), s.Height(0), s.Gap(12), s.Padding(0))
 }
 
 func card(a *appmodel.App, i instances.Instance) {
@@ -145,6 +145,8 @@ func card(a *appmodel.App, i instances.Instance) {
 				})
 			})
 		})
+		cardProgress(a, i)
+		cardActions(a, i)
 	})
 }
 
