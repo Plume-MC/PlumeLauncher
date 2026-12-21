@@ -22,7 +22,7 @@ var (
 	toolbarRow = s.Of(s.Width(s.Fill), s.Gap(8), s.Align(s.Center))
 	chip       = s.Of(s.Padding(2, 6), s.Radius(4), s.FontSize(11))
 	chipMuted  = s.Of(chip, s.Background(s.Palette.Surface), s.TextColor(s.Palette.TextMuted))
-	cardBox    = s.Of(s.Padding(14), s.Gap(8), s.Radius(12), s.Background(theme.Card), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
+	cardBox    = s.Of(s.Width(s.Fill), s.Padding(14), s.Gap(8), s.Radius(12), s.Background(theme.Card), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
 	cardHead   = s.Of(s.Gap(10), s.Align(s.Start))
 	cardBody   = s.Of(s.Gap(4), s.Grow(1))
 	nameSt     = s.Of(s.FontSize(14), s.FontWeight(s.Bold))
@@ -122,7 +122,7 @@ func emptyState() {
 func grid(a *appmodel.App) {
 	ui.GridView(a.Filtered, func(i instances.Instance) string { return i.ID }, func(i instances.Instance, _ ui.ListRow) {
 		card(a, i)
-	}).CellSize(310, 150).Label("Instances").Style(s.Grow(1), s.Height(0), s.Gap(12))
+	}).CellSize(280, 96).Label("Instances").Style(s.Grow(1), s.Height(0), s.Gap(12), s.Padding(0))
 }
 
 func card(a *appmodel.App, i instances.Instance) {
