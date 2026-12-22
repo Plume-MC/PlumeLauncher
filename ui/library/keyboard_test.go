@@ -16,7 +16,7 @@ func TestDetailEscapeKeyClosesWhenClean(t *testing.T) {
 		{ID: "a", Name: "Alpha", MCVersion: "1.21", Loader: instances.LoaderVanilla, State: instances.StateReady, CreatedAt: time.Now()},
 	})
 	tt := ui.NewTester(func() { View(a) }, 1600, 900)
-	if err := tt.Click("Open details for Alpha"); err != nil {
+	if err := tt.Click("Instance settings"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Key(0, ui.KeyEscape)

@@ -22,7 +22,7 @@ func fixtureApp() *appmodel.App {
 func TestLibraryShowsCardsAndEmptyState(t *testing.T) {
 	a := fixtureApp()
 	tt := ui.NewTester(func() { View(a) }, 1600, 900)
-	for _, want := range []string{"Instance Library", "2 instances", "Alpha", "Beta", "1.20.1", "vanilla", "fabric", "Ready"} {
+	for _, want := range []string{"Your Minecraft", "2 instances", "Alpha", "Beta", "1.20.1", "Vanilla", "Fabric", "Ready"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing %q, texts %q", want, tt.Texts())
 		}

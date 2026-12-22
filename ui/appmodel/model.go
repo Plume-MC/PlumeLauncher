@@ -234,10 +234,10 @@ type ViewState struct {
 
 // InitLibrary wires the derived filtered list. Call once from NewApp.
 func (a *App) InitLibrary() {
-	a.View = ui.NewSignal(ViewState{Sort: "newest"})
+	a.View = ui.NewSignal(ViewState{Sort: "recent"})
 	a.Query = ui.NewSignal("")
 	a.LoaderFilter = ui.NewSignal("")
-	a.Sort = ui.NewSignal("newest")
+	a.Sort = ui.NewSignal("recent")
 	a.Filtered = ui.NewMemoFunc(func() []instances.Instance {
 		m := a.Store.Get()
 		v := ViewState{Search: a.Query.Get(), LoaderFilter: a.LoaderFilter.Get(), Sort: a.Sort.Get()}

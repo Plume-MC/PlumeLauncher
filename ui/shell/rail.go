@@ -48,7 +48,7 @@ func medallion(a *appmodel.App, i instances.Instance) {
 			s.Width(48), s.Height(48), s.Radius(12), s.Align(s.Center), s.Justify(s.Center),
 			s.BorderColor(s.Palette.Accent), s.Hover(s.Background(s.Palette.SurfaceHover)),
 			s.Dynamic(func() s.Attr {
-				if a.Selected.Get() == i.ID {
+				if a.FeaturedID.Get() == i.ID {
 					return s.Of(s.Background(s.Palette.SurfaceHover), s.BorderWidth(2))
 				}
 				return s.Of(s.BorderWidth(0))

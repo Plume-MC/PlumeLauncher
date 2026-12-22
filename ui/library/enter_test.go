@@ -11,10 +11,18 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func waitFor(t *testing.T, what string, cond func() bool) {
+// testPoster wires a.Post to the Tester's own post queue so goroutine
+// work runs on the next Frame instead of racing the test on the global
+// UI context stack. Capture the context while a view is being built.
+func testPoster(a *appmodel.App, tt *ui.Tester, ctx **ui.Context) {
+	a.Post = func(fn func()) { (*ctx).Post(fn) }
+}
+
+func waitFor(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
+		tt.Frame()
 		if cond() {
 			return
 		}
@@ -31,11 +39,12 @@ func TestDetailEnterSavesDraft(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := appmodel.NewApp()
-	a.Post = func(fn func()) { fn() }
 	a.InstancesSvc = &services.InstanceService{DataRoot: root, Manager: mgr}
 	a.SetInstances([]instances.Instance{*inst})
-	tt := ui.NewTester(func() { View(a) }, 1600, 900)
-	if err := tt.Click("Open details for Alpha"); err != nil {
+	var ctx *ui.Context
+	tt := ui.NewTester(func() { ctx = ui.Current(); View(a) }, 1600, 900)
+	testPoster(a, tt, &ctx)
+	if err := tt.Click("Instance settings"); err != nil {
 		t.Fatal(err)
 	}
 	a.UpdateDetailDraft(func(d *appmodel.SettingsDraft) { d.MinRamMB = "1024" })
@@ -44,7 +53,7 @@ func TestDetailEnterSavesDraft(t *testing.T) {
 		t.Fatalf("focus field: %v texts=%q", err, tt.Texts())
 	}
 	tt.Key(0, ui.KeyEnter)
-	waitFor(t, "detail save via Enter", func() bool { return !appmodel.DetailDirty(a.Detail.Peek()) })
+	waitFor(t, tt, "detail save via Enter", func() bool { return !appmodel.DetailDirty(a.Detail.Peek()) })
 	got, err := mgr.Get(inst.ID)
 	if err != nil {
 		t.Fatal(err)
@@ -58,15 +67,16 @@ func TestCreateEnterSubmits(t *testing.T) {
 	root := t.TempDir()
 	mgr := instances.NewManager(root, instances.DefaultLauncherDefaults())
 	a := appmodel.NewApp()
-	a.Post = func(fn func()) { fn() }
 	a.Home = &services.HomeService{
 		DataRoot:  root,
 		Instances: mgr,
 		Registry:  instances.NewRegistry(),
 		Defaults:  instances.DefaultLauncherDefaults(),
 	}
-	tt := ui.NewTester(func() { View(a) }, 1600, 900)
-	if err := tt.Click("Create instance"); err != nil {
+	var ctx *ui.Context
+	tt := ui.NewTester(func() { ctx = ui.Current(); View(a) }, 1600, 900)
+	testPoster(a, tt, &ctx)
+	if err := tt.Click("New Instance"); err != nil {
 		t.Fatal(err)
 	}
 	if err := tt.Click("Name"); err != nil {
@@ -74,13 +84,16 @@ func TestCreateEnterSubmits(t *testing.T) {
 	}
 	tt.Type("Baru")
 	a.SetCreateVersion("1.21")
-	waitFor(t, "create form submittable", func() bool {
+	waitFor(t, tt, "create form submittable", func() bool {
 		st := a.Create.Peek()
 		return appmodel.CreateCanSubmit(st)
 	})
 	tt.Key(0, ui.KeyEnter)
-	waitFor(t, "instance created via Enter", func() bool {
+	waitFor(t, tt, "instance created via Enter", func() bool {
 		list, err := mgr.List()
 		return err == nil && len(list) == 1 && list[0].Name == "Baru"
+	})
+	waitFor(t, tt, "create refresh applied", func() bool {
+		return a.Count().Get() == 1
 	})
 }

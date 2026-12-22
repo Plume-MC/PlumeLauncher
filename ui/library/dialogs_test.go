@@ -13,7 +13,7 @@ import (
 func TestCreateDialogOpensAndValidates(t *testing.T) {
 	a := appmodel.NewApp()
 	tt := ui.NewTester(func() { View(a) }, 1600, 900)
-	if err := tt.Click("Create instance"); err != nil {
+	if err := tt.Click("New Instance"); err != nil {
 		t.Fatal(err)
 	}
 	if !a.CreateOpen.Peek() || !tt.HasText("Isolated install under your game data root.") {
@@ -40,7 +40,7 @@ func TestDetailSheetRenameDraftAndDiscard(t *testing.T) {
 		{ID: "a", Name: "Alpha", MCVersion: "1.21", Loader: instances.LoaderVanilla, State: instances.StateReady, CreatedAt: time.Now()},
 	})
 	tt := ui.NewTester(func() { View(a) }, 1600, 900)
-	if err := tt.Click("Open details for Alpha"); err != nil {
+	if err := tt.Click("Instance settings"); err != nil {
 		t.Fatal(err)
 	}
 	if !a.DetailOpen.Peek() || !tt.HasText("Performance") || !tt.HasText("Instance icon") {

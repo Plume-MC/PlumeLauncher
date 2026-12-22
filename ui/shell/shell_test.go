@@ -16,10 +16,10 @@ func TestShellShowsInstancesAndEventUpdates(t *testing.T) {
 		{ID: "a", Name: "Alpha One", MCVersion: "1.21.1", Loader: instances.LoaderFabric, State: instances.StateReady},
 	})
 	tt := ui.NewTester(func() { View(a) }, 1600, 900)
-	if !tt.HasText("Alpha One") || !tt.HasText("Instance Library") || !tt.HasText("Plume Launcher") {
+	if !tt.HasText("Alpha One") || !tt.HasText("Your Minecraft") || !tt.HasText("Plume Launcher") {
 		t.Errorf("instance card missing, texts %q", tt.Texts())
 	}
-	if !tt.HasText("1 instances") {
+	if !tt.HasText("1 instance") {
 		t.Errorf("count missing, texts %q", tt.Texts())
 	}
 	a.Apply(services.Event{Name: services.EventInstanceState, Data: services.InstanceStateEvent{InstanceID: "a", NewState: "running"}})
@@ -73,7 +73,7 @@ func TestShellSettingsAndSetupGate(t *testing.T) {
 	}
 	a.StartSetup()
 	tt.Frame()
-	if !tt.HasText("Set up once. Launch clean.") || tt.HasText("Instance Library") {
+	if !tt.HasText("Set up once. Launch clean.") || tt.HasText("Your Minecraft") {
 		t.Errorf("setup wizard must replace the shell, texts %q", tt.Texts())
 	}
 	if u := tt.Untracked(); len(u) > 0 {

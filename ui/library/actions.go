@@ -10,9 +10,10 @@ import (
 )
 
 var (
-	actBtn      = s.Of(s.Width(s.Fill), s.Height(32), s.Radius(8), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(12), s.FontWeight(s.Medium), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Hover(s.Background(s.Palette.SurfaceHover)))
-	actBtnWide  = s.Of(actBtn, s.Width(s.Auto))
-	actBtnMuted = s.Of(actBtn, s.TextColor(s.Palette.TextMuted))
+	actBtn     = s.Of(s.Width(s.Fill), s.Height(32), s.Radius(8), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(12), s.FontWeight(s.Medium), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Hover(s.Background(s.Palette.SurfaceHover)))
+	actBtnWide = s.Of(actBtn, s.Width(s.Auto))
+	actPrimary = s.Of(s.Width(s.Fill), s.Height(32), s.Radius(8), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(12), s.FontWeight(s.Bold), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), s.Hover(s.Background(s.Palette.AccentHover)))
+	actGhost   = s.Of(s.Height(32), s.Padding(6, 8), s.Radius(8), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted), s.Hover(s.Background(s.Palette.SurfaceHover)))
 )
 
 // runAction runs a card action off the UI thread and posts its outcome.
@@ -46,7 +47,7 @@ func cardActions(a *appmodel.App, i instances.Instance) {
 	ui.DynamicOn(func() string { return state.Get() }, func(st string) {
 		switch instances.InstanceState(st) {
 		case instances.StateReady, instances.StateStopped:
-			ui.ButtonBase().Label("Play " + i.Name).Style(actBtn).Disabled(busy).OnClick(func() {
+			ui.ButtonBase().Label("Play " + i.Name).Style(actPrimary).Disabled(busy).OnClick(func() {
 				runAction(a, i.ID, appmodel.ActionPlay)
 			}).Children(func() {
 				ui.Icon(assets.Icon("player-play")).Style(s.Width(14), s.Height(14))
@@ -80,7 +81,7 @@ func cardActions(a *appmodel.App, i instances.Instance) {
 					ui.Icon(assets.Icon("refresh")).Style(s.Width(14), s.Height(14))
 					ui.Text("Retry")
 				})
-				ui.ButtonBase().Label("Repair " + i.Name).Style(actBtnMuted).Disabled(busy).OnClick(func() {
+				ui.ButtonBase().Label("Repair " + i.Name).Style(actGhost).Disabled(busy).OnClick(func() {
 					runAction(a, i.ID, appmodel.ActionRepair)
 				}).Children(func() {
 					ui.Icon(assets.Icon("download")).Style(s.Width(14), s.Height(14))
@@ -95,10 +96,16 @@ func cardActions(a *appmodel.App, i instances.Instance) {
 					ui.Icon(assets.Icon("player-play")).Style(s.Width(14), s.Height(14))
 					ui.Text("Play again")
 				})
-				ui.ButtonBase().Label("Repair " + i.Name).Style(actBtnMuted).Disabled(busy).OnClick(func() {
+				ui.ButtonBase().Label("Repair " + i.Name).Style(actGhost).Disabled(busy).OnClick(func() {
 					runAction(a, i.ID, appmodel.ActionRepair)
 				}).Children(func() {
+					ui.Icon(assets.Icon("download")).Style(s.Width(14), s.Height(14))
 					ui.Text("Repair")
+				})
+				ui.ButtonBase().Label("Logs " + i.Name).Style(actGhost).OnClick(func() {
+					a.SetActivity(func(v *appmodel.Activity) { v.PanelOpen = true })
+				}).Children(func() {
+					ui.Text("Logs")
 				})
 			})
 		}

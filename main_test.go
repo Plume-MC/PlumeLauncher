@@ -12,7 +12,7 @@ import (
 func TestShellMountsWithoutWindow(t *testing.T) {
 	a := appmodel.NewApp()
 	tt := ui.NewTester(func() { shell.View(a) }, 1600, 900)
-	if !tt.HasText("Instance Library") {
+	if !tt.HasText("Your Minecraft") {
 		t.Errorf("shell title missing, texts %q", tt.Texts())
 	}
 	if u := tt.Untracked(); len(u) > 0 {
