@@ -19,7 +19,7 @@ func TestSettingsEnterSaves(t *testing.T) {
 	a.System = sys
 	a.OpenSettings()
 	a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultMinRamMB = "4096" })
-	tt := ui.NewTester(func() { Sheet(a) }, 1024, 640)
+	tt := ui.NewTester(func() { Sheet(a) }, 1024, 900)
 	tt.Frame()
 	if err := tt.Click("Min RAM (MB)"); err != nil {
 		t.Fatalf("focus field: %v texts=%q", err, tt.Texts())

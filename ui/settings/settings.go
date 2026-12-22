@@ -181,6 +181,14 @@ func generalTab(a *appmodel.App) {
 						return a.Settings.Get().MotionMode
 					}, func(v string) { a.SetMotionMode(v) })
 				})
+				box(func() {
+					selectField("Renderer", []string{"auto", "cpu", "gpu"}, rendererLabel, func() string {
+						return a.Settings.Get().RendererMode
+					}, func(v string) { a.SetRendererMode(v) })
+					ui.Text(func() string {
+						return "Active: " + a.Settings.Get().RendererActive + " — restart to apply changes."
+					}).Style(smallMuted)
+				})
 			})
 		})
 		ui.Column().Style(card).Children(func() {
@@ -722,6 +730,17 @@ func closeActionLabel(v string) string {
 		return "Minimize"
 	default:
 		return "Keep open"
+	}
+}
+
+func rendererLabel(v string) string {
+	switch v {
+	case "cpu":
+		return "CPU"
+	case "gpu":
+		return "GPU"
+	default:
+		return "Auto"
 	}
 }
 

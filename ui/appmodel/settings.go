@@ -9,6 +9,7 @@ import (
 	"plumelauncher/internal/instances"
 	"plumelauncher/internal/java"
 	"plumelauncher/internal/motion"
+	"plumelauncher/internal/renderer"
 	"plumelauncher/internal/services"
 
 	"github.com/egoist/mygo/ui"
@@ -38,20 +39,23 @@ type LauncherDraft struct {
 
 // SettingsState is the Settings sheet state (Fase 7).
 type SettingsState struct {
-	Open          bool
-	Tab           int // 0 general, 1 java, 2 data, 3 about
-	Draft         LauncherDraft
-	Saved         LauncherDraft
-	Loaded        bool
-	Busy          string
-	Error         string
-	DataRoot      string
-	SavedDataRoot string
-	Portable      bool
-	DataNotice    string
-	Presence      string
-	MotionMode    string // follow-system | reduced | full
-	SavedMotion   string
+	Open              bool
+	Tab               int // 0 general, 1 java, 2 data, 3 about
+	Draft             LauncherDraft
+	Saved             LauncherDraft
+	Loaded            bool
+	Busy              string
+	Error             string
+	DataRoot          string
+	SavedDataRoot     string
+	Portable          bool
+	DataNotice        string
+	Presence          string
+	MotionMode        string // follow-system | reduced | full
+	SavedMotion       string
+	RendererMode      string // auto | cpu | gpu (draft)
+	SavedRendererMode string
+	RendererActive    string
 
 	JavaList         []java.JavaInfo
 	ManagedInstalled map[int]bool
@@ -83,7 +87,7 @@ func (a *App) InitSettings() {
 		return x.Open == y.Open && x.Tab == y.Tab && x.Draft == y.Draft && x.Saved == y.Saved && x.Loaded == y.Loaded &&
 			x.Busy == y.Busy && x.Error == y.Error && x.DataRoot == y.DataRoot && x.SavedDataRoot == y.SavedDataRoot &&
 			x.Portable == y.Portable && x.DataNotice == y.DataNotice && x.Presence == y.Presence &&
-			x.MotionMode == y.MotionMode && x.SavedMotion == y.SavedMotion && x.JavaScanning == y.JavaScanning &&
+			x.MotionMode == y.MotionMode && x.SavedMotion == y.SavedMotion && x.RendererMode == y.RendererMode && x.SavedRendererMode == y.SavedRendererMode && x.RendererActive == y.RendererActive && x.JavaScanning == y.JavaScanning &&
 			x.JavaError == y.JavaError && x.JavaNotice == y.JavaNotice && x.CustomJavaPath == y.CustomJavaPath &&
 			x.Toast == y.Toast && x.JavaDeleteMajor == y.JavaDeleteMajor && slices.Equal(x.JavaList, y.JavaList) && maps.Equal(x.ManagedInstalled, y.ManagedInstalled)
 	})
@@ -150,7 +154,7 @@ func atoiOr(s string, fallback int) int {
 
 // SettingsDirty reports whether the draft differs from saved values.
 func SettingsDirty(s SettingsState) bool {
-	return s.Draft != s.Saved || s.DataRoot != s.SavedDataRoot || s.MotionMode != s.SavedMotion
+	return s.Draft != s.Saved || s.DataRoot != s.SavedDataRoot || s.MotionMode != s.SavedMotion || s.RendererMode != s.SavedRendererMode
 }
 
 // OpenSettings loads the current settings into the sheet.
@@ -165,10 +169,12 @@ func (a *App) OpenSettings() {
 		root = a.System.GetDataRoot()
 	}
 	mode, _ := motion.Load(root)
+	rmode := renderer.Resolve(root)
 	a.Settings.Set(SettingsState{
 		Open: true, Loaded: true, Draft: draft, Saved: draft,
 		DataRoot: root, SavedDataRoot: root,
 		MotionMode: string(mode), SavedMotion: string(mode),
+		RendererMode: string(rmode), SavedRendererMode: string(rmode), RendererActive: string(rmode),
 	})
 	if a.System != nil {
 		a.Settings.Update(func(s SettingsState) SettingsState {
@@ -426,6 +432,12 @@ func (a *App) SetMotionMode(mode string) {
 	a.Settings.Update(func(s SettingsState) SettingsState { s.MotionMode = string(motion.Parse(mode)); return s })
 }
 
+// SetRendererMode changes the draft renderer mode. It is persisted by
+// SaveSettings and applied at the next startup (restart required).
+func (a *App) SetRendererMode(mode string) {
+	a.Settings.Update(func(s SettingsState) SettingsState { s.RendererMode = string(renderer.Parse(mode)); return s })
+}
+
 // SaveSettings persists launcher settings and the motion mode, applying
 // both live through the callbacks wired by main.
 func (a *App) SaveSettings() {
@@ -441,6 +453,9 @@ func (a *App) SaveSettings() {
 		if err == nil {
 			err = motion.Save(a.System.GetDataRoot(), mode)
 		}
+		if err == nil {
+			err = renderer.Save(a.System.GetDataRoot(), renderer.Parse(st.RendererMode))
+		}
 		a.post(func() {
 			a.Settings.Update(func(s SettingsState) SettingsState {
 				s.Busy = ""
@@ -450,6 +465,7 @@ func (a *App) SaveSettings() {
 				}
 				s.Saved = s.Draft
 				s.SavedMotion = s.MotionMode
+				s.SavedRendererMode = s.RendererMode
 				return s
 			})
 			if err == nil {

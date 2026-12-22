@@ -143,9 +143,6 @@ func main() {
 	rendererMode := renderer.Resolve(config.DataRoot)
 	renderer.Apply(rendererMode)
 	a.RendererActive = string(rendererMode)
-	rendererMode := renderer.Resolve(config.DataRoot)
-	renderer.Apply(rendererMode)
-	a.RendererActive = string(rendererMode)
 	a.ApplyMotion = func(mode string) {
 		if winCtx == nil {
 			return
