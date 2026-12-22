@@ -1,6 +1,8 @@
 package appmodel
 
 import (
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -82,14 +84,14 @@ func (a *App) InitSettings() {
 			x.Portable == y.Portable && x.DataNotice == y.DataNotice && x.Presence == y.Presence &&
 			x.MotionMode == y.MotionMode && x.SavedMotion == y.SavedMotion && x.JavaScanning == y.JavaScanning &&
 			x.JavaError == y.JavaError && x.JavaNotice == y.JavaNotice && x.CustomJavaPath == y.CustomJavaPath &&
-			x.Toast == y.Toast && len(x.JavaList) == len(y.JavaList) && len(x.ManagedInstalled) == len(y.ManagedInstalled)
+			x.Toast == y.Toast && slices.Equal(x.JavaList, y.JavaList) && maps.Equal(x.ManagedInstalled, y.ManagedInstalled)
 	})
 	a.SettingsOpen = ui.NewSignal(false)
 	a.SettingsDiscardOpen = ui.NewSignal(false)
 	a.Setup = ui.NewSignalFunc(SetupState{AccountType: "offline", Username: "Player"}, func(x, y SetupState) bool {
 		return x.Active == y.Active && x.Step == y.Step && x.SelectedJava == y.SelectedJava && x.LoadingJava == y.LoadingJava &&
 			x.AccountType == y.AccountType && x.Username == y.Username && x.Password == y.Password && x.Error == y.Error &&
-			x.Saving == y.Saving && len(x.JavaList) == len(y.JavaList)
+			x.Saving == y.Saving && slices.Equal(x.JavaList, y.JavaList)
 	})
 }
 
@@ -197,6 +199,9 @@ func (a *App) RefreshJava() {
 	}
 	a.Settings.Update(func(s SettingsState) SettingsState { s.JavaScanning = true; s.JavaError = ""; return s })
 	go func() {
+		// JavaRuntimes reads the process scan cache; rescan first so a
+		// newly installed JDK shows without switching tabs or restarting.
+		_, _ = a.System.ScanJava()
 		list, err := a.System.JavaRuntimes()
 		managed := a.System.ListManagedRuntimes()
 		a.post(func() {
@@ -530,6 +535,9 @@ func (a *App) ScanSetupJava() {
 	}
 	a.Setup.Update(func(s SetupState) SetupState { s.LoadingJava = true; s.Error = ""; return s })
 	go func() {
+		// JavaRuntimes reads the process scan cache; rescan first so a
+		// newly installed JDK shows without switching tabs or restarting.
+		_, _ = a.System.ScanJava()
 		list, err := a.System.JavaRuntimes()
 		a.post(func() {
 			a.Setup.Update(func(s SetupState) SetupState {
