@@ -2,5 +2,9 @@
   "name": "Plume Launcher",
   "identifier": "com.plumemc.plumelauncher",
   "version": "1.2.0",
-  "out": "build"
+  "out": "build",
+  "linux": {
+    "comment": "A desktop Minecraft launcher for managing multiple instances in one place.",
+    "categories": ["Game", "Development"]
+  }
 }
