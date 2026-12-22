@@ -162,6 +162,9 @@ func (a *App) loadSkins() {
 				return
 			}
 			bmp, derr := ui.DecodeBitmap(png)
+			if derr == nil {
+				bmp = bmp.Pixelated()
+			}
 			a.post(func() {
 				if derr != nil {
 					return
@@ -603,3 +606,6 @@ func samePendingRemove(x, y *services.Account) bool {
 	}
 	return x.UUID == y.UUID
 }
+
+// LoadAccountSkins fetches skin-head bitmaps for cached accounts (boot).
+func (a *App) LoadAccountSkins() { a.loadSkins() }

@@ -165,6 +165,8 @@ func main() {
 		return func() {}
 	}
 
+	a.LoadAccountSkins()
+
 	askClose := ui.NewSignal(false)
 	allowClose := false
 

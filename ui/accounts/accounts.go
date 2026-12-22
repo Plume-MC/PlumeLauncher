@@ -48,39 +48,48 @@ var (
 	countBadge = s.Of(s.Padding(1, 6), s.Radius(4), s.FontSize(10), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.TextColor(s.Palette.TextMuted))
 )
 
-// Avatar returns the skin-head bitmap for an account, or the initial-letter tile.
+// Avatar returns the skin-head bitmap for an account, or the initial-letter
+// tile. It rebuilds when the bitmap arrives in the store after mount.
 func Avatar(a *appmodel.App, acc services.Account, size float32) ui.Element {
-	bmp := a.SkinBitmap(acc.UUID)
-	if bmp != nil {
-		return ui.Box().Style(s.Width(size), s.Height(size), s.Radius(6)).Draw(func(p *ui.Painter, r ui.Rect) {
-			w, h := bmp.Size()
-			if w <= 0 || h <= 0 {
-				return
+	return ui.Box().Style(s.Width(size), s.Height(size)).Children(func() {
+		ui.DynamicOn(func() bool {
+			return a.Store.Get().Icons[acc.UUID] != nil
+		}, func(has bool) {
+			if has {
+				if bmp := a.SkinBitmap(acc.UUID); bmp != nil {
+					ui.Box().Style(s.Width(size), s.Height(size), s.Radius(6)).Draw(func(p *ui.Painter, r ui.Rect) {
+						w, _ := bmp.Size()
+						if w <= 0 {
+							return
+						}
+						face := float32(w) / 8
+						if face <= 0 {
+							return
+						}
+						p.ImageRegion(bmp, ui.Rect{X: face, Y: face, W: face, H: face}, r)
+					})
+					return
+				}
 			}
-			face := float32(w) / 8
-			if face <= 0 {
-				return
+			initial := strings.ToUpper(firstRune(acc.DisplayName))
+			if initial == "" {
+				initial = strings.ToUpper(firstRune(acc.Username))
 			}
-			p.ImageRegion(bmp, ui.Rect{X: face, Y: face, W: face * 0.999, H: face * 0.999}, r)
+			if initial == "" {
+				initial = "?"
+			}
+			bg := s.Palette.SurfaceHover
+			if acc.Selected {
+				bg = s.Palette.Accent
+			}
+			fg := s.Palette.Text
+			if acc.Selected {
+				fg = s.Palette.AccentText
+			}
+			ui.Box().Style(s.Width(size), s.Height(size), s.Radius(6), s.Background(bg), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				ui.Text(initial).Style(s.Of(s.FontSize(size*0.45), s.FontWeight(s.Bold), s.TextColor(fg)))
+			})
 		})
-	}
-	initial := strings.ToUpper(firstRune(acc.DisplayName))
-	if initial == "" {
-		initial = strings.ToUpper(firstRune(acc.Username))
-	}
-	if initial == "" {
-		initial = "?"
-	}
-	bg := s.Palette.SurfaceHover
-	if acc.Selected {
-		bg = s.Palette.Accent
-	}
-	fg := s.Palette.Text
-	if acc.Selected {
-		fg = s.Palette.AccentText
-	}
-	return ui.Box().Style(s.Width(size), s.Height(size), s.Radius(6), s.Background(bg), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-		ui.Text(initial).Style(s.Of(s.FontSize(size*0.45), s.FontWeight(s.Bold), s.TextColor(fg)))
 	})
 }
 
