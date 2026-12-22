@@ -9,7 +9,7 @@ VERSION="${VERSION:-1.2.0}"
 SRC_DIR="build/linux-amd64"
 APPIMAGE_TOOL="build/tools/appimagetool-x86_64.AppImage"
 APPIMAGE_OUT="build/AppImage-out"
-DIST_DIR="bin"
+DIST_DIR="build/linux-amd64"
 
 if [ ! -f "$SRC_DIR/$APP_NAME" ]; then
     echo "Error: binary not found at $SRC_DIR/$APP_NAME"
@@ -17,13 +17,14 @@ if [ ! -f "$SRC_DIR/$APP_NAME" ]; then
     exit 1
 fi
 
-if [ ! -f "$APPIMAGE_TOOL" ]; then
+if [ ! -x "$APPIMAGE_TOOL" ]; then
     echo "Downloading appimagetool..."
     mkdir -p "$(dirname "$APPIMAGE_TOOL")"
-    curl -fSL -o "$APPIMAGE_TOOL" \
+    curl -fSL --retry 3 -o "$APPIMAGE_TOOL.tmp" \
         "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
-    chmod +x "$APPIMAGE_TOOL"
+    mv "$APPIMAGE_TOOL.tmp" "$APPIMAGE_TOOL"
 fi
+chmod +x "$APPIMAGE_TOOL"
 
 rm -rf "$APPIMAGE_OUT"
 APPDIR="$APPIMAGE_OUT/$APP_NAME.AppDir"
@@ -47,6 +48,6 @@ APPRUN
 chmod +x "$APPDIR/AppRun"
 
 mkdir -p "$DIST_DIR"
-OUTPUT="$DIST_DIR/$APP_NAME-$VERSION-linux-x86_64-system.AppImage"
-ARCH=x86_64 "$APPIMAGE_TOOL" "$APPDIR" "$OUTPUT"
+OUTPUT="$DIST_DIR/$APP_NAME-$VERSION-linux-x86_64.AppImage"
+ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGE_TOOL" "$APPDIR" "$OUTPUT"
 echo "AppImage: $OUTPUT"

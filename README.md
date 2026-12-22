@@ -107,9 +107,9 @@ backend and a React frontend.
 | Linux | GTK4 and WebKitGTK 6 | AppImage, DEB, RPM, and Arch packages |
 | Windows 10 and later | Microsoft WebView2 Runtime | Portable executable |
 
-The Linux `appimage` target bundles more dependencies for portability. The
-`appimage-lite` target expects the host system to provide GTK4, WebKitGTK 6,
-and their runtime dependencies.
+The Linux `appimage` target bundles the native binary for portability. The
+MyGo binary links only glibc, so the AppImage needs no GTK/WebKit from the
+host.
 
 ## Installation
 
@@ -122,8 +122,8 @@ Grab the latest release from that page; the file names below use `*` as a placeh
 For an AppImage:
 
 ```bash
-chmod +x ./plume-launcher-*-linux-x86_64-system.AppImage
-./plume-launcher-*-linux-x86_64-system.AppImage
+chmod +x ./plume-launcher-*-linux-x86_64.AppImage
+./plume-launcher-*-linux-x86_64.AppImage
 ```
 
 Install a system package with the matching tool:
@@ -214,14 +214,13 @@ go test ./...
 Package the current platform:
 
 ```bash
-wails3 package
+make build
 ```
 
 Linux package targets are also available through the Makefile:
 
 ```bash
-make deb rpm arch appimage
-make appimage-lite
+make linux arch appimage
 ```
 
 After changing an exported Go service, regenerate the TypeScript bindings:

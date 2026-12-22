@@ -236,5 +236,6 @@ jobs:
           path: |
             build/linux-amd64/*.deb
             build/linux-amd64/*.rpm
-            bin/*.AppImage
+            build/linux-amd64/PKGBUILD
+            build/linux-amd64/*.AppImage
             build/SHA256SUMS

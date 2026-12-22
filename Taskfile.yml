@@ -25,6 +25,12 @@ tasks:
     cmds:
       - go tool mygo build -platform linux/amd64 -skip-installer
 
+  arch:
+    summary: Builds the Arch Linux package (.pkg.tar.zst)
+    cmds:
+      - go tool mygo build -platform linux/amd64 -skip-installer
+      - cd build/linux-amd64 && makepkg --noconfirm --skipinteg -f
+
   all:
     summary: Builds Linux + Windows portable
     cmds:
@@ -65,4 +71,6 @@ tasks:
     summary: Writes build/SHA256SUMS for built artifacts
     cmds:
       - >-
-        cd build && find . -type f \( -name '*.exe' -o -name '*.tar.gz' -o -name '*.deb' -o -name '*.rpm' \) -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+        find build -type f \( -name '*.exe' -o -name '*.tar.gz' -o -name '*.deb' -o -name '*.rpm' -o -name '*.pkg.tar.zst' \) -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum > build/SHA256SUMS
+      - >-
+        if [ -d bin ]; then find bin -type f -name '*.AppImage' -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum >> build/SHA256SUMS || true; fi
