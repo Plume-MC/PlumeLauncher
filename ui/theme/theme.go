@@ -30,6 +30,18 @@ var (
 	CardHover = s.LightDark(s.Hex("#F3E7DC"), s.Hex("#2E2128"))
 	Strip     = s.LightDark(s.Hex("#F3E7DC"), s.Hex("#2A1D24"))
 	MetaStrip = s.LightDark(s.Hex("#EADBC9"), s.Hex("#1D1419"))
+	// BannerScrim darkens the text corner of a scene banner so bone
+	// text stays readable on bright art; it never covers the scene.
+	BannerScrim = s.RGBA(23, 16, 22, 0.72)
+	BannerMatte = s.RGBA(23, 16, 22, 0.82)
+	// OnBanner is text and deep chip fills that sit on scene art.
+	OnBanner        = s.Hex("#FFF6EC")
+	BannerFabric    = s.Hex("#8A5A00")
+	BannerQuilt     = s.Hex("#5B21B6")
+	BannerVanilla   = s.Hex("#166534")
+	BannerInfo      = s.Hex("#075985")
+	BannerDanger    = s.Hex("#9F1239")
+	BannerNeutralBg = s.RGBA(23, 16, 22, 0.62)
 	// Quilt is the loader brand violet for the Quilt chip only.
 	Quilt = s.LightDark(s.Hex("#6D28D9"), s.Hex("#A78BFA"))
 )

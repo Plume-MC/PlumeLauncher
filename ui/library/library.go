@@ -321,6 +321,32 @@ func chipLoader(l instances.LoaderType) s.Attr {
 	}
 }
 
+// Banner chips sit on scene art, so they use deep fills with warm
+// paper text in both themes instead of tinted fills.
+func chipLoaderBanner(l instances.LoaderType) s.Attr {
+	switch l {
+	case instances.LoaderFabric:
+		return s.Of(chip, s.Background(theme.BannerFabric), s.TextColor(theme.OnBanner))
+	case instances.LoaderQuilt:
+		return s.Of(chip, s.Background(theme.BannerQuilt), s.TextColor(theme.OnBanner))
+	default:
+		return s.Of(chip, s.Background(theme.BannerVanilla), s.TextColor(theme.OnBanner))
+	}
+}
+
+func chipStateBanner(st instances.InstanceState) s.Attr {
+	switch st {
+	case instances.StateReady, instances.StateRunning:
+		return s.Of(chip, s.Background(theme.BannerVanilla), s.TextColor(theme.OnBanner))
+	case instances.StateDownloading, instances.StatePlanning, instances.StateVerifying:
+		return s.Of(chip, s.Background(theme.BannerInfo), s.TextColor(theme.OnBanner))
+	case instances.StateFailed, instances.StateCrashed:
+		return s.Of(chip, s.Background(theme.BannerDanger), s.TextColor(theme.OnBanner))
+	default:
+		return s.Of(chip, s.Background(theme.BannerNeutralBg), s.TextColor(theme.OnBanner))
+	}
+}
+
 func chipState(st instances.InstanceState) s.Attr {
 	switch st {
 	case instances.StateReady, instances.StateRunning:
