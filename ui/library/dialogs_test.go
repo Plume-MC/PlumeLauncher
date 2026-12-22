@@ -43,7 +43,7 @@ func TestDetailSheetRenameDraftAndDiscard(t *testing.T) {
 	if err := tt.Click("Instance settings"); err != nil {
 		t.Fatal(err)
 	}
-	if !a.DetailOpen.Peek() || !tt.HasText("Performance") || !tt.HasText("Instance icon") {
+	if !a.DetailOpen.Peek() || !tt.HasText("Memory") || !tt.HasText("Instance icon") {
 		t.Errorf("detail sheet missing sections, texts %q", tt.Texts())
 	}
 	a.UpdateDetailDraft(func(d *appmodel.SettingsDraft) { d.MinRamMB = "1024" })

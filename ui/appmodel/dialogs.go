@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"plumelauncher/internal/instances"
+	"plumelauncher/internal/java"
 	"plumelauncher/internal/services"
 
 	"github.com/egoist/mygo/ui"
@@ -44,6 +45,22 @@ type DetailState struct {
 	RenameError  string
 	RenameBusy   bool
 	RequiredJava int
+	// JavaOptions is the verified runtime list for the Java select.
+	JavaOptions []JavaOption
+	// JavaCustom is true when the user picked the Custom path mode;
+	// only then is the free-text path field (and Verify) shown.
+	JavaCustom      bool
+	JavaCustomDraft string
+	JavaVerifying   bool
+	JavaVerifyInfo  string
+	JavaVerifyErr   string
+}
+
+// JavaOption is one selectable Java runtime in the detail sheet.
+type JavaOption struct {
+	Value string // "" = auto, "__custom__" = custom path mode, else a path
+	Label string
+	Path  string
 }
 
 // SettingsDraft mirrors instances.Settings as strings for editing.
@@ -79,7 +96,15 @@ func (a *App) InitDialogs() {
 			x.LoaderVersion == y.LoaderVersion && x.LoadingVersions == y.LoadingVersions && x.LoadingLoaders == y.LoadingLoaders &&
 			x.Error == y.Error && x.Creating == y.Creating && slices.Equal(x.Versions, y.Versions) && slices.Equal(x.LoaderVersions, y.LoaderVersions)
 	})
-	a.Detail = ui.NewSignal(DetailState{})
+	a.Detail = ui.NewSignalFunc(DetailState{}, func(x, y DetailState) bool {
+		return x.Open == y.Open && x.ID == y.ID && x.Name == y.Name && x.RenameDraft == y.RenameDraft &&
+			x.MCVersion == y.MCVersion && x.Loader == y.Loader && x.State == y.State &&
+			x.Draft == y.Draft && x.Saved == y.Saved && x.Error == y.Error && x.Busy == y.Busy &&
+			x.IconBusy == y.IconBusy && x.RenameError == y.RenameError && x.RenameBusy == y.RenameBusy &&
+			x.RequiredJava == y.RequiredJava && slices.Equal(x.JavaOptions, y.JavaOptions) &&
+			x.JavaCustom == y.JavaCustom && x.JavaCustomDraft == y.JavaCustomDraft &&
+			x.JavaVerifying == y.JavaVerifying && x.JavaVerifyInfo == y.JavaVerifyInfo && x.JavaVerifyErr == y.JavaVerifyErr
+	})
 	a.Delete = ui.NewSignal(DeleteState{})
 }
 
@@ -242,10 +267,13 @@ func (a *App) OpenDetail(inst instances.Instance) {
 	if a.System != nil {
 		go func() {
 			major := a.System.RequiredJavaMajor(inst.MCVersion)
+			_, _ = a.System.ScanJava()
+			list, _ := a.System.JavaRuntimes()
 			a.post(func() {
 				a.Detail.Update(func(v DetailState) DetailState {
 					if v.ID == inst.ID {
 						v.RequiredJava = major
+						v.JavaOptions = javaOptions(list, v.Draft.JavaPath)
 					}
 					return v
 				})
@@ -318,6 +346,92 @@ func (a *App) SaveDetail() {
 			if err == nil {
 				a.refresh()
 			}
+		})
+	}()
+}
+
+// javaOptions builds the select choices: Auto first, one per verified
+// runtime, then Custom path. A saved path that is no longer in the
+// scan still appears as its own entry so it stays selectable.
+func javaOptions(list []java.JavaInfo, current string) []JavaOption {
+	opts := []JavaOption{{Value: "", Label: "Default (auto)"}}
+	seen := map[string]bool{}
+	for _, j := range list {
+		if j.Path == "" || seen[j.Path] {
+			continue
+		}
+		seen[j.Path] = true
+		label := "Java " + j.Version
+		if j.Source != "" {
+			label += " - " + j.Source
+		}
+		opts = append(opts, JavaOption{Value: j.Path, Label: label, Path: j.Path})
+	}
+	if current != "" && !seen[current] {
+		opts = append(opts, JavaOption{Value: current, Label: "Java - Saved", Path: current})
+	}
+	opts = append(opts, JavaOption{Value: "__custom__", Label: "Custom path..."})
+	return opts
+}
+
+// SetJavaCustomMode toggles the free-text path field. Leaving custom
+// mode clears the draft path back to Auto.
+func (a *App) SetJavaCustomMode(custom bool) {
+	a.Detail.Update(func(v DetailState) DetailState {
+		v.JavaCustom = custom
+		if !custom {
+			v.JavaCustomDraft = ""
+			v.JavaVerifyInfo = ""
+			v.JavaVerifyErr = ""
+			v.Draft.JavaPath = ""
+		}
+		return v
+	})
+}
+
+// SetJavaCustomDraft updates the typed path without touching the saved
+// draft until Verify succeeds.
+func (a *App) SetJavaCustomDraft(path string) {
+	a.Detail.Update(func(v DetailState) DetailState { v.JavaCustomDraft = path; return v })
+}
+
+// VerifyJavaPath checks the typed path against this instance's
+// required Java major. On success it writes the path into the draft
+// (so Save persists it) and reports the detected version.
+func (a *App) VerifyJavaPath() {
+	st := a.Detail.Peek()
+	path := strings.TrimSpace(st.JavaCustomDraft)
+	if path == "" {
+		a.Detail.Update(func(v DetailState) DetailState {
+			v.JavaVerifyInfo = ""
+			v.JavaVerifyErr = "Enter a Java path first."
+			return v
+		})
+		return
+	}
+	if a.System == nil {
+		a.Detail.Update(func(v DetailState) DetailState {
+			v.JavaVerifyErr = "Java checking is unavailable right now."
+			return v
+		})
+		return
+	}
+	a.Detail.Update(func(v DetailState) DetailState { v.JavaVerifying = true; v.JavaVerifyErr = ""; return v })
+	go func() {
+		info, err := a.System.ValidateJavaPath(path, st.RequiredJava)
+		a.post(func() {
+			a.Detail.Update(func(v DetailState) DetailState {
+				v.JavaVerifying = false
+				if err != nil {
+					v.JavaVerifyInfo = ""
+					v.JavaVerifyErr = "That Java does not work for this Minecraft version. Pick another Java."
+					return v
+				}
+				v.JavaVerifyInfo = "Java " + info.Version + " - ready. " + JavaRangeLabel(info.Major) + "."
+				v.JavaVerifyErr = ""
+				v.Draft.JavaPath = path
+				return v
+			})
 		})
 	}()
 }

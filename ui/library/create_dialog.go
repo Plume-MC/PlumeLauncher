@@ -19,10 +19,6 @@ import (
 // title, switching loader cross-fades the scene and medal, and the
 // footer explains exactly why Create is still disabled.
 var (
-	// Shared field styles (used by the detail sheet too).
-	fieldLabel   = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
-	errText      = s.Of(s.FontSize(12), s.TextColor(s.Palette.Danger))
-	iconBtn      = s.Of(s.Width(32), s.Height(32), s.Radius(16), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.94)))
 	createPanel  = s.Of(s.Width(680), s.MaxWidth(s.Percent(94)), s.Radius(16), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}))
 	createBanner = s.Of(s.Width(s.Fill), s.Height(188), s.Position(s.Relative), s.Overflow(s.Clip))
 	bannerMetaSt = s.Of(s.Padding(5, 10), s.Radius(12), s.FontSize(13), s.FontWeight(s.Medium), s.Background(theme.BannerScrim), s.TextColor(theme.OnBanner))
@@ -49,12 +45,6 @@ var (
 	popupItem2    = s.Of(s.Padding(8, 10), s.Radius(8), s.FontSize(13), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)))
 	createIconBtn = s.Of(s.Width(32), s.Height(32), s.Radius(16), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate,
 		s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.94)))
-	// Classic select/button styles still used by the old detail sheet
-	// until the studio rebuild, which replaces them outright.
-	selectTr   = s.Of(s.Width(s.Fill), s.Height(38), s.Padding(8, 12), s.Radius(8), s.FontSize(13), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
-	popupPanel = s.Of(s.Padding(4), s.Gap(2), s.Radius(8), s.MaxHeight(280), s.Overflow(s.Scroll), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
-	popupItem  = s.Of(s.Padding(4, 8), s.Radius(6), s.FontSize(12), s.Hover(s.Background(s.Palette.SurfaceHover)))
-	primaryBtn = s.Of(s.Padding(6, 16), s.Radius(8), s.FontSize(12), s.FontWeight(s.Bold), s.Background(s.Palette.Text), s.TextColor(s.Palette.Background))
 )
 
 var loaders = []struct {
