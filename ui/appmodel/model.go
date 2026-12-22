@@ -22,6 +22,7 @@ type Model struct {
 	Icons         map[string]*ui.Bitmap
 	JavaProgress  *services.JavaDownloadProgressEvent
 	JavaDownloads map[int]services.JavaDownloadProgressEvent
+	Accounts      []services.Account
 }
 
 // App owns the store and the backend services the shell composes.
@@ -55,6 +56,11 @@ type App struct {
 	SettingsOpen        *ui.Signal[bool]
 	SettingsDiscardOpen *ui.Signal[bool]
 	Setup               *ui.Signal[SetupState]
+	AccountsState       *ui.Signal[AccountState]
+	AccountsOpen        *ui.Signal[bool]
+	RemoveOpen          *ui.Signal[bool]
+	deviceGen           int
+	deviceGenCancel     func()
 }
 
 // NewApp builds the model empty; callers fill it from services.
@@ -70,6 +76,7 @@ func NewApp() *App {
 	a.InitActivity()
 	a.InitDialogs()
 	a.InitSettings()
+	a.InitAccounts()
 	return a
 }
 
