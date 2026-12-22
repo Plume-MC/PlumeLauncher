@@ -8,6 +8,7 @@ import (
 	"plumelauncher/assets"
 	"plumelauncher/internal/services"
 	"plumelauncher/ui/appmodel"
+	"plumelauncher/ui/primitives"
 	"plumelauncher/ui/theme"
 
 	"github.com/egoist/mygo"
@@ -125,8 +126,7 @@ func drawCape(bmp *ui.Bitmap) func(*ui.Painter, ui.Rect) {
 
 // Dialog is the Skin & Cape modal.
 func Dialog(a *appmodel.App) {
-	ui.Dialog(a.SkinOpen, func(p ui.Element) {
-		p.Style(panel)
+	primitives.Modal(a.SkinOpen, panel, func() {
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.Row().Style(header).Children(func() {
 				ui.Column().Style(s.Gap(2)).Children(func() {

@@ -5,6 +5,9 @@ import (
 
 	"plumelauncher/assets"
 	"plumelauncher/ui/appmodel"
+	"plumelauncher/ui/primitives"
+
+	"github.com/egoist/mygo/plugins/glass"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -43,8 +46,8 @@ func DeleteDialog(a *appmodel.App) {
 // (Wails InstanceDetailSheet as a custom DialogBase).
 func DetailSheet(a *appmodel.App) {
 	ui.DialogBase(a.DetailOpen, func(backdrop, panel ui.Element) {
-		backdrop.Style(sheetBackdrop)
-		panel.Style(sheetPanel)
+		backdrop.Style(sheetBackdrop).Material(glass.Blur{Radius: 12})
+		panel.Style(sheetPanel, primitives.PanelAnimate, s.Enter(s.X(56), s.Opacity(0)), s.Exit(s.X(56), s.Opacity(0)))
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			detailHead(a)
 			ui.ScrollView().Style(sheetScroll).Children(func() {

@@ -9,6 +9,7 @@ import (
 	"plumelauncher/assets"
 	"plumelauncher/internal/services"
 	"plumelauncher/ui/appmodel"
+	"plumelauncher/ui/primitives"
 	"plumelauncher/ui/theme"
 
 	s "github.com/egoist/mygo/style"
@@ -132,8 +133,7 @@ func displayName(acc services.Account) string {
 
 // Dialog is the Accounts modal.
 func Dialog(a *appmodel.App) {
-	ui.Dialog(a.AccountsOpen, func(p ui.Element) {
-		p.Style(panel)
+	primitives.Modal(a.AccountsOpen, panel, func() {
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.Row().Style(header).Children(func() {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {

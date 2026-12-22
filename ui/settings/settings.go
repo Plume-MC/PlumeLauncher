@@ -8,6 +8,7 @@ import (
 	"plumelauncher/assets"
 	"plumelauncher/internal/services"
 	"plumelauncher/ui/appmodel"
+	"plumelauncher/ui/primitives"
 	"plumelauncher/ui/theme"
 
 	s "github.com/egoist/mygo/style"
@@ -63,8 +64,7 @@ var supportedMajors = []int{25, 21, 17, 8}
 
 // Sheet is the Settings modal.
 func Sheet(a *appmodel.App) {
-	ui.Dialog(a.SettingsOpen, func(p ui.Element) {
-		p.Style(panel)
+	primitives.Modal(a.SettingsOpen, panel, func() {
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.Row().Style(header).Children(func() {
 				ui.Column().Style(s.Gap(2)).Children(func() {

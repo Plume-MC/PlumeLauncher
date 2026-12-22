@@ -5,6 +5,7 @@ import (
 
 	"plumelauncher/assets"
 	"plumelauncher/ui/appmodel"
+	"plumelauncher/ui/primitives"
 	"plumelauncher/ui/theme"
 
 	s "github.com/egoist/mygo/style"
@@ -38,8 +39,7 @@ var loaders = []struct {
 
 // CreateDialog is the Create instance modal (Wails CreateInstanceDialog).
 func CreateDialog(a *appmodel.App) {
-	ui.Dialog(a.CreateOpen, func(panel ui.Element) {
-		panel.Style(modalPanel)
+	primitives.Modal(a.CreateOpen, modalPanel, func() {
 		name := ui.NewSignal("")
 		ui.Watch(func() string { return name.Get() }, func(v string, _ string) {
 			a.Create.Update(func(c appmodel.CreateState) appmodel.CreateState { c.Name = v; return c })
