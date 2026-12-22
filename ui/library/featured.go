@@ -4,6 +4,7 @@ import (
 	"plumelauncher/assets"
 	"plumelauncher/internal/instances"
 	"plumelauncher/ui/appmodel"
+	"plumelauncher/ui/primitives"
 	"plumelauncher/ui/theme"
 
 	s "github.com/egoist/mygo/style"
@@ -17,10 +18,11 @@ var (
 	// on a change are the icon and the action button (the card
 	// patterns). With no featured instance it collapses to height
 	// 0 (clipped, borderless) and its controls disable.
-	heroDeckSt = s.Of(s.Width(s.Fill), s.Background(theme.Card), s.Padding(16, 20), s.Gap(12))
-	heroGearSt = s.Of(s.Width(40), s.Height(40), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Hover(s.Background(s.Palette.SurfaceHover)))
-	heroActBox = s.Of(s.Grow(1), s.MinWidth(176), s.MaxWidth(256))
-	heroMetaSt = s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+	heroDeckSt = s.Of(s.Width(s.Fill), s.Background(theme.Card), s.Padding(18, 22), s.Gap(14))
+	heroGearSt = s.Of(s.Width(44), s.Height(44), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.BorderColor(s.Palette.BorderStrong), s.Scale(1.05)),
+		s.Pressed(s.Scale(0.94)))
+	heroActBox = s.Of(s.Grow(1), s.MinWidth(208), s.MaxWidth(280))
 )
 
 func heroHeight(a *appmodel.App) s.Attr {
@@ -32,9 +34,9 @@ func heroHeight(a *appmodel.App) s.Attr {
 
 // featured renders the spotlight band (app-rust FeaturedInstance):
 // stable scene art on top, one deck below with icon, name, state
-// and loader pills, meta line, gear and the state action.
+// and loader pills, icon meta row, gear and the state action.
 func featured(a *appmodel.App) {
-	band := s.Of(s.Width(s.Fill), s.Radius(12), s.Overflow(s.Clip), s.Background(s.Palette.Background), s.Dynamic(func() s.Attr {
+	band := s.Of(s.Width(s.Fill), s.Radius(14), s.Overflow(s.Clip), s.Background(s.Palette.Background), s.Dynamic(func() s.Attr {
 		return heroHeight(a)
 	}))
 	ui.Column().Style(band).Children(func() {
@@ -50,13 +52,13 @@ func featured(a *appmodel.App) {
 						return bmp
 					}
 					return assets.LoaderIcon(string(inst.Loader))
-				}).Style(s.Width(56), s.Height(56), s.Radius(8))
-				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-					ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+				}).ContentTransition(ui.ContentTransition{}).Style(s.Width(56), s.Height(56), s.Radius(10))
+				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(6)).Children(func() {
+					ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
 						ui.Text(func() string {
 							inst, _ := a.Featured()
 							return inst.Name
-						}).Style(s.Of(s.FontSize(16), s.FontWeight(s.Bold), s.MaxLines(1)))
+						}).Style(s.Of(s.FontSize(20), s.FontWeight(s.Bold), s.MaxLines(1)))
 						ui.Text(func() string {
 							inst, _ := a.Featured()
 							return heroStateLabel(effectiveState(a, inst))
@@ -72,10 +74,12 @@ func featured(a *appmodel.App) {
 							return chipLoader(inst.Loader)
 						}))
 					})
-					ui.Text(func() string {
-						inst, _ := a.Featured()
-						return metaLine(inst)
-					}).Style(heroMetaSt)
+					ui.Row().Style(s.Width(s.Fill), s.Gap(14), s.Align(s.Center)).Children(func() {
+						metaItems(func() instances.Instance {
+							inst, _ := a.Featured()
+							return inst
+						})
+					})
 				})
 				ui.ButtonBase().Label("Instance settings").Style(heroGearSt).Disabled(func() bool {
 					_, ok := a.Featured()
@@ -85,7 +89,7 @@ func featured(a *appmodel.App) {
 						a.OpenDetail(inst)
 					}
 				}).Children(func() {
-					ui.Icon(assets.Icon("settings")).Style(s.Width(18), s.Height(18))
+					ui.Icon(assets.Icon("settings")).Style(s.Width(20), s.Height(20))
 				})
 				ui.Box().Style(heroActBox).Children(func() {
 					heroActionButton(a)
@@ -185,11 +189,11 @@ func heroActionButton(a *appmodel.App) {
 			return "Play"
 		}
 		return heroActionLabel(stOf()) + " " + inst.Name
-	}).Style(s.Of(actBtn, s.Height(40), s.Dynamic(func() s.Attr {
+	}).Style(s.Of(actBtn, s.Height(46), s.Radius(12), s.FontSize(15), s.Dynamic(func() s.Attr {
 		if heroPlayable(stOf()) {
-			return s.Of(s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), s.BorderWidth(0), s.FontWeight(s.Bold), s.Hover(s.Background(s.Palette.AccentHover)))
+			return s.Of(actPrimary, s.Height(46), s.Radius(12), s.FontSize(15))
 		}
-		return s.Of(s.Background(s.Palette.Surface), s.TextColor(s.Palette.Text), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.FontWeight(s.Medium), s.Hover(s.Background(s.Palette.SurfaceHover)))
+		return s.Of(actBtn, s.Height(46), s.Radius(12), s.FontSize(15))
 	}))).Disabled(func() bool {
 		inst, ok := a.Featured()
 		if !ok {
@@ -220,7 +224,7 @@ func heroActionButton(a *appmodel.App) {
 	}).Children(func() {
 		ui.Image(func() ui.ImageSource {
 			return assets.Icon(heroActionIcon(stOf()))
-		}).Style(s.Width(16), s.Height(16), s.Dynamic(func() s.Attr {
+		}).Style(s.Width(18), s.Height(18), s.Dynamic(func() s.Attr {
 			if heroPlayable(stOf()) {
 				return s.TextColor(s.Palette.AccentText)
 			}

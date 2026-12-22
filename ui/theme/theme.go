@@ -24,6 +24,8 @@ var (
 	SidebarText   = s.LightDark(s.Hex("#171016"), s.Hex("#FFF6EC"))
 	SidebarBorder = s.LightDark(s.Hex("#E5D5C8"), s.Hex("#3E2C34"))
 	SwitchKnob    = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#FFF6EC"))
+	// Quilt is the loader brand violet for the Quilt chip only.
+	Quilt = s.LightDark(s.Hex("#6D28D9"), s.Hex("#A78BFA"))
 )
 
 // ForSetting maps LauncherDefaults.Theme to a theme: light only when

@@ -4,16 +4,25 @@ import (
 	"plumelauncher/assets"
 	"plumelauncher/internal/instances"
 	"plumelauncher/ui/appmodel"
+	"plumelauncher/ui/primitives"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 var (
-	actBtn     = s.Of(s.Width(s.Fill), s.Height(32), s.Radius(8), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(12), s.FontWeight(s.Medium), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Hover(s.Background(s.Palette.SurfaceHover)))
-	actBtnWide = s.Of(actBtn, s.Width(s.Auto))
-	actPrimary = s.Of(s.Width(s.Fill), s.Height(32), s.Radius(8), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(12), s.FontWeight(s.Bold), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), s.Hover(s.Background(s.Palette.AccentHover)))
-	actGhost   = s.Of(s.Height(32), s.Padding(6, 8), s.Radius(8), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted), s.Hover(s.Background(s.Palette.SurfaceHover)))
+	actBtn = s.Of(s.Width(s.Fill), s.Height(36), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), primitives.LuxeAnimate,
+		s.Hover(s.Y(-1), s.Scale(1.02), s.Background(s.Palette.SurfaceHover), s.BorderColor(s.Palette.BorderStrong)),
+		s.Pressed(s.Y(0), s.Scale(0.97)))
+	actPrimary = s.Of(s.Width(s.Fill), s.Height(36), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Bold), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), primitives.LuxeAnimate,
+		s.Hover(s.Y(-1), s.Scale(1.02), s.Background(s.Palette.AccentHover), s.Shadow(s.BoxShadow{Y: 6, Blur: 16, Color: s.Palette.Accent.Alpha(0.30)})),
+		s.Pressed(s.Y(0), s.Scale(0.97)))
+	actGhost = s.Of(s.Height(36), s.Padding(8, 10), s.Radius(10), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
+		s.Pressed(s.Scale(0.97)))
+	actGear = s.Of(s.Width(36), s.Height(36), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.BorderColor(s.Palette.BorderStrong), s.Scale(1.05)),
+		s.Pressed(s.Scale(0.94)))
 )
 
 // runAction runs a card action off the UI thread and posts its outcome.
@@ -39,76 +48,106 @@ func runAction(a *appmodel.App, id string, act appmodel.Action) {
 	a.RunAction(id, act, post, sink)
 }
 
-// cardActions renders the primary action for an instance state, matching
-// the Wails card's buttons.
+func cardActionText(st instances.InstanceState) string {
+	switch st {
+	case instances.StateNotInstalled:
+		return "Install"
+	case instances.StateRunning:
+		return "Stop"
+	case instances.StateFailed:
+		return "Retry"
+	case instances.StatePlanning, instances.StateDownloading, instances.StateVerifying:
+		return "Cancel"
+	case instances.StateCrashed:
+		return "Play again"
+	}
+	return "Play"
+}
+
+func cardActionLabel(st instances.InstanceState, name string) string {
+	if st == instances.StateCrashed {
+		return "Play " + name + " again"
+	}
+	return cardActionText(st) + " " + name
+}
+
+func cardActionIcon(st instances.InstanceState) string {
+	switch st {
+	case instances.StateNotInstalled:
+		return "download"
+	case instances.StateRunning:
+		return "player-stop"
+	case instances.StateFailed:
+		return "refresh"
+	case instances.StatePlanning, instances.StateDownloading, instances.StateVerifying:
+		return "x"
+	}
+	return "player-play"
+}
+
+func cardActionPrimary(st instances.InstanceState) bool {
+	return st == instances.StateReady || st == instances.StateStopped
+}
+
+// cardActions is the bottom row of an instance card: the state action
+// (one static reactive button that grows), the Repair/Logs extras, and
+// the settings gear pinned to the right edge of every card.
 func cardActions(a *appmodel.App, i instances.Instance) {
 	state := a.Store.SelectFunc(func(m *appmodel.Model) string { return m.States[i.ID] }, func(x, y string) bool { return x == y })
 	busy := func() bool { return a.Activity.Get().BusyID == i.ID }
-	ui.DynamicOn(func() string { return state.Get() }, func(st string) {
-		switch instances.InstanceState(st) {
-		case instances.StateReady, instances.StateStopped:
-			ui.ButtonBase().Label("Play " + i.Name).Style(actPrimary).Disabled(busy).OnClick(func() {
-				runAction(a, i.ID, appmodel.ActionPlay)
-			}).Children(func() {
-				ui.Icon(assets.Icon("player-play")).Style(s.Width(14), s.Height(14))
-				ui.Text("Play")
-			})
-		case instances.StateNotInstalled:
-			ui.ButtonBase().Label("Install " + i.Name).Style(actBtn).Disabled(busy).OnClick(func() {
-				runAction(a, i.ID, appmodel.ActionInstall)
-			}).Children(func() {
-				ui.Icon(assets.Icon("download")).Style(s.Width(14), s.Height(14))
-				ui.Text("Install")
-			})
-		case instances.StateDownloading, instances.StatePlanning, instances.StateVerifying:
-			ui.ButtonBase().Label("Cancel " + i.Name).Style(actBtn).Disabled(busy).OnClick(func() {
-				runAction(a, i.ID, appmodel.ActionCancel)
-			}).Children(func() {
-				ui.Text("Cancel")
-			})
-		case instances.StateRunning:
-			ui.ButtonBase().Label("Stop " + i.Name).Style(actBtn).Disabled(busy).OnClick(func() {
-				runAction(a, i.ID, appmodel.ActionStop)
-			}).Children(func() {
-				ui.Icon(assets.Icon("player-stop")).Style(s.Width(14), s.Height(14))
-				ui.Text("Stop")
-			})
-		case instances.StateFailed:
-			ui.Row().Style(s.Gap(6)).Children(func() {
-				ui.ButtonBase().Label("Retry " + i.Name).Style(s.Of(actBtn, s.Grow(1), s.Width(s.Auto))).Disabled(busy).OnClick(func() {
-					runAction(a, i.ID, appmodel.ActionRetry)
-				}).Children(func() {
-					ui.Icon(assets.Icon("refresh")).Style(s.Width(14), s.Height(14))
-					ui.Text("Retry")
-				})
-				ui.ButtonBase().Label("Repair " + i.Name).Style(actGhost).Disabled(busy).OnClick(func() {
-					runAction(a, i.ID, appmodel.ActionRepair)
-				}).Children(func() {
-					ui.Icon(assets.Icon("download")).Style(s.Width(14), s.Height(14))
-					ui.Text("Repair")
-				})
-			})
-		case instances.StateCrashed:
-			ui.Row().Style(s.Gap(6)).Children(func() {
-				ui.ButtonBase().Label("Play " + i.Name + " again").Style(s.Of(actBtn, s.Grow(1), s.Width(s.Auto))).Disabled(busy).OnClick(func() {
+	stOf := func() instances.InstanceState { return instances.InstanceState(state.Get()) }
+	ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+		ui.ButtonBase().Label(func() string { return cardActionLabel(stOf(), i.Name) }).
+			Style(s.Height(36), s.Radius(10), s.Gap(8), s.Dynamic(func() s.Attr {
+				if cardActionPrimary(stOf()) {
+					return actPrimary
+				}
+				return actBtn
+			}), s.Grow(1), s.Width(s.Auto)).
+			Disabled(busy).
+			OnClick(func() {
+				switch stOf() {
+				case instances.StateReady, instances.StateStopped, instances.StateCrashed:
 					runAction(a, i.ID, appmodel.ActionPlay)
-				}).Children(func() {
-					ui.Icon(assets.Icon("player-play")).Style(s.Width(14), s.Height(14))
-					ui.Text("Play again")
-				})
-				ui.ButtonBase().Label("Repair " + i.Name).Style(actGhost).Disabled(busy).OnClick(func() {
-					runAction(a, i.ID, appmodel.ActionRepair)
-				}).Children(func() {
-					ui.Icon(assets.Icon("download")).Style(s.Width(14), s.Height(14))
-					ui.Text("Repair")
-				})
-				ui.ButtonBase().Label("Logs " + i.Name).Style(actGhost).OnClick(func() {
-					a.SetActivity(func(v *appmodel.Activity) { v.PanelOpen = true })
-				}).Children(func() {
-					ui.Text("Logs")
-				})
+				case instances.StateNotInstalled:
+					runAction(a, i.ID, appmodel.ActionInstall)
+				case instances.StateRunning:
+					runAction(a, i.ID, appmodel.ActionStop)
+				case instances.StateFailed:
+					runAction(a, i.ID, appmodel.ActionRetry)
+				case instances.StatePlanning, instances.StateDownloading, instances.StateVerifying:
+					runAction(a, i.ID, appmodel.ActionCancel)
+				}
+			}).Children(func() {
+			ui.Image(func() ui.ImageSource { return assets.Icon(cardActionIcon(stOf())) }).Style(s.Width(16), s.Height(16), s.Dynamic(func() s.Attr {
+				if cardActionPrimary(stOf()) {
+					return s.TextColor(s.Palette.AccentText)
+				}
+				return s.TextColor(s.Palette.Text)
+			}))
+			ui.Text(func() string { return cardActionText(stOf()) })
+		})
+		ui.Show(func() bool {
+			st := stOf()
+			return st == instances.StateFailed || st == instances.StateCrashed
+		}, func() {
+			ui.ButtonBase().Label("Repair " + i.Name).Style(actGhost).Disabled(busy).OnClick(func() {
+				runAction(a, i.ID, appmodel.ActionRepair)
+			}).Children(func() {
+				ui.Icon(assets.Icon("download")).Style(s.Width(15), s.Height(15))
+				ui.Text("Repair")
 			})
-		}
+		})
+		ui.Show(func() bool { return stOf() == instances.StateCrashed }, func() {
+			ui.ButtonBase().Label("Logs " + i.Name).Style(actGhost).OnClick(func() {
+				a.SetActivity(func(v *appmodel.Activity) { v.PanelOpen = true })
+			}).Children(func() {
+				ui.Text("Logs")
+			})
+		})
+		ui.ButtonBase().Label("Open details for " + i.Name).Style(actGear).OnClick(func() { a.OpenDetail(i) }).Children(func() {
+			ui.Icon(assets.Icon("settings")).Style(s.Width(17), s.Height(17))
+		})
 	})
 }
 

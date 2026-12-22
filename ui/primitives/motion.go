@@ -21,6 +21,11 @@ var (
 	PanelAnimate = ui.Animate(PanelTransition)
 	FadeAnimate  = ui.Animate(FadeTransition)
 
+	// LuxeAnimate is the hover/press feedback transition: pose, colors,
+	// shadow and opacity on the panel expo-out curve (reduced-motion
+	// gated by the window's MotionSetting like every app animation).
+	LuxeAnimate = ui.Animate(&ui.Transition{Animation: AnimPanel, Pose: true, Colors: true, Shadow: true, Opacity: true})
+
 	PanelEnter = s.Enter(s.Opacity(0), s.Y(14), s.Scale(0.98))
 	PanelExit  = s.Exit(s.Opacity(0), s.Y(10), s.Scale(0.99))
 	FadeEnter  = s.Enter(s.Opacity(0))

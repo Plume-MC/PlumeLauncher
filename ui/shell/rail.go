@@ -4,6 +4,7 @@ import (
 	"plumelauncher/assets"
 	"plumelauncher/internal/instances"
 	"plumelauncher/ui/appmodel"
+	"plumelauncher/ui/primitives"
 	"plumelauncher/ui/theme"
 
 	s "github.com/egoist/mygo/style"
@@ -16,8 +17,10 @@ var (
 	railBox       = s.Of(s.Width(72), s.Height(s.Fill), s.Background(theme.Sidebar), s.BorderWidth(0, 1, 0, 0), s.BorderColor(theme.SidebarBorder), s.Align(s.Center))
 	railTileRel   = s.Of(s.Position(s.Relative), s.Width(48), s.Height(48))
 	railDivider   = s.Of(s.Width(40), s.Height(1), s.Background(theme.SidebarBorder))
-	railCreateBtn = s.Of(s.Width(40), s.Height(40), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.SurfaceHover), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Hover(s.Background(s.Palette.SurfacePressed)))
-	railDot       = s.Of(s.Position(s.Absolute), s.Right(1), s.Bottom(1), s.Width(10), s.Height(10), s.Radius(5), s.Background(s.Palette.Success), s.BorderWidth(2), s.BorderColor(theme.Sidebar))
+	railCreateBtn = s.Of(s.Width(42), s.Height(42), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.SurfaceHover), s.BorderWidth(1), s.BorderColor(s.Palette.Border), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfacePressed), s.BorderColor(s.Palette.BorderStrong), s.Scale(1.06)),
+		s.Pressed(s.Scale(0.95)))
+	railDot = s.Of(s.Position(s.Absolute), s.Right(1), s.Bottom(1), s.Width(10), s.Height(10), s.Radius(5), s.Background(s.Palette.Success), s.BorderWidth(2), s.BorderColor(theme.Sidebar))
 )
 
 // railView is the fixed left instance rail: one medallion per
@@ -36,7 +39,7 @@ func railView(a *appmodel.App) {
 		ui.Box().Style(railDivider)
 		ui.Box().Style(s.Padding(12, 0)).Children(func() {
 			ui.ButtonBase().Label("Create instance").Style(railCreateBtn).OnClick(func() { a.OpenCreate() }).Children(func() {
-				ui.Icon(assets.Icon("plus")).Style(s.Width(18), s.Height(18))
+				ui.Icon(assets.Icon("plus")).Style(s.Width(20), s.Height(20))
 			})
 		})
 	})
@@ -46,7 +49,9 @@ func medallion(a *appmodel.App, i instances.Instance) {
 	ui.Box().Style(railTileRel).Children(func() {
 		ui.ButtonBase().Label(i.Name).Style(
 			s.Width(48), s.Height(48), s.Radius(12), s.Align(s.Center), s.Justify(s.Center),
-			s.BorderColor(s.Palette.Accent), s.Hover(s.Background(s.Palette.SurfaceHover)),
+			s.BorderColor(s.Palette.Accent), primitives.LuxeAnimate,
+			s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1), s.Scale(1.06)),
+			s.Pressed(s.Scale(0.95)),
 			s.Dynamic(func() s.Attr {
 				if a.FeaturedID.Get() == i.ID {
 					return s.Of(s.Background(s.Palette.SurfaceHover), s.BorderWidth(2))

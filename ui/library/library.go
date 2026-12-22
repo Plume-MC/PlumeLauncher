@@ -1,10 +1,11 @@
-// Package library is the Home instance library screen (Fase 4: read-only
-// recreation of the Wails layout with Solar Ember tokens).
+// Package library is the Home instance library screen (Solar Ember,
+// app-rust home shell parity).
 package library
 
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"plumelauncher/assets"
 	"plumelauncher/internal/instances"
@@ -18,23 +19,30 @@ import (
 
 var (
 	page       = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Padding(16, 24), s.Gap(16))
-	titleRow   = s.Of(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.End), s.Gap(12))
-	titleSt    = s.Of(s.FontSize(22), s.FontWeight(s.Bold))
-	mono       = s.Of(s.Font(theme.FontMono), s.FontSize(11), s.TextColor(s.Palette.TextMuted))
-	toolbarRow = s.Of(s.Width(s.Fill), s.Gap(8), s.Align(s.Center))
-	chip       = s.Of(s.Padding(3, 8), s.Radius(10), s.FontSize(11), s.FontWeight(s.Medium))
+	insetBox   = s.Of(s.Width(s.Fill), s.Padding(0, 6))
+	titleRow   = s.Of(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center), s.Gap(12))
+	titleSt    = s.Of(s.FontSize(26), s.FontWeight(s.Bold))
+	mono       = s.Of(s.Font(theme.FontMono), s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+	toolbarRow = s.Of(s.Width(s.Fill), s.Gap(10), s.Align(s.Center))
+	chip       = s.Of(s.Padding(4, 10), s.Radius(12), s.FontSize(12), s.FontWeight(s.Semibold), primitives.LuxeAnimate)
 	chipMuted  = s.Of(chip, s.Background(s.Palette.Surface), s.TextColor(s.Palette.TextMuted))
-	cardBox    = s.Of(s.Width(s.Fill), s.Padding(16), s.Gap(12), s.Radius(12), s.Background(theme.Card), s.BorderWidth(1), s.BorderColor(s.Palette.Border), ui.Animate(&ui.Transition{Animation: primitives.AnimPanel, Pose: true, Opacity: true, Position: true}), s.Enter(s.Opacity(0), s.Y(10)), s.Exit(s.Opacity(0), s.Y(6)))
-	cardHead   = s.Of(s.Gap(10), s.Align(s.Start))
-	cardBody   = s.Of(s.Gap(4), s.Grow(1))
-	nameSt     = s.Of(s.FontSize(14), s.FontWeight(s.Bold))
-	emptyBox   = s.Of(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Padding(24), s.Gap(8), s.Radius(12), s.BorderWidth(1), s.BorderStyle(s.Dashed), s.BorderColor(s.Palette.Border))
-	createBtn  = s.Of(s.Height(36), s.Padding(6, 14), s.Radius(8), s.Gap(6), s.Align(s.Center), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), s.FontSize(13), s.FontWeight(s.Bold), s.Hover(s.Background(s.Palette.AccentHover)))
-	selectSt   = s.Of(s.Height(36), s.Padding(6, 10), s.Radius(8), s.FontSize(12), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
-	allInstSt  = s.Of(s.FontSize(16), s.FontWeight(s.Bold))
-	metaSt     = s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-	popupSt    = s.Of(s.Padding(4), s.Gap(2), s.Radius(8), s.MaxHeight(280), s.Overflow(s.Scroll), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
-	itemSt     = s.Of(s.Padding(4, 8), s.Radius(6), s.FontSize(12), s.Hover(s.Background(s.Palette.SurfaceHover)))
+	cardBox    = s.Of(s.Width(s.Fill), s.Padding(16), s.Gap(12), s.Radius(14), s.Background(theme.Card), s.BorderWidth(1), s.BorderColor(s.Palette.Border), primitives.LuxeAnimate,
+		s.Hover(s.Y(-3), s.BorderColor(s.Palette.BorderStrong)))
+	cardHead    = s.Of(s.Width(s.Fill), s.Gap(12), s.Align(s.Center))
+	cardBody    = s.Of(s.Gap(6), s.Grow(1), s.MinWidth(0))
+	nameSt      = s.Of(s.FontSize(16), s.FontWeight(s.Bold), s.MaxLines(1))
+	metaStripSt = s.Of(s.Width(s.Fill), s.Padding(8, 12), s.Gap(14), s.Radius(8), s.Background(s.Palette.SurfaceHover))
+	metaIconSt  = s.Of(s.Width(15), s.Height(15), s.TextColor(s.Palette.TextMuted))
+	metaTextSt  = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+	emptyBox    = s.Of(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Padding(24), s.Gap(10), s.Radius(14), s.BorderWidth(1), s.BorderStyle(s.Dashed), s.BorderColor(s.Palette.Border))
+	createBtn   = s.Of(s.Height(40), s.Padding(8, 16), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), s.FontSize(14), s.FontWeight(s.Bold), primitives.LuxeAnimate,
+		s.Hover(s.Y(-1), s.Scale(1.02), s.Background(s.Palette.AccentHover), s.Shadow(s.BoxShadow{Y: 6, Blur: 18, Color: s.Palette.Accent.Alpha(0.30)})),
+		s.Pressed(s.Y(0), s.Scale(0.97)))
+	selectSt  = s.Of(s.Height(40), s.Padding(8, 12), s.Radius(10), s.FontSize(13), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), primitives.LuxeAnimate, s.Hover(s.BorderColor(s.Palette.BorderStrong)))
+	allInstSt = s.Of(s.FontSize(18), s.FontWeight(s.Bold))
+	searchSt  = s.Of(s.Width(s.Fill), s.Height(40), s.FontSize(13))
+	popupSt   = s.Of(s.Padding(6), s.Gap(2), s.Radius(10), s.MaxHeight(300), s.Overflow(s.Scroll), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
+	itemSt    = s.Of(s.Padding(8, 10), s.Radius(8), s.FontSize(13), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)))
 )
 
 var loaderChoices = []string{"", "vanilla", "fabric", "quilt"}
@@ -58,9 +66,12 @@ func sortLabel(v string) string {
 // (TopBar) is already mounted above it.
 func View(a *appmodel.App) {
 	ui.Column().Style(page).Children(func() {
-		header(a)
-		featured(a)
-		filters(a)
+		// Grid cells carry 6px inner padding; inset the surrounding
+		// rows the same so header, hero, toolbar and cards share one
+		// left and right edge.
+		inset(func() { header(a) })
+		inset(func() { featured(a) })
+		inset(func() { filters(a) })
 		body(a)
 		CreateDialog(a)
 		DetailSheet(a)
@@ -68,9 +79,13 @@ func View(a *appmodel.App) {
 	})
 }
 
+func inset(fn func()) {
+	ui.Box().Style(insetBox).Children(fn)
+}
+
 func header(a *appmodel.App) {
 	ui.Row().Style(titleRow).Children(func() {
-		ui.Row().Style(s.Gap(10), s.Align(s.End)).Children(func() {
+		ui.Row().Style(s.Gap(12), s.Align(s.End)).Children(func() {
 			ui.Text("Your Minecraft").Style(titleSt)
 			ui.Text(func() string {
 				n := a.Count().Get()
@@ -78,13 +93,13 @@ func header(a *appmodel.App) {
 					return "1 instance"
 				}
 				return fmt.Sprintf("%d instances", n)
-			}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+			}).Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
 			ui.Show(func() bool { return appmodel.LiveStatus(a.Store.Get()) != "" }, func() {
-				ui.Text(func() string { return appmodel.LiveStatus(a.Store.Get()) }).Style(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(theme.Info))
+				ui.Text(func() string { return appmodel.LiveStatus(a.Store.Get()) }).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(theme.Info))
 			})
 		})
 		ui.ButtonBase().Label("New Instance").Style(createBtn).OnClick(func() { a.OpenCreate() }).Children(func() {
-			ui.Icon(assets.Icon("plus")).Style(s.Width(14), s.Height(14))
+			ui.Icon(assets.Icon("plus")).Style(s.Width(16), s.Height(16))
 			ui.Text("New Instance")
 		})
 	})
@@ -97,10 +112,10 @@ func filters(a *appmodel.App) {
 	ui.Row().Style(toolbarRow).Children(func() {
 		ui.Text("All instances").Style(allInstSt)
 		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-			ui.SearchField(a.Query).Label("Search instances").Placeholder("Search instances...").Style(s.Width(s.Fill), s.Height(36), s.FontSize(12))
+			ui.SearchField(a.Query).Label("Search instances").Placeholder("Search instances...").Style(searchSt)
 		})
-		selectControl(a.LoaderFilter, loaderChoices, loaderLabel, "Filter by loader", 144)
-		selectControl(a.Sort, sortChoices, sortLabel, "Sort instances", 176)
+		selectControl(a.LoaderFilter, loaderChoices, loaderLabel, "Filter by loader", 164)
+		selectControl(a.Sort, sortChoices, sortLabel, "Sort instances", 196)
 	})
 }
 
@@ -108,7 +123,7 @@ func selectControl(sel *ui.Signal[string], choices []string, label func(string) 
 	parts := ui.SelectBase(sel)
 	parts.Trigger.Label(accessible).Style(selectSt, s.Width(width)).Children(func() {
 		ui.Text(func() string { return label(sel.Get()) })
-		ui.Icon(assets.Icon("chevron-down")).Style(s.Width(14), s.Height(14), s.TextColor(s.Palette.TextMuted))
+		ui.Icon(assets.Icon("chevron-down")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
 	})
 	parts.Popup(func(panel ui.Element) {
 		panel.Style(popupSt)
@@ -125,7 +140,7 @@ func body(a *appmodel.App) {
 		emptyState()
 	}, func() {
 		ui.Show(func() bool { return len(a.Filtered.Get()) == 0 }, func() {
-			ui.Text("No matching instances.").Style(s.Padding(32), s.TextColor(s.Palette.TextMuted), s.Width(s.Fill), s.TextAlign(s.Center))
+			ui.Text("No matching instances.").Style(s.Padding(32), s.FontSize(14), s.TextColor(s.Palette.TextMuted), s.Width(s.Fill), s.TextAlign(s.Center))
 		}, func() {
 			grid(a)
 		})
@@ -134,18 +149,38 @@ func body(a *appmodel.App) {
 
 func emptyState() {
 	ui.Column().Style(emptyBox).Children(func() {
-		ui.Icon(assets.Icon("box")).Style(s.Width(40), s.Height(40), s.TextColor(s.Palette.TextMuted))
-		ui.Text("No instances yet").Style(s.FontSize(16), s.FontWeight(s.Bold))
-		ui.Text("Create your first instance (Vanilla, Fabric, or Quilt). Files stay isolated under your data root.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+		ui.Icon(assets.Icon("box")).Style(s.Width(48), s.Height(48), s.TextColor(s.Palette.TextMuted))
+		ui.Text("No instances yet").Style(s.FontSize(18), s.FontWeight(s.Bold))
+		ui.Text("Create your first instance (Vanilla, Fabric, or Quilt). Files stay isolated under your data root.").Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
 func grid(a *appmodel.App) {
 	ui.Box().Style(s.Width(s.Fill), s.Grow(1), s.Height(0)).Children(func() {
-		ui.GridView(a.Shelf, func(i instances.Instance) string { return i.ID }, func(i instances.Instance, _ ui.ListRow) {
-			card(a, i)
-		}).CellSize(460, 140).Label("Instances").Style(s.Width(s.Fill), s.Grow(1), s.Height(0), s.Gap(12), s.Padding(0))
+		ui.GridView(a.Shelf, func(i instances.Instance) string { return i.ID }, func(i instances.Instance, r ui.ListRow) {
+			cardItem(a, i, r)
+		}).CellSize(360, 184).Label("Instances").Style(s.Width(s.Fill), s.Grow(1), s.Height(0), s.Gap(12), s.Padding(0))
 	})
+}
+
+// cardItem wraps a card with a staggered entrance (index * 24ms) so
+// the shelf settles in with a soft rise instead of popping in. The
+// wrapper only animates enter/exit; hover feedback lives on cardBox.
+func cardItem(a *appmodel.App, i instances.Instance, r ui.ListRow) {
+	enter := s.Of(
+		s.Width(s.Fill),
+		// The cell index is a reactive read; the transition is built
+		// in a style binding so the read is tracked.
+		s.Dynamic(func() s.Attr {
+			delay := time.Duration(min(r.Index(), 8)) * 24 * time.Millisecond
+			return s.Of(
+				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: ui.CubicBezier(0.16, 1, 0.3, 1), Delay: delay}, Pose: true, Opacity: true}),
+				s.Enter(s.Opacity(0), s.Y(16), s.Scale(0.97)),
+				s.Exit(s.Opacity(0), s.Y(8), s.Scale(0.98)),
+			)
+		}),
+	)
+	ui.Box().Style(enter).Children(func() { card(a, i) })
 }
 
 func card(a *appmodel.App, i instances.Instance) {
@@ -171,26 +206,26 @@ func card(a *appmodel.App, i instances.Instance) {
 				}
 			})
 			ui.Column().Style(cardBody).Children(func() {
-				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6)).Children(func() {
-					ui.Text(i.Name).Style(s.Of(nameSt, s.Grow(1), s.MinWidth(0), s.MaxLines(1)))
+				ui.Text(i.Name).Style(nameSt)
+				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 					ui.Text(loaderLabel(string(i.Loader))).Style(chipLoader(i.Loader))
-					ui.ButtonBase().Label("Open details for "+i.Name).Style(s.Width(28), s.Height(28), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.Palette.SurfaceHover))).OnClick(func() {
-						a.OpenDetail(i)
-					}).Children(func() {
-						ui.Icon(assets.Icon("settings")).Style(s.Width(15), s.Height(15))
-					})
 				})
-				ui.Text(metaLine(i)).Style(metaSt)
 			})
+		})
+		ui.Row().Style(metaStripSt).Children(func() {
+			metaItems(func() instances.Instance { return i })
 		})
 		cardProgress(a, i)
 		cardActions(a, i)
 	})
 }
 
-// metaLine is one stable meta line (app-rust meta_segments):
-// version, playtime (0m when never played), last played.
-func metaLine(i instances.Instance) string {
+// metaSeg is one icon + text segment of the instance meta row.
+type metaSeg struct{ icon, text string }
+
+// metaSegments splits the stable meta line (app-rust meta_segments)
+// into icon-bearing parts: Minecraft version, playtime, last played.
+func metaSegments(i instances.Instance) []metaSeg {
 	played := "0m"
 	if i.PlaytimeSeconds > 0 {
 		played = formatPlaytime(i.PlaytimeSeconds)
@@ -199,7 +234,30 @@ func metaLine(i instances.Instance) string {
 	if i.LastPlayedAt != nil {
 		last = i.LastPlayedAt.Format("2 Jan 2006, 15:04")
 	}
-	return i.MCVersion + " \u00b7 " + played + " \u00b7 " + last
+	return []metaSeg{
+		{icon: "world", text: i.MCVersion},
+		{icon: "clock", text: played},
+		{icon: "calendar", text: last},
+	}
+}
+
+// metaItems renders the three meta segments; the last one takes the
+// remaining room and truncates with an ellipsis.
+func metaItems(get func() instances.Instance) {
+	segs := []metaSeg{{icon: "world"}, {icon: "clock"}, {icon: "calendar"}}
+	for k, seg := range segs {
+		idx, last := k, k == len(segs)-1
+		rowSt := s.Of(s.Gap(6), s.Align(s.Center))
+		textSt := metaTextSt
+		if last {
+			rowSt = s.Of(rowSt, s.Grow(1), s.MinWidth(0))
+			textSt = s.Of(metaTextSt, s.Grow(1), s.MinWidth(0))
+		}
+		ui.Row().Style(rowSt).Children(func() {
+			ui.Icon(assets.Icon(seg.icon)).Style(metaIconSt)
+			ui.Text(func() string { return metaSegments(get())[idx].text }).Style(textSt)
+		})
+	}
 }
 
 func formatPlaytime(seconds int64) string {
@@ -247,7 +305,7 @@ func chipLoader(l instances.LoaderType) s.Attr {
 	case instances.LoaderFabric:
 		return s.Of(chip, s.Background(s.Palette.Warning.Alpha(0.15)), s.TextColor(s.Palette.Warning))
 	case instances.LoaderQuilt:
-		return s.Of(chip, s.Background(theme.Link.Alpha(0.15)), s.TextColor(theme.Link))
+		return s.Of(chip, s.Background(theme.Quilt.Alpha(0.18)), s.TextColor(theme.Quilt))
 	default:
 		return s.Of(chip, s.Background(s.Palette.Success.Alpha(0.15)), s.TextColor(s.Palette.Success))
 	}
