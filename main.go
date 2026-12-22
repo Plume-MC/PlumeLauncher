@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"log"
+	"time"
 
 	"plumelauncher/assets"
 	"plumelauncher/internal/auth"
@@ -149,6 +150,12 @@ func main() {
 			return
 		}
 		fn()
+	}
+	a.After = func(d time.Duration, fn func()) func() {
+		if winCtx != nil {
+			return winCtx.After(d, fn)
+		}
+		return func() {}
 	}
 
 	askClose := ui.NewSignal(false)

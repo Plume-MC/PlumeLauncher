@@ -1,13 +1,13 @@
-// Package settings is the Settings sheet (Fase 7): sidebar with General,
-// Java, Data and About sections, plus the A-6 reduced-motion choice.
+// Package settings is the Settings sheet: sidebar with General, Java,
+// Data and About sections, plus the A-6 reduced-motion choice.
 package settings
 
 import (
 	"strings"
 
 	"plumelauncher/assets"
+	"plumelauncher/internal/services"
 	"plumelauncher/ui/appmodel"
-	"plumelauncher/ui/primitives"
 	"plumelauncher/ui/theme"
 
 	s "github.com/egoist/mygo/style"
@@ -19,24 +19,34 @@ var (
 	header     = s.Of(s.Width(s.Fill), s.Padding(14, 20), s.Align(s.Center), s.Justify(s.SpaceBetween), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border))
 	bodyRow    = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0))
 	navCol     = s.Of(s.Width(140), s.Height(s.Fill), s.Padding(8), s.Gap(4), s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Palette.Border))
-	navBtn     = s.Of(s.Width(s.Fill), s.Padding(8, 10), s.Radius(8), s.Gap(8), s.Align(s.Center), s.FontSize(12), s.FontWeight(s.Medium), s.Hover(s.Background(s.Palette.SurfaceHover)))
+	navBtn     = s.Of(s.Width(s.Fill), s.Padding(8, 10), s.Radius(8), s.Gap(8), s.Align(s.Center), s.Justify(s.Start), s.FontSize(12), s.FontWeight(s.Medium), s.Hover(s.Background(s.Palette.SurfaceHover)))
 	navOn      = s.Of(s.Background(s.Palette.Accent.Alpha(0.12)), s.TextColor(s.Palette.Accent))
 	navOff     = s.Of(s.TextColor(s.Palette.TextMuted))
 	contentCol = s.Of(s.Grow(1), s.Width(0), s.Height(s.Fill), s.Padding(18, 20), s.Gap(14))
-	footer     = s.Of(s.Width(s.Fill), s.Padding(10, 20), s.Align(s.Center), s.Justify(s.End), s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border))
+	footer     = s.Of(s.Width(s.Fill), s.Padding(10, 20), s.Align(s.Center), s.Justify(s.SpaceBetween), s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border))
 	sectionTtl = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
 	fieldStack = s.Of(s.Gap(4))
 	card       = s.Of(s.Width(s.Fill), s.Padding(14), s.Gap(8), s.Radius(8), s.Background(theme.Card), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
 	inputSt    = s.Of(s.Width(s.Fill), s.Height(34), s.Padding(6, 10), s.Radius(8), s.FontSize(12), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
-	selectSt   = s.Of(s.Width(s.Fill), s.Height(34), s.Padding(6, 10), s.Radius(8), s.FontSize(12), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
+	selectSt   = s.Of(s.Width(s.Fill), s.Height(34), s.Padding(6, 10), s.Radius(8), s.FontSize(12), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(6), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Hover(s.Background(s.Palette.SurfaceHover)))
+	selectTxt  = s.Of(s.FontSize(12), s.Grow(1), s.TextAlign(s.Start))
 	popupSt    = s.Of(s.Padding(4), s.Gap(2), s.Radius(8), s.MaxHeight(220), s.Overflow(s.Scroll), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
 	itemSt     = s.Of(s.Padding(4, 8), s.Radius(6), s.FontSize(12), s.Hover(s.Background(s.Palette.SurfaceHover)))
 	ghostBtn   = s.Of(s.Padding(5, 12), s.Radius(8), s.FontSize(12), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Hover(s.Background(s.Palette.SurfaceHover)))
+	smallBtn   = s.Of(s.Padding(3, 9), s.Radius(6), s.FontSize(11), s.FontWeight(s.Medium), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Hover(s.Background(s.Palette.SurfaceHover)))
 	primaryBtn = s.Of(s.Padding(5, 14), s.Radius(8), s.FontSize(12), s.FontWeight(s.Bold), s.Background(s.Palette.Text), s.TextColor(s.Palette.Background))
 	iconBtn    = s.Of(s.Width(28), s.Height(28), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.Palette.SurfaceHover)))
 	smallMuted = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 	errSt      = s.Of(s.FontSize(12), s.TextColor(s.Palette.Danger))
-	noticeSt   = s.Of(s.FontSize(11), s.TextColor(s.Palette.Warning))
+	noticeSt   = s.Of(s.FontSize(11), s.TextColor(s.Palette.Success))
+	warnSt     = s.Of(s.FontSize(11), s.TextColor(s.Palette.Warning))
+	toggleRow  = s.Of(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8))
+	toggleSub  = s.Of(s.Gap(6), s.Padding(0, 0, 0, 10), s.BorderWidth(0, 0, 0, 1), s.BorderColor(s.Palette.Border))
+	javaRow    = s.Of(s.Width(s.Fill), s.Padding(8, 10), s.Gap(8), s.Align(s.Center), s.Radius(8), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Background(s.Palette.Surface))
+	badgeSt    = s.Of(s.Padding(1, 6), s.Radius(4), s.FontSize(9), s.FontWeight(s.Medium), s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.TextMuted))
+	badgeSel   = s.Of(s.Padding(1, 6), s.Radius(4), s.FontSize(9), s.FontWeight(s.Medium), s.Background(s.Palette.Accent.Alpha(0.18)), s.TextColor(s.Palette.Accent))
+	monoSt     = s.Of(s.Font(theme.FontMono), s.FontSize(10), s.TextColor(s.Palette.TextMuted))
+	dlCard     = s.Of(s.Width(s.Fill), s.Padding(10), s.Gap(6), s.Radius(8), s.Background(theme.Card), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
 )
 
 var navItems = []struct {
@@ -48,6 +58,8 @@ var navItems = []struct {
 	{"Data", "folder-open"},
 	{"About", "info-circle"},
 }
+
+var supportedMajors = []int{25, 21, 17, 8}
 
 // Sheet is the Settings modal.
 func Sheet(a *appmodel.App) {
@@ -97,6 +109,9 @@ func Sheet(a *appmodel.App) {
 				})
 			})
 			ui.Row().Style(footer).Children(func() {
+				ui.Show(func() bool { return a.Settings.Get().Toast != "" }, func() {
+					ui.Text(func() string { return a.Settings.Get().Toast }).Style(s.Of(s.FontSize(11), s.TextColor(s.Palette.Success)))
+				})
 				ui.ButtonBase().Label("Save settings").Style(primaryBtn).Disabled(func() bool {
 					s := a.Settings.Get()
 					return !appmodel.SettingsDirty(s) || s.Busy != ""
@@ -133,6 +148,13 @@ func generalTab(a *appmodel.App) {
 					}, func(v string) { a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.Theme = v }) })
 				})
 				box(func() {
+					selectField("Close action", []string{"keep_open", "minimize"}, closeActionLabel, func() string {
+						return a.Settings.Get().Draft.CloseAction
+					}, func(v string) { a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.CloseAction = v }) })
+				})
+			})
+			ui.Row().Style(s.Gap(12)).Children(func() {
+				box(func() {
 					selectField("Reduce motion", []string{"follow-system", "reduced", "full"}, motionLabel, func() string {
 						return a.Settings.Get().MotionMode
 					}, func(v string) { a.SetMotionMode(v) })
@@ -141,6 +163,7 @@ func generalTab(a *appmodel.App) {
 		})
 		ui.Column().Style(card).Children(func() {
 			ui.Text("GLOBAL INSTANCES").Style(sectionTtl)
+			ui.Text("Applied when you create a new instance.").Style(smallMuted)
 			ui.Row().Style(s.Gap(12)).Children(func() {
 				box(func() {
 					selectField("Window mode", []string{"Windowed", "Fullscreen", "Borderless"}, capitalize, func() string {
@@ -165,7 +188,9 @@ func generalTab(a *appmodel.App) {
 					})
 				})
 			})
-			ui.Text("Memory").Style(sectionTtl)
+		})
+		ui.Column().Style(card).Children(func() {
+			ui.Text("MEMORY").Style(sectionTtl)
 			ui.Row().Style(s.Gap(12)).Children(func() {
 				box(func() {
 					textField("Min RAM (MB)", func() string { return a.Settings.Get().Draft.DefaultMinRamMB }, func(v string) {
@@ -178,33 +203,35 @@ func generalTab(a *appmodel.App) {
 					})
 				})
 			})
-			textField("Default JVM arguments", func() string { return a.Settings.Get().Draft.DefaultJvmArgs }, func(v string) {
-				a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultJvmArgs = v })
-			})
-			textField("Wrapper command", func() string { return a.Settings.Get().Draft.WrapperCommand }, func(v string) {
-				a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.WrapperCommand = v })
-			})
 		})
 		ui.Column().Style(card).Children(func() {
 			ui.Text("DISCORD RICH PRESENCE").Style(sectionTtl)
 			ui.Text("Show your Minecraft activity on your Discord profile. Applies the next time you launch an instance.").Style(smallMuted)
-			boolField("Show activity in Discord", func() bool { return a.Settings.Get().Draft.DiscordPresenceEnabled }, func(v bool) {
+			enabled := func() bool { return a.Settings.Get().Draft.DiscordPresenceEnabled }
+			toggleRowOf("Show activity in Discord", enabled, func(v bool) {
 				a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DiscordPresenceEnabled = v })
-			})
-			boolField("Instance name", func() bool { return a.Settings.Get().Draft.DiscordShowInstance }, func(v bool) {
-				a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DiscordShowInstance = v })
-			})
-			boolField("Minecraft version", func() bool { return a.Settings.Get().Draft.DiscordShowVersion }, func(v bool) {
-				a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DiscordShowVersion = v })
-			})
-			boolField("Mod loader (Fabric/Quilt)", func() bool { return a.Settings.Get().Draft.DiscordShowLoader }, func(v bool) {
-				a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DiscordShowLoader = v })
-			})
-			boolField("Elapsed time", func() bool { return a.Settings.Get().Draft.DiscordShowElapsed }, func(v bool) {
-				a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DiscordShowElapsed = v })
-			})
-			boolField("Server address", func() bool { return a.Settings.Get().Draft.DiscordShowServer }, func(v bool) {
-				a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DiscordShowServer = v })
+			}, false, func() bool { return false })
+			ui.Column().Style(toggleSub, s.Padding(0, 0, 0, 12)).Children(func() {
+				toggleRowOf("Instance name", func() bool { return a.Settings.Get().Draft.DiscordShowInstance }, func(v bool) {
+					a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DiscordShowInstance = v })
+				}, true, func() bool { return !enabled() })
+				toggleRowOf("Minecraft version", func() bool { return a.Settings.Get().Draft.DiscordShowVersion }, func(v bool) {
+					a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DiscordShowVersion = v })
+				}, true, func() bool { return !enabled() })
+				toggleRowOf("Mod loader (Fabric/Quilt)", func() bool { return a.Settings.Get().Draft.DiscordShowLoader }, func(v bool) {
+					a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DiscordShowLoader = v })
+				}, true, func() bool { return !enabled() })
+				toggleRowOf("Elapsed time", func() bool { return a.Settings.Get().Draft.DiscordShowElapsed }, func(v bool) {
+					a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DiscordShowElapsed = v })
+				}, true, func() bool { return !enabled() })
+				toggleRowOf("Server address", func() bool { return a.Settings.Get().Draft.DiscordShowServer }, func(v bool) {
+					a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DiscordShowServer = v })
+				}, true, func() bool { return !enabled() })
+				toggleRowOf("Server port", func() bool { return a.Settings.Get().Draft.DiscordShowServerPort }, func(v bool) {
+					a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DiscordShowServerPort = v })
+				}, true, func() bool {
+					return !enabled() || !a.Settings.Get().Draft.DiscordShowServer
+				})
 			})
 			ui.Show(func() bool { return a.Settings.Get().Presence != "" }, func() {
 				ui.Text(func() string { return "Discord: " + presenceLabel(a.Settings.Get().Presence) }).Style(smallMuted)
@@ -215,43 +242,257 @@ func generalTab(a *appmodel.App) {
 }
 
 func presencePreview(a *appmodel.App) {
-	ui.Show(func() bool {
-		return a.Settings.Get().Draft.DiscordPresenceEnabled
-	}, func() {
-		ui.Column().Style(s.Gap(2), s.Padding(8, 10), s.Radius(6), s.Background(s.Palette.Surface)).Children(func() {
-			ui.Text("Discord preview").Style(sectionTtl)
-			ui.Text(func() string {
-				st := a.Settings.Get()
-				line := "Playing Minecraft"
-				if st.Draft.DiscordShowVersion {
-					if insts := a.Store.Get().Instances; len(insts) > 0 {
-						line += " " + insts[0].MCVersion
-					}
-				}
-				return line
-			}).Style(s.FontSize(12), s.FontWeight(s.Medium))
-			ui.Show(func() bool {
-				return a.Settings.Get().Draft.DiscordShowInstance && len(a.Store.Get().Instances) > 0
-			}, func() {
-				ui.Text(func() string {
-					if insts := a.Store.Get().Instances; len(insts) > 0 {
-						return insts[0].Name
-					}
-					return ""
-				}).Style(smallMuted)
+	ui.Column().Style(s.Width(s.Fill), s.Gap(6), s.Padding(10), s.Radius(8), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border)).Children(func() {
+		ui.Text("PREVIEW").Style(sectionTtl)
+		ui.Row().Style(s.Gap(10), s.Align(s.Start)).Children(func() {
+			ui.Image(assets.PlumeMark()).Style(s.Width(48), s.Height(48), s.Radius(8))
+			ui.Column().Style(s.Gap(2), s.Grow(1)).Children(func() {
+				ui.Text("Plume Launcher").Style(s.FontSize(12), s.FontWeight(s.Bold))
+				ui.Show(func() bool { return len(a.Store.Get().Instances) > 0 }, func() {
+					ui.Text(func() string { return previewDetails(a) }).Style(s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted)))
+					ui.Text(func() string { return previewState(a) }).Style(s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted)))
+					ui.Show(func() bool { return a.Settings.Get().Draft.DiscordShowElapsed }, func() {
+						ui.Text("elapsed time").Style(smallMuted)
+					})
+				}, func() {
+					ui.Text("Create an instance to preview activity.").Style(smallMuted)
+				})
 			})
 		})
+		ui.Show(func() bool { return !a.Settings.Get().Draft.DiscordPresenceEnabled }, func() {
+			ui.Text("Presence is off, so nothing is shown on Discord.").Style(smallMuted)
+		})
 	})
+}
+
+func previewDetails(a *appmodel.App) string {
+	if !a.Settings.Get().Draft.DiscordShowInstance {
+		return ""
+	}
+	insts := a.Store.Get().Instances
+	if len(insts) == 0 {
+		return ""
+	}
+	return insts[0].Name
+}
+
+func previewState(a *appmodel.App) string {
+	d := a.Settings.Get().Draft
+	insts := a.Store.Get().Instances
+	if len(insts) == 0 {
+		return ""
+	}
+	inst := insts[0]
+	var parts []string
+	if d.DiscordShowServer {
+		srv := "play.example.com"
+		if d.DiscordShowServerPort {
+			srv += ":25565"
+		}
+		parts = append(parts, srv)
+	}
+	if d.DiscordShowVersion && inst.MCVersion != "" {
+		parts = append(parts, "Minecraft "+inst.MCVersion)
+	}
+	if d.DiscordShowLoader {
+		if label := loaderLabel(string(inst.Loader)); label != "" {
+			parts = append(parts, label)
+		}
+	}
+	return strings.Join(parts, " — ")
+}
+
+func loaderLabel(loader string) string {
+	switch loader {
+	case "fabric":
+		return "Fabric"
+	case "quilt":
+		return "Quilt"
+	case "vanilla":
+		return "Vanilla"
+	}
+	return ""
 }
 
 func javaTab(a *appmodel.App) {
 	ui.Column().Style(s.Gap(12)).Children(func() {
 		ui.Column().Style(card).Children(func() {
-			ui.Text("JAVA").Style(sectionTtl)
-			textField("Default Java path", func() string { return a.Settings.Get().Draft.DefaultJavaPath }, func(v string) {
-				a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultJavaPath = v })
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
+				ui.Column().Style(s.Gap(2)).Children(func() {
+					ui.Text("JAVA RUNTIMES").Style(sectionTtl)
+					ui.Text("The system default comes from the current PATH.").Style(smallMuted)
+				})
+				ui.ButtonBase().Label("Rescan").Style(smallBtn).Disabled(func() bool { return a.Settings.Get().JavaScanning }).OnClick(func() {
+					a.RefreshJava()
+				}).Children(func() {
+					ui.Icon(assets.Icon("refresh")).Style(s.Width(12), s.Height(12))
+					ui.Text(func() string {
+						if a.Settings.Get().JavaScanning {
+							return "Scanning..."
+						}
+						return "Rescan"
+					})
+				})
 			})
-			ui.Text("Java runtime manager (scan, managed runtimes) arrives in a later phase.").Style(smallMuted)
+			ui.Show(func() bool { return len(a.Settings.Get().JavaList) == 0 && !a.Settings.Get().JavaScanning }, func() {
+				ui.Text("No Java found. Download one below or paste a path.").Style(smallMuted)
+			}, func() {
+				ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
+					for _, j := range a.Settings.Peek().JavaList {
+						jp, ver, major, src := j.Path, j.Version, j.Major, j.Source
+						ui.Row().Style(javaRow).Children(func() {
+							ui.Column().Style(s.Gap(2), s.Grow(1)).Children(func() {
+								ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+									ui.Text("Java "+ver).Style(s.FontSize(12), s.FontWeight(s.Bold))
+									ui.Show(func() bool { return src != "" }, func() {
+										ui.Text(src).Style(badgeSt)
+									})
+									ui.Show(func() bool { return a.Settings.Get().Draft.DefaultJavaPath == jp }, func() {
+										ui.Text("Selected").Style(badgeSel)
+									})
+								})
+								ui.Text(appmodel.JavaRangeLabel(major)).Style(s.Of(s.FontSize(10), s.TextColor(s.Palette.TextMuted)))
+								ui.Text(jp).Style(monoSt)
+							})
+							ui.ButtonBase().Label("Use " + ver + " as default").Style(smallBtn).Disabled(func() bool {
+								return a.Settings.Get().Draft.DefaultJavaPath == jp
+							}).OnClick(func() {
+								a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultJavaPath = jp })
+							}).Children(func() {
+								ui.Text("Use as default")
+							})
+						})
+					}
+				})
+			})
+			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+				custom := ui.NewSignal("")
+				ui.Watch(func() string { return custom.Get() }, func(v string, _ string) { a.SetCustomJavaPath(v) })
+				ui.Watch(func() string { return a.Settings.Get().CustomJavaPath }, func(v string, _ string) {
+					if custom.Peek() != v {
+						custom.Set(v)
+					}
+				})
+				el := ui.TextInputBase(custom)
+				el.Element.Style(inputSt, s.Grow(1), s.Width(0))
+				el.Label("Custom Java executable path").Placeholder("Custom Java executable path")
+				ui.ButtonBase().Label("Add").Style(smallBtn).Disabled(func() bool {
+					return strings.TrimSpace(a.Settings.Get().CustomJavaPath) == "" || a.Settings.Get().JavaScanning
+				}).OnClick(func() { a.AddCustomJava() }).Children(func() {
+					ui.Text("Add")
+				})
+			})
+			ui.Show(func() bool { return a.Settings.Get().JavaNotice != "" }, func() {
+				ui.Text(func() string { return a.Settings.Get().JavaNotice }).Style(noticeSt)
+			})
+			ui.Show(func() bool { return a.Settings.Get().JavaError != "" }, func() {
+				ui.Text(func() string { return a.Settings.Get().JavaError }).Style(errSt)
+			})
+		})
+		ui.Column().Style(card).Children(func() {
+			ui.Text("DOWNLOAD JDK (TEMURIN)").Style(sectionTtl)
+			ui.Text("Download official Eclipse Temurin JDK runtimes.").Style(smallMuted)
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true)).Children(func() {
+				for _, major := range supportedMajors {
+					m := major
+					box(func() { downloadCard(a, m) })
+				}
+			})
+		})
+		ui.Column().Style(card).Children(func() {
+			ui.Text("JVM").Style(sectionTtl)
+			textField("Default JVM arguments", func() string { return a.Settings.Get().Draft.DefaultJvmArgs }, func(v string) {
+				a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultJvmArgs = v })
+			})
+			textField("Wrapper command", func() string { return a.Settings.Get().Draft.WrapperCommand }, func(v string) {
+				a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.WrapperCommand = v })
+			})
+		})
+	})
+}
+
+func downloadCard(a *appmodel.App, major int) {
+	progress := a.Store.SelectFunc(func(m *appmodel.Model) services.JavaDownloadProgressEvent {
+		if m.JavaDownloads == nil {
+			return services.JavaDownloadProgressEvent{}
+		}
+		return m.JavaDownloads[major]
+	}, func(x, y services.JavaDownloadProgressEvent) bool { return x == y })
+	installed := func() bool { return a.Settings.Get().ManagedInstalled[major] }
+	status := func() string {
+		p := progress.Get()
+		if p.Status != "" {
+			return p.Status
+		}
+		if installed() {
+			return "completed"
+		}
+		return "idle"
+	}
+	ui.DynamicOn(func() string { return status() }, func(st string) {
+		ui.Column().Style(dlCard).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Start), s.Justify(s.SpaceBetween), s.Gap(6)).Children(func() {
+				ui.Column().Style(s.Gap(2), s.Grow(1)).Children(func() {
+					ui.Row().Style(s.Gap(4), s.Align(s.Center)).Children(func() {
+						ui.Text("Java "+itoa(major)).Style(s.FontSize(12), s.FontWeight(s.Bold))
+						if major == 21 {
+							ui.Text("Recommended").Style(badgeSel)
+						}
+					})
+					ui.Text(appmodel.JavaRangeLabel(major)).Style(s.Of(s.FontSize(10), s.TextColor(s.Palette.TextMuted)))
+				})
+				switch st {
+				case "idle":
+					ui.ButtonBase().Label("Download Java " + itoa(major)).Style(smallBtn).OnClick(func() { a.DownloadJava(major) }).Children(func() {
+						ui.Icon(assets.Icon("download")).Style(s.Width(12), s.Height(12))
+						ui.Text("Download")
+					})
+				case "downloading", "extracting":
+					ui.ButtonBase().Label("Cancel Java " + itoa(major)).Style(s.Of(smallBtn, s.TextColor(s.Palette.Danger))).OnClick(func() {
+						a.CancelJavaDownload(major)
+					}).Children(func() {
+						ui.Icon(assets.Icon("x")).Style(s.Width(12), s.Height(12))
+						ui.Text("Cancel")
+					})
+				case "completed":
+					if installed() {
+						ui.ButtonBase().Label("Remove Java " + itoa(major)).Style(smallBtn).OnClick(func() { a.DeleteManagedJava(major) }).Children(func() {
+							ui.Icon(assets.Icon("trash")).Style(s.Width(12), s.Height(12))
+						})
+					}
+				}
+			})
+			switch st {
+			case "downloading":
+				ui.ProgressBar(func() float64 {
+					p := progress.Get()
+					if p.TotalBytes <= 0 {
+						return 0
+					}
+					return float64(p.BytesRead) / float64(p.TotalBytes)
+				}).Label("Java " + itoa(major) + " download").Style(s.Height(4))
+				ui.Text(func() string {
+					p := progress.Get()
+					if p.TotalBytes <= 0 {
+						return ""
+					}
+					return mb(p.BytesRead) + " / " + mb(p.TotalBytes)
+				}).Style(monoSt)
+			case "extracting":
+				ui.Text("Extracting...").Style(smallMuted)
+			case "failed":
+				ui.Text(func() string {
+					p := progress.Get()
+					if p.Error == "" {
+						return "Download failed"
+					}
+					return p.Error
+				}).Style(s.Of(s.FontSize(10), s.TextColor(s.Palette.Danger)))
+			case "completed":
+				if !installed() {
+					ui.Text("Ready").Style(noticeSt)
+				}
+			}
 		})
 	})
 }
@@ -262,14 +503,23 @@ func dataTab(a *appmodel.App) {
 			ui.Text("DATA ROOT").Style(sectionTtl)
 			ui.Text("Accounts, settings, logs, instances, assets, versions, and cache. Applies after restart. Existing data is not moved.").Style(smallMuted)
 			ui.Show(func() bool { return a.Settings.Get().Portable }, func() {
-				ui.Text("Portable mode: data is stored beside the application. Move the app folder to relocate everything together.").Style(s.Of(smallMuted, s.TextColor(s.Palette.Success)))
+				ui.Text("Portable mode: data is stored beside the application. Move the app folder to relocate everything together.").Style(noticeSt)
 			})
+			ui.Text("Path").Style(s.Of(s.FontSize(11), s.FontWeight(s.Medium)))
 			path := ui.NewSignal(a.Settings.Peek().DataRoot)
 			ui.Watch(func() string { return path.Get() }, func(v string, _ string) { a.SetSettingsDataRoot(v) })
+			ui.Watch(func() string { return a.Settings.Get().DataRoot }, func(v string, _ string) {
+				if path.Peek() != v {
+					path.Set(v)
+				}
+			})
 			el := ui.TextInputBase(path)
 			el.Element.Style(inputSt)
 			el.Label("Path")
-			ui.Row().Style(s.Gap(8)).Children(func() {
+		})
+		ui.Column().Style(card).Children(func() {
+			ui.Text("Change applies after restart. All launcher data uses this root.").Style(smallMuted)
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true)).Children(func() {
 				ui.ButtonBase().Label("Save (applies after restart)").Style(ghostBtn).Disabled(func() bool {
 					s := a.Settings.Get()
 					return s.DataRoot == "" || s.Busy != ""
@@ -284,7 +534,7 @@ func dataTab(a *appmodel.App) {
 				})
 			})
 			ui.Show(func() bool { return a.Settings.Get().DataNotice != "" }, func() {
-				ui.Text(func() string { return a.Settings.Get().DataNotice }).Style(noticeSt)
+				ui.Text(func() string { return a.Settings.Get().DataNotice }).Style(warnSt)
 			})
 		})
 	})
@@ -302,11 +552,14 @@ func aboutTab() {
 		ui.Text("Install, repair, launch. Isolated instances.").Style(s.FontSize(13))
 		ui.Column().Style(card).Children(func() {
 			ui.Text("PLATFORM").Style(sectionTtl)
-			ui.Text(platformLabel()).Style(s.FontSize(12), s.FontWeight(s.Medium))
+			ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+				ui.Icon(assets.Icon("device-desktop")).Style(s.Width(14), s.Height(14), s.TextColor(s.Palette.TextMuted))
+				ui.Text(platformLabel()).Style(s.FontSize(12), s.FontWeight(s.Medium))
+			})
 		})
 		ui.Column().Style(card).Children(func() {
 			ui.Text("SOURCE").Style(sectionTtl)
-			ui.Text("github.com/Plume-MC/PlumeLauncher").Style(s.FontSize(12), s.FontWeight(s.Medium))
+			ui.Link("GitHub", "https://github.com/Plume-MC/PlumeLauncher").Style(s.FontSize(12), s.FontWeight(s.Medium))
 		})
 	})
 }
@@ -339,7 +592,8 @@ func selectField(label string, choices []string, display func(string) string, ge
 					v = get()
 				}
 				return display(v)
-			})
+			}).Style(selectTxt)
+			ui.Icon(assets.Icon("chevron-down")).Style(s.Width(12), s.Height(12), s.TextColor(s.Palette.TextMuted))
 		})
 		parts.Popup(func(p ui.Element) {
 			p.Style(popupSt)
@@ -350,12 +604,36 @@ func selectField(label string, choices []string, display func(string) string, ge
 	})
 }
 
-func boolField(label string, get func() bool, set func(bool)) {
-	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
-		ui.Text(label).Style(s.FontSize(12))
+// toggleRowOf renders a label with a visible switch on the right; sub
+// rows are indented and can be disabled by the parent toggle.
+func toggleRowOf(label string, get func() bool, set func(bool), sub bool, disabled func() bool) {
+	st := toggleRow
+	if sub {
+		st = s.Of(toggleRow, s.Padding(0, 0, 0, 10))
+	}
+	ui.Row().Style(st).Children(func() {
 		sig := ui.NewSignal(false)
 		syncField(sig, get, set)
-		ui.SwitchBase(sig).Label(label)
+		ui.Text(label).Style(s.FontSize(12)).OnClick(func() {
+			if !disabled() {
+				sig.Set(!sig.Peek())
+			}
+		})
+		switchBase(sig).Label(label).Disabled(disabled)
+	})
+}
+
+// switchBase is a Plume switch: kit behavior (role, keys, checked state)
+// with a drawn track and knob, since SwitchBase itself has no look.
+func switchBase(on *ui.Signal[bool]) ui.Element {
+	return ui.SwitchBase(on).Style(s.Width(34), s.Height(20), s.Padding(2), s.Radius(999), s.Direction(s.Horizontal), s.Align(s.Center), s.BorderWidth(1),
+		s.Dynamic(func() s.Attr {
+			if on.Get() {
+				return s.Of(s.Background(s.Palette.Accent), s.BorderColor(s.Palette.Accent), s.Justify(s.End))
+			}
+			return s.Of(s.Background(s.Palette.SurfaceHover), s.BorderColor(s.Palette.Border), s.Justify(s.Start))
+		})).Children(func() {
+		ui.Box().Style(s.Width(14), s.Height(14), s.Radius(999), s.Background(theme.SwitchKnob))
 	})
 }
 
@@ -364,6 +642,15 @@ func capitalize(v string) string {
 		return v
 	}
 	return strings.ToUpper(v[:1]) + v[1:]
+}
+
+func closeActionLabel(v string) string {
+	switch v {
+	case "minimize":
+		return "Minimize"
+	default:
+		return "Keep open"
+	}
 }
 
 func motionLabel(v string) string {
@@ -396,7 +683,31 @@ func presenceLabel(status string) string {
 	return status
 }
 
-var _ = primitives.Badge
+func itoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	neg := n < 0
+	if neg {
+		n = -n
+	}
+	var buf [20]byte
+	i := len(buf)
+	for n > 0 {
+		i--
+		buf[i] = byte('0' + n%10)
+		n /= 10
+	}
+	if neg {
+		i--
+		buf[i] = '-'
+	}
+	return string(buf[i:])
+}
+
+func mb(bytes int64) string {
+	return itoa(int(bytes/1024/1024)) + " MB"
+}
 
 // syncField keeps a local widget signal in step with the model: the
 // first (model→signal) watch primes the signal, then signal changes

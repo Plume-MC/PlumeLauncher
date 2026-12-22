@@ -2,6 +2,7 @@ package appmodel
 
 import (
 	"strings"
+	"time"
 
 	"plumelauncher/internal/instances"
 	"plumelauncher/internal/java"
@@ -14,6 +15,7 @@ import (
 // LauncherDraft is the comparable editing form of LauncherDefaults.
 type LauncherDraft struct {
 	Theme                  string
+	CloseAction            string
 	WindowMode             string
 	GPUPreference          string
 	DefaultResolutionW     string
@@ -48,6 +50,14 @@ type SettingsState struct {
 	Presence      string
 	MotionMode    string // follow-system | reduced | full
 	SavedMotion   string
+
+	JavaList         []java.JavaInfo
+	ManagedInstalled map[int]bool
+	JavaScanning     bool
+	JavaError        string
+	JavaNotice       string
+	CustomJavaPath   string
+	Toast            string
 }
 
 // SetupState is the first-run wizard state (Fase 7).
@@ -66,7 +76,14 @@ type SetupState struct {
 
 // InitSettings creates settings/setup signals. Call in NewApp.
 func (a *App) InitSettings() {
-	a.Settings = ui.NewSignal(SettingsState{})
+	a.Settings = ui.NewSignalFunc(SettingsState{}, func(x, y SettingsState) bool {
+		return x.Open == y.Open && x.Tab == y.Tab && x.Draft == y.Draft && x.Saved == y.Saved && x.Loaded == y.Loaded &&
+			x.Busy == y.Busy && x.Error == y.Error && x.DataRoot == y.DataRoot && x.SavedDataRoot == y.SavedDataRoot &&
+			x.Portable == y.Portable && x.DataNotice == y.DataNotice && x.Presence == y.Presence &&
+			x.MotionMode == y.MotionMode && x.SavedMotion == y.SavedMotion && x.JavaScanning == y.JavaScanning &&
+			x.JavaError == y.JavaError && x.JavaNotice == y.JavaNotice && x.CustomJavaPath == y.CustomJavaPath &&
+			x.Toast == y.Toast && len(x.JavaList) == len(y.JavaList) && len(x.ManagedInstalled) == len(y.ManagedInstalled)
+	})
 	a.SettingsOpen = ui.NewSignal(false)
 	a.SettingsDiscardOpen = ui.NewSignal(false)
 	a.Setup = ui.NewSignalFunc(SetupState{AccountType: "offline", Username: "Player"}, func(x, y SetupState) bool {
@@ -78,7 +95,7 @@ func (a *App) InitSettings() {
 
 func draftFromDefaults(d instances.LauncherDefaults) LauncherDraft {
 	return LauncherDraft{
-		Theme: d.Theme, WindowMode: d.WindowMode, GPUPreference: d.GPUPreference,
+		Theme: d.Theme, CloseAction: d.CloseAction, WindowMode: d.WindowMode, GPUPreference: d.GPUPreference,
 		DefaultResolutionW: itoa(d.DefaultResolutionW), DefaultResolutionH: itoa(d.DefaultResolutionH),
 		DefaultMinRamMB: itoa(d.DefaultMinRamMB), DefaultMaxRamMB: itoa(d.DefaultMaxRamMB),
 		DefaultJavaPath: d.DefaultJavaPath, DefaultJvmArgs: d.DefaultJvmArgs, WrapperCommand: d.WrapperCommand,
@@ -92,6 +109,7 @@ func draftFromDefaults(d instances.LauncherDefaults) LauncherDraft {
 func (d LauncherDraft) toDefaults(base instances.LauncherDefaults) instances.LauncherDefaults {
 	out := base
 	out.Theme = d.Theme
+	out.CloseAction = d.CloseAction
 	out.WindowMode = d.WindowMode
 	out.GPUPreference = d.GPUPreference
 	out.DefaultResolutionW = atoiOr(d.DefaultResolutionW, base.DefaultResolutionW)
@@ -155,7 +173,167 @@ func (a *App) OpenSettings() {
 		})
 	}
 	a.refreshPresence()
+	a.RefreshJava()
 	a.SettingsOpen.Set(true)
+	a.startPresencePoll()
+}
+
+// startPresencePoll refreshes the presence status every 2 seconds while
+// the sheet is open (Wails polls the same way).
+func (a *App) startPresencePoll() {
+	a.afterDelay(2*time.Second, func() {
+		if !a.Settings.Peek().Open {
+			return
+		}
+		a.refreshPresence()
+		a.startPresencePoll()
+	})
+}
+
+// RefreshJava rescans Java runtimes and managed runtimes for the Java tab.
+func (a *App) RefreshJava() {
+	if a.System == nil {
+		return
+	}
+	a.Settings.Update(func(s SettingsState) SettingsState { s.JavaScanning = true; s.JavaError = ""; return s })
+	go func() {
+		list, err := a.System.JavaRuntimes()
+		managed := a.System.ListManagedRuntimes()
+		a.post(func() {
+			a.Settings.Update(func(s SettingsState) SettingsState {
+				s.JavaScanning = false
+				if err != nil {
+					s.JavaError = err.Error()
+					return s
+				}
+				s.JavaList = list
+				m := map[int]bool{}
+				for _, rt := range managed {
+					m[rt.Major] = rt.Installed
+				}
+				s.ManagedInstalled = m
+				return s
+			})
+		})
+	}()
+}
+
+// SetCustomJavaPath updates the custom path input.
+func (a *App) SetCustomJavaPath(v string) {
+	a.Settings.Update(func(s SettingsState) SettingsState { s.CustomJavaPath = v; return s })
+}
+
+// AddCustomJava validates and persists a custom Java path.
+func (a *App) AddCustomJava() {
+	if a.System == nil {
+		return
+	}
+	path := strings.TrimSpace(a.Settings.Peek().CustomJavaPath)
+	if path == "" {
+		return
+	}
+	a.Settings.Update(func(s SettingsState) SettingsState { s.JavaError = ""; s.JavaNotice = ""; return s })
+	go func() {
+		info, err := a.System.AddCustomJava(path)
+		a.post(func() {
+			if err != nil {
+				a.Settings.Update(func(s SettingsState) SettingsState { s.JavaError = err.Error(); return s })
+				return
+			}
+			a.Settings.Update(func(s SettingsState) SettingsState {
+				s.CustomJavaPath = ""
+				s.JavaNotice = "Java " + itoa(info.Major) + " added. " + JavaRangeLabel(info.Major) + "."
+				if !containsString(a.System.GetSettings().CustomJavaPaths, info.Path) {
+					// AddCustomJava already persisted it; refresh via System.GetSettings below.
+				}
+				return s
+			})
+			a.RefreshJava()
+		})
+	}()
+}
+
+func containsString(list []string, v string) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+// DownloadJava starts a managed JDK download for major.
+func (a *App) DownloadJava(major int) {
+	if a.System == nil {
+		return
+	}
+	a.Store.Update(func(m *Model) {
+		if m.JavaDownloads == nil {
+			m.JavaDownloads = map[int]services.JavaDownloadProgressEvent{}
+		}
+		m.JavaDownloads[major] = services.JavaDownloadProgressEvent{Major: major, Status: "downloading"}
+	})
+	go func() {
+		if err := a.System.DownloadJava(major); err != nil {
+			a.post(func() {
+				a.Store.Update(func(m *Model) {
+					m.JavaDownloads[major] = services.JavaDownloadProgressEvent{Major: major, Status: "failed", Error: err.Error()}
+				})
+			})
+		}
+	}()
+}
+
+// CancelJavaDownload cancels an active JDK download.
+func (a *App) CancelJavaDownload(major int) {
+	if a.System != nil {
+		_ = a.System.CancelJavaDownload(major)
+	}
+}
+
+// DeleteManagedJava removes a managed JDK runtime.
+func (a *App) DeleteManagedJava(major int) {
+	if a.System == nil {
+		return
+	}
+	go func() {
+		err := a.System.DeleteManagedRuntime(major)
+		a.post(func() {
+			if err != nil {
+				a.Settings.Update(func(s SettingsState) SettingsState { s.JavaError = err.Error(); return s })
+				return
+			}
+			a.Store.Update(func(m *Model) {
+				if m.JavaDownloads != nil {
+					delete(m.JavaDownloads, major)
+				}
+			})
+			a.RefreshJava()
+		})
+	}()
+}
+
+// JavaRangeLabel mirrors javaRanges.ts: the Minecraft range a major serves.
+func JavaRangeLabel(major int) string {
+	switch major {
+	case 25:
+		return "For Minecraft 26 and newer"
+	case 21:
+		return "For Minecraft 1.20.5 and newer"
+	case 17:
+		return "For Minecraft 1.17 to 1.20.4"
+	case 8:
+		return "For Minecraft 1.16 and older"
+	}
+	return "Java " + itoa(major)
+}
+
+// SaveSettings toast after a successful save.
+func (a *App) saveSettingsDoneToast() {
+	a.Settings.Update(func(s SettingsState) SettingsState { s.Toast = "Settings saved"; return s })
+	a.afterDelay(3*time.Second, func() {
+		a.Settings.Update(func(s SettingsState) SettingsState { s.Toast = ""; return s })
+	})
 }
 
 func (a *App) refreshPresence() {
@@ -223,6 +401,7 @@ func (a *App) SaveSettings() {
 					a.ApplyMotion(string(mode))
 				}
 				a.refreshPresence()
+				a.saveSettingsDoneToast()
 			}
 		})
 	}()
@@ -413,3 +592,11 @@ func (a *App) SetupComplete() {
 }
 
 var _ = services.Event{}
+
+// afterDelay runs fn after d through the UI hook (Context.After) when
+// wired; without it the callback is skipped so tests stay hermetic.
+func (a *App) afterDelay(d time.Duration, fn func()) {
+	if a.After != nil {
+		a.After(d, fn)
+	}
+}

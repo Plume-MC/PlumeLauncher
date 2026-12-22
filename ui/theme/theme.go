@@ -23,6 +23,7 @@ var (
 	SidebarAccent = s.LightDark(s.Hex("#F3E7DC"), s.Hex("#2E2128"))
 	SidebarText   = s.LightDark(s.Hex("#171016"), s.Hex("#FFF6EC"))
 	SidebarBorder = s.LightDark(s.Hex("#E5D5C8"), s.Hex("#3E2C34"))
+	SwitchKnob    = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#FFF6EC"))
 )
 
 // ForSetting maps LauncherDefaults.Theme to a theme: light only when

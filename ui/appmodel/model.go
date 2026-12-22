@@ -3,6 +3,7 @@ package appmodel
 import (
 	"slices"
 	"strings"
+	"time"
 
 	"plumelauncher/internal/instances"
 	"plumelauncher/internal/services"
@@ -13,13 +14,14 @@ import (
 // Model owns shared state outside views: instance list, per-instance
 // state/download maps, and the redacted log buffer.
 type Model struct {
-	Instances    []instances.Instance
-	States       map[string]string
-	Downloads    map[string]services.DownloadProgressEvent
-	Logs         []services.LogLineEvent
-	LogSeq       int
-	Icons        map[string]*ui.Bitmap
-	JavaProgress *services.JavaDownloadProgressEvent
+	Instances     []instances.Instance
+	States        map[string]string
+	Downloads     map[string]services.DownloadProgressEvent
+	Logs          []services.LogLineEvent
+	LogSeq        int
+	Icons         map[string]*ui.Bitmap
+	JavaProgress  *services.JavaDownloadProgressEvent
+	JavaDownloads map[int]services.JavaDownloadProgressEvent
 }
 
 // App owns the store and the backend services the shell composes.
@@ -48,6 +50,7 @@ type App struct {
 	Post                func(func())
 	ApplyTheme          func(setting string)
 	ApplyMotion         func(mode string)
+	After               func(d time.Duration, fn func()) func()
 	Settings            *ui.Signal[SettingsState]
 	SettingsOpen        *ui.Signal[bool]
 	SettingsDiscardOpen *ui.Signal[bool]
@@ -158,6 +161,10 @@ func (a *App) Apply(ev services.Event) {
 			if p, ok := ev.Data.(services.JavaDownloadProgressEvent); ok {
 				cp := p
 				m.JavaProgress = &cp
+				if m.JavaDownloads == nil {
+					m.JavaDownloads = map[int]services.JavaDownloadProgressEvent{}
+				}
+				m.JavaDownloads[p.Major] = p
 				a.Activity.Update(func(v Activity) Activity {
 					if p.Status == "downloading" || p.Status == "extracting" {
 						v.PanelOpen = true

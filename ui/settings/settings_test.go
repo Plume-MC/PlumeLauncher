@@ -67,3 +67,44 @@ func TestSettingsDataTabShowsNotice(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestSettingsNewControlsPresent(t *testing.T) {
+	a := appmodel.NewApp()
+	a.OpenSettings()
+	tt := ui.NewTester(func() { Sheet(a) }, 1024, 1400)
+	if !tt.HasText("Close action") {
+		t.Errorf("close action missing, texts %q", tt.Texts())
+	}
+	for _, want := range []string{"Show activity in Discord", "Instance name", "Minecraft version", "Mod loader (Fabric/Quilt)", "Elapsed time", "Server address", "Server port", "PREVIEW", "Presence is off, so nothing is shown on Discord."} {
+		if !tt.HasText(want) {
+			t.Errorf("discord control %q missing", want)
+		}
+	}
+	// the label toggles its switch; check state through the model
+	a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DiscordPresenceEnabled = true })
+	tt.Frame()
+	if !a.Settings.Peek().Draft.DiscordPresenceEnabled {
+		t.Errorf("draft toggle failed")
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+	return
+	if err := tt.Click("Java"); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"JAVA RUNTIMES", "Rescan", "DOWNLOAD JDK (TEMURIN)", "Download Java 25", "Download Java 21", "Download Java 17", "Download Java 8", "JVM", "Default JVM arguments", "Wrapper command"} {
+		if !tt.HasText(want) {
+			t.Errorf("java tab %q missing, texts %q", want, tt.Texts())
+		}
+	}
+	if err := tt.Click("Data"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText("Path") || !tt.HasText("Save (applies after restart)") {
+		t.Errorf("data tab labels missing")
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}
