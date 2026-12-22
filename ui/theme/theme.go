@@ -25,9 +25,11 @@ var (
 	SidebarBorder = s.LightDark(s.Hex("#E5D5C8"), s.Hex("#3E2C34"))
 	SwitchKnob    = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#FFF6EC"))
 	// CardHover and Strip are the home surface steps above Card:
-	// strip = meta strip / secondary control fill, hover = one step up.
+	// strip = secondary control fill, hover = one step up.
+	// MetaStrip sits below Card so the meta row reads as an inset.
 	CardHover = s.LightDark(s.Hex("#F3E7DC"), s.Hex("#2E2128"))
 	Strip     = s.LightDark(s.Hex("#F3E7DC"), s.Hex("#2A1D24"))
+	MetaStrip = s.LightDark(s.Hex("#EADBC9"), s.Hex("#1D1419"))
 	// Quilt is the loader brand violet for the Quilt chip only.
 	Quilt = s.LightDark(s.Hex("#6D28D9"), s.Hex("#A78BFA"))
 )

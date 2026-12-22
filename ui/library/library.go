@@ -25,12 +25,12 @@ var (
 	toolbarRow = s.Of(s.Width(s.Fill), s.Gap(10), s.Align(s.Center))
 	chip       = s.Of(s.Padding(4, 10), s.Radius(12), s.FontSize(12), s.FontWeight(s.Semibold), primitives.LuxeAnimate)
 	chipMuted  = s.Of(chip, s.Background(s.Palette.Surface), s.TextColor(s.Palette.TextMuted))
-	cardBox    = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Padding(16), s.Gap(12), s.Radius(14), s.Background(theme.Card), primitives.LuxeAnimate,
+	cardBox    = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Padding(16), s.Gap(8), s.Radius(14), s.Background(theme.Card), primitives.LuxeAnimate,
 		s.Hover(s.Background(theme.CardHover)))
 	cardHead    = s.Of(s.Width(s.Fill), s.Gap(12), s.Align(s.Center))
 	cardBody    = s.Of(s.Gap(6), s.Grow(1), s.MinWidth(0))
 	nameSt      = s.Of(s.FontSize(16), s.FontWeight(s.Bold), s.MaxLines(1))
-	metaStripSt = s.Of(s.Width(s.Fill), s.Padding(8, 12), s.Gap(14), s.Radius(8), s.Background(theme.Strip))
+	metaStripSt = s.Of(s.Width(s.Fill), s.Padding(8, 12), s.Gap(14), s.Radius(8), s.Background(theme.MetaStrip))
 	metaIconSt  = s.Of(s.Width(15), s.Height(15), s.TextColor(s.Palette.TextMuted))
 	metaTextSt  = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 	emptyBox    = s.Of(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Padding(24), s.Gap(10), s.Radius(14), s.Background(theme.Card))
@@ -208,11 +208,9 @@ func card(a *appmodel.App, i instances.Instance) {
 		ui.Row().Style(metaStripSt).Children(func() {
 			metaItems(func() instances.Instance { return i })
 		})
-		// Reserved slot: downloading shows a strip, others an empty
-		// spacer, so every card keeps the same height.
-		ui.Box().Style(s.Height(26), s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-			cardProgress(a, i)
-		})
+		// Progress strip in flow: downloading cards grow slightly
+		// taller than the rest; row stretch keeps them uniform per row.
+		cardProgress(a, i)
 		cardActions(a, i)
 	})
 }
