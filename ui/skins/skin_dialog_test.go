@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"plumelauncher/internal/services"
+	"plumelauncher/internal/skinrender"
 	"plumelauncher/internal/skins"
 	"plumelauncher/ui/appmodel"
 
@@ -62,7 +63,8 @@ func TestSkinDialogRendersSeededAppearance(t *testing.T) {
 	a := appmodel.NewApp()
 	a.Skin.Set(appmodel.SkinState{
 		Open: true, UUID: "u1", Name: "Steve", Model: "classic", View: "front",
-		Preview: testBitmap(t),
+		Preview:   testBitmap(t),
+		SkinModel: skinrender.NewModel(solidSkinRGBA(), false),
 		Appearance: &services.Appearance{
 			Profile: &skins.Profile{
 				ID: "u1", Name: "Steve",

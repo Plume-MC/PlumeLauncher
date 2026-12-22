@@ -1,13 +1,19 @@
 package appmodel
 
 import (
+	"bytes"
+	"image"
+	"image/draw"
+	"image/png"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"strings"
 	"time"
 
 	"plumelauncher/internal/services"
+	"plumelauncher/internal/skinrender"
 	"plumelauncher/internal/skins"
 
 	"github.com/egoist/mygo/ui"
@@ -28,6 +34,11 @@ type SkinState struct {
 	View        string // front | back
 	Preview     *ui.Bitmap
 	PreviewVer  int
+	SkinModel   *skinrender.Model
+	Atlas       *ui.Bitmap
+	ModelVer    int
+	Yaw         float32
+	Pitch       float32
 	Draft       bool // preview shows a just-picked file, not the profile skin
 	CapeImages  map[string]*ui.Bitmap
 	LocalImages map[string]*ui.Bitmap
@@ -38,11 +49,11 @@ func (s SkinState) WriteBusy() bool { return s.Busy != "" && s.Busy != "load" }
 
 // InitSkin creates the skin dialog signals. Call in NewApp.
 func (a *App) InitSkin() {
-	a.Skin = ui.NewSignalFunc(SkinState{Model: "classic", View: "front"}, func(x, y SkinState) bool {
+	a.Skin = ui.NewSignalFunc(SkinState{Model: "classic", View: "front", Pitch: 0.12}, func(x, y SkinState) bool {
 		return x.Open == y.Open && x.UUID == y.UUID && x.Name == y.Name && x.Busy == y.Busy &&
 			x.Error == y.Error && x.LoadError == y.LoadError && x.Toast == y.Toast &&
 			x.Model == y.Model && x.View == y.View && x.Draft == y.Draft &&
-			x.PreviewVer == y.PreviewVer && x.LocalVer == y.LocalVer &&
+			x.PreviewVer == y.PreviewVer && x.ModelVer == y.ModelVer && x.Yaw == y.Yaw && x.Pitch == y.Pitch && x.LocalVer == y.LocalVer && (x.SkinModel == nil) == (y.SkinModel == nil) &&
 			(x.Appearance == nil) == (y.Appearance == nil) &&
 			len(x.CapeImages) == len(y.CapeImages) && len(x.LocalImages) == len(y.LocalImages)
 	})
@@ -51,7 +62,7 @@ func (a *App) InitSkin() {
 
 // OpenSkinCape opens the editor for a Microsoft account and loads its profile.
 func (a *App) OpenSkinCape(uuid, name string) {
-	a.Skin.Set(SkinState{Open: true, UUID: uuid, Name: name, Model: "classic", View: "front", Busy: "load"})
+	a.Skin.Set(SkinState{Open: true, UUID: uuid, Name: name, Model: "classic", View: "front", Pitch: 0.12, Busy: "load"})
 	a.SkinOpen.Set(true)
 	if a.Skins == nil {
 		a.Skin.Update(func(s SkinState) SkinState {
@@ -105,7 +116,53 @@ func (a *App) SetSkinModel(v string) {
 	a.Skin.Update(func(s SkinState) SkinState { s.Model = v; return s })
 }
 func (a *App) SetSkinView(v string) {
-	a.Skin.Update(func(s SkinState) SkinState { s.View = v; return s })
+	a.Skin.Update(func(s SkinState) SkinState {
+		s.View = v
+		if v == "back" {
+			s.Yaw = math.Pi
+		} else {
+			s.Yaw = 0
+		}
+		return s
+	})
+}
+
+// SetSkinYawPitch rotates the 3D preview; pitch is clamped like the
+// reference preview so the model cannot flip over the poles.
+func (a *App) SetSkinYawPitch(yaw, pitch float32) {
+	a.Skin.Update(func(s SkinState) SkinState {
+		s.Yaw = yaw
+		s.Pitch = clampSkinPitch(pitch)
+		return s
+	})
+}
+
+func clampSkinPitch(v float32) float32 {
+	if v < -0.9 {
+		return -0.9
+	}
+	if v > 0.9 {
+		return 0.9
+	}
+	return v
+}
+
+func decodeSkinRGBA(data []byte) *image.RGBA {
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil
+	}
+	rgba := image.NewRGBA(img.Bounds())
+	draw.Draw(rgba, rgba.Bounds(), img, img.Bounds().Min, draw.Src)
+	return rgba
+}
+
+func skinModelFor(rgba *image.RGBA, slim bool) (*skinrender.Model, *ui.Bitmap) {
+	if rgba == nil {
+		return nil, nil
+	}
+	model := skinrender.NewModel(rgba, slim)
+	return model, ui.NewBitmap(model.Skin)
 }
 
 func (a *App) loadSkinPreview(uuid string) {
@@ -131,6 +188,10 @@ func (a *App) loadSkinPreview(uuid string) {
 			}
 			s.Preview = bmp.Pixelated()
 			s.PreviewVer++
+			if rgba := decodeSkinRGBA(png); rgba != nil {
+				s.SkinModel, s.Atlas = skinModelFor(rgba, skinrender.DetectSlim(rgba))
+				s.ModelVer++
+			}
 			return s
 		})
 	})
@@ -290,9 +351,14 @@ func (a *App) UploadSkinFile(path string) {
 	}
 	// Draft preview until the profile responds.
 	if bmp, derr := ui.DecodeBitmap(data); derr == nil {
+		slim := a.Skin.Peek().Model == "slim"
 		a.Skin.Update(func(s SkinState) SkinState {
 			s.Preview = bmp.Pixelated()
 			s.PreviewVer++
+			if rgba := decodeSkinRGBA(data); rgba != nil {
+				s.SkinModel, s.Atlas = skinModelFor(rgba, slim)
+				s.ModelVer++
+			}
 			s.Draft = true
 			return s
 		})

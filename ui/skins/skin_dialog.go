@@ -1,5 +1,5 @@
-// Package skins is the Skin & Cape dialog (Fase 9 pulled forward): 2D
-// figure preview from the skin atlas, upload/reset, capes, and closet.
+// Package skins is the Skin & Cape dialog (Fase 9 pulled forward): 3D
+// figure preview (drag to rotate), upload/reset, capes, and closet.
 package skins
 
 import (
@@ -7,6 +7,7 @@ import (
 
 	"plumelauncher/assets"
 	"plumelauncher/internal/services"
+	"plumelauncher/internal/skinrender"
 	"plumelauncher/ui/appmodel"
 	"plumelauncher/ui/primitives"
 	"plumelauncher/ui/theme"
@@ -108,6 +109,20 @@ func drawFigure(bmp *ui.Bitmap, model, view string) func(*ui.Painter, ui.Rect) {
 	}
 }
 
+func drawSkin3D(st appmodel.SkinState) func(*ui.Painter, ui.Rect) {
+	return func(p *ui.Painter, r ui.Rect) {
+		if st.SkinModel == nil {
+			return
+		}
+		if p.Accelerated() && st.Atlas != nil {
+			drawSkin3DGPU(p, r, st.SkinModel, st.Atlas, st.Yaw, st.Pitch)
+			return
+		}
+		img := st.SkinModel.Render(int(r.W), int(r.H), skinrender.Idle(0), skinrender.Options{Yaw: st.Yaw, Pitch: st.Pitch, Pixel: 2})
+		p.Image(ui.NewBitmap(img), r, ui.Contain)
+	}
+}
+
 func drawCape(bmp *ui.Bitmap) func(*ui.Painter, ui.Rect) {
 	return func(p *ui.Painter, r ui.Rect) {
 		scale := r.W / 10
@@ -146,7 +161,7 @@ func Dialog(a *appmodel.App) {
 
 func skinSignature(a *appmodel.App) string {
 	st := a.Skin.Get()
-	sig := fmt.Sprintf("%s|%s|%s|%v|%d|%d|%s|%s|%s", st.Busy, st.Model, st.View, st.Preview != nil, st.PreviewVer, st.LocalVer, st.Error, st.LoadError, st.Toast)
+	sig := fmt.Sprintf("%s|%s|%s|%v|%d|%d|%d|%s|%s|%s", st.Busy, st.Model, st.View, st.Preview != nil, st.PreviewVer, st.ModelVer, st.LocalVer, st.Error, st.LoadError, st.Toast)
 	if st.Appearance != nil && st.Appearance.Profile != nil {
 		sig += "|"
 		if sk := st.Appearance.Profile.ActiveSkin(); sk != nil {
@@ -197,17 +212,41 @@ func body(a *appmodel.App) {
 }
 
 func hero(a *appmodel.App, st appmodel.SkinState) {
+	dragging := false
+	var lastX, lastY float32
 	ui.Column().Style(heroCol).Children(func() {
-		ui.Box().Style(s.Width(s.Fill), s.Height(300), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Height(300), s.Align(s.Center), s.Justify(s.Center)).OnPointer(func(ev ui.PointerEvent) {
+			switch ev.Kind {
+			case ui.PointerPress:
+				if ev.Button == 0 {
+					dragging = true
+					lastX, lastY = ev.X, ev.Y
+				}
+			case ui.PointerMove:
+				if dragging {
+					cur := a.Skin.Peek()
+					a.SetSkinYawPitch(cur.Yaw+(ev.X-lastX)*0.01, cur.Pitch+(ev.Y-lastY)*0.008)
+					lastX, lastY = ev.X, ev.Y
+				}
+			case ui.PointerRelease, ui.PointerCancel:
+				dragging = false
+			}
+		}).Children(func() {
 			if st.LoadError != "" {
 				ui.Text(st.LoadError).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
-			} else if st.Preview != nil {
-				ui.Box().Style(s.Width(160), s.Height(300)).Draw(drawFigure(st.Preview, st.Model, st.View))
+			} else if st.SkinModel != nil {
+				ui.Dynamic(func() {
+					cur := a.Skin.Get()
+					ui.Box().Style(s.Width(240), s.Height(300)).Draw(drawSkin3D(cur))
+				})
 			} else if st.Busy == "load" {
 				ui.Box().Style(s.Width(80), s.Height(160), s.Radius(8), s.Background(s.Palette.SurfaceHover))
 			} else {
 				ui.Text("No custom skin yet. Upload one to get started.").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 			}
+		})
+		ui.Show(func() bool { return st.SkinModel != nil }, func() {
+			ui.Text("Drag to rotate").Style(s.Of(s.FontSize(10), s.TextColor(s.Palette.TextMuted), s.TextAlign(s.Center), s.Width(s.Fill)))
 		})
 		ui.Row().Style(s.Width(s.Fill), s.Gap(4), s.Padding(4), s.Radius(8), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border)).Children(func() {
 			segBtnUI("Front", st.View == "front", func() { a.SetSkinView("front") })
