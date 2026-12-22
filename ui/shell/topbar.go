@@ -67,11 +67,14 @@ func activityCount(a *appmodel.App) int {
 // Sign in button when no account exists, both opening Accounts.
 func accButton(a *appmodel.App) {
 	ui.DynamicOn(func() string {
-		acc := a.ActiveAccount()
-		if acc == nil {
-			return ""
+		// Store.Get (tracked), not ActiveAccount's Peek: the key must
+		// re-evaluate when the selected account changes.
+		for _, acc := range a.Store.Get().Accounts {
+			if acc.Selected {
+				return acc.UUID
+			}
 		}
-		return acc.UUID
+		return ""
 	}, func(uuid string) {
 		if uuid == "" {
 			ui.ButtonBase().Label("Sign in").Style(signInBtn).OnClick(func() { a.OpenAccounts() }).Children(func() {
@@ -80,7 +83,13 @@ func accButton(a *appmodel.App) {
 			})
 			return
 		}
-		acc := *a.ActiveAccount()
+		var acc services.Account
+		for _, x := range a.Store.Peek().Accounts {
+			if x.UUID == uuid {
+				acc = x
+				break
+			}
+		}
 		ui.ButtonBase().Label("Accounts, signed in as " + displayName(acc)).Style(signInBtn).OnClick(func() { a.OpenAccounts() }).Children(func() {
 			accounts.Avatar(a, acc, 28)
 			ui.Text(displayName(acc)+" · "+typeLabel(acc.Type)).Style(s.FontSize(12), s.FontWeight(s.Medium))
