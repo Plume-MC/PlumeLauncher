@@ -448,9 +448,25 @@ func downloadCard(a *appmodel.App, major int) {
 					ui.Text("Download").Style(s.NoWrap(true))
 				})
 			})
+			ui.Show(func() bool { return status() == "downloading" }, func() {
+				ui.ButtonBase().Label("Pause Java "+itoa(major)).Style(smallBtn, s.NoShrink(true)).OnClick(func() {
+					a.PauseJavaDownload(major)
+				}).Children(func() {
+					ui.Icon(assets.Icon("player-pause")).Style(s.Width(12), s.Height(12))
+					ui.Text("Pause").Style(s.NoWrap(true))
+				})
+			})
+			ui.Show(func() bool { return status() == "paused" }, func() {
+				ui.ButtonBase().Label("Resume Java "+itoa(major)).Style(smallBtn, s.NoShrink(true)).OnClick(func() {
+					a.ResumeJavaDownload(major)
+				}).Children(func() {
+					ui.Icon(assets.Icon("player-play")).Style(s.Width(12), s.Height(12))
+					ui.Text("Resume").Style(s.NoWrap(true))
+				})
+			})
 			ui.Show(func() bool {
 				st := status()
-				return st == "downloading" || st == "extracting"
+				return st == "downloading" || st == "extracting" || st == "paused"
 			}, func() {
 				ui.ButtonBase().Label("Cancel Java " + itoa(major)).Style(s.Of(smallBtn, s.NoShrink(true), s.TextColor(s.Palette.Danger))).OnClick(func() {
 					a.CancelJavaDownload(major)
@@ -465,7 +481,10 @@ func downloadCard(a *appmodel.App, major int) {
 				})
 			})
 		})
-		ui.Show(func() bool { return status() == "downloading" }, func() {
+		ui.Show(func() bool { return status() == "paused" }, func() {
+			ui.Text("Paused").Style(noticeSt)
+		})
+		ui.Show(func() bool { return status() == "downloading" || status() == "paused" }, func() {
 			ui.ProgressBar(func() float64 {
 				p := progress.Get()
 				if p.TotalBytes <= 0 {

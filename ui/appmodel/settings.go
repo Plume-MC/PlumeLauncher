@@ -291,6 +291,36 @@ func (a *App) CancelJavaDownload(major int) {
 	}
 }
 
+// PauseJavaDownload holds a JDK download in place (annex A-5).
+func (a *App) PauseJavaDownload(major int) {
+	if a.System == nil {
+		return
+	}
+	_ = a.System.PauseJavaDownload(major)
+	a.setJavaStatus(major, "paused")
+}
+
+// ResumeJavaDownload releases a paused JDK download (annex A-5).
+func (a *App) ResumeJavaDownload(major int) {
+	if a.System == nil {
+		return
+	}
+	_ = a.System.ResumeJavaDownload(major)
+	a.setJavaStatus(major, "downloading")
+}
+
+func (a *App) setJavaStatus(major int, status string) {
+	a.Store.Update(func(m *Model) {
+		if m.JavaDownloads == nil {
+			m.JavaDownloads = map[int]services.JavaDownloadProgressEvent{}
+		}
+		ev := m.JavaDownloads[major]
+		ev.Major = major
+		ev.Status = status
+		m.JavaDownloads[major] = ev
+	})
+}
+
 // DeleteManagedJava removes a managed JDK runtime.
 func (a *App) DeleteManagedJava(major int) {
 	if a.System == nil {

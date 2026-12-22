@@ -256,6 +256,30 @@ func (s *SystemService) CancelJavaDownload(major int) error {
 	return s.JavaDL.Cancel(major)
 }
 
+// PauseJavaDownload holds a JDK download in place (annex A-5).
+func (s *SystemService) PauseJavaDownload(major int) error {
+	if s.JavaDL == nil {
+		return NewRuntimeError("Java downloads are unavailable right now. Restart the launcher and try again.")
+	}
+	return s.JavaDL.Pause(major)
+}
+
+// ResumeJavaDownload releases a paused JDK download (annex A-5).
+func (s *SystemService) ResumeJavaDownload(major int) error {
+	if s.JavaDL == nil {
+		return NewRuntimeError("Java downloads are unavailable right now. Restart the launcher and try again.")
+	}
+	return s.JavaDL.Resume(major)
+}
+
+// IsJavaDownloadPaused reports whether a JDK download is paused (annex A-5).
+func (s *SystemService) IsJavaDownloadPaused(major int) bool {
+	if s.JavaDL == nil {
+		return false
+	}
+	return s.JavaDL.IsPaused(major)
+}
+
 // ListManagedRuntimes returns all installed managed JDK runtimes.
 func (s *SystemService) ListManagedRuntimes() []runtimes.ManagedRuntime {
 	if s.RuntimeM == nil {
