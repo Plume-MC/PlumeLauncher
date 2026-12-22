@@ -185,8 +185,6 @@ func activeSection(a *appmodel.App) {
 }
 
 func skinCapeSection(a *appmodel.App) {
-	// Skin & Cape management is Fase 9; show a disabled affordance so the
-	// layout matches Wails while the capability is pending.
 	ui.Show(func() bool {
 		for _, acc := range a.Store.Get().Accounts {
 			if acc.Selected && acc.Type == "microsoft" {
@@ -195,7 +193,19 @@ func skinCapeSection(a *appmodel.App) {
 		}
 		return false
 	}, func() {
-		ui.ButtonBase().Label("Skin & Cape").Style(s.Of(ghostBtn, s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))).Disabled(true).Children(func() {
+		ui.ButtonBase().Label("Skin & Cape").Style(s.Of(ghostBtn, s.Width(s.Fill))).OnClick(func() {
+			acc := a.ActiveAccount()
+			if acc == nil {
+				return
+			}
+			name := acc.Username
+			if acc.DisplayName != "" {
+				name = acc.DisplayName
+			}
+			uuid := acc.UUID
+			a.CloseAccounts()
+			a.OpenSkinCape(uuid, name)
+		}).Children(func() {
 			ui.Text("Skin & Cape")
 		})
 	})

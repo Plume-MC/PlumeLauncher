@@ -47,6 +47,9 @@ type App struct {
 	System              *services.SystemService
 	Presence            *services.PresenceService
 	Accounts            *services.AccountService
+	Skins               *services.SkinService
+	Skin                *ui.Signal[SkinState]
+	SkinOpen            *ui.Signal[bool]
 	InstancesSvc        *services.InstanceService
 	Post                func(func())
 	ApplyTheme          func(setting string)
@@ -77,6 +80,7 @@ func NewApp() *App {
 	a.InitDialogs()
 	a.InitSettings()
 	a.InitAccounts()
+	a.InitSkin()
 	return a
 }
 

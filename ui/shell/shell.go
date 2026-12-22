@@ -10,6 +10,7 @@ import (
 	"plumelauncher/ui/library"
 	"plumelauncher/ui/settings"
 	"plumelauncher/ui/setup"
+	"plumelauncher/ui/skins"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -49,5 +50,6 @@ func shellContent(a *appmodel.App) {
 		})
 		settings.Sheet(a)
 		accounts.Dialog(a)
+		skins.Dialog(a)
 	})
 }

@@ -123,6 +123,10 @@ func main() {
 		Presence: presenceClient,
 		Emit:     func(name string, data any) { sink.Emit(services.Event{Name: name, Data: data}) },
 	}
+	skinSvc := services.NewSkinService(config.DataRoot)
+	skinSvc.Keyring = accountService.Keyring
+	skinSvc.Logger = logger
+	a.Skins = skinSvc
 	a.InstancesSvc = instanceService
 	a.System = systemSvc
 	a.Accounts = accountService

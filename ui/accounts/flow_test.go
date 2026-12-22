@@ -152,3 +152,20 @@ func mustList(t *testing.T, svc *services.AccountService) []services.Account {
 	}
 	return list
 }
+
+func TestSkinCapeButtonOpensEditor(t *testing.T) {
+	a := appmodel.NewApp()
+	a.SetAccountsCache([]services.Account{{UUID: "ms1", Username: "Steve", Type: "microsoft", Selected: true}})
+	a.OpenAccounts()
+	tt := ui.NewTester(func() { Dialog(a) }, 1024, 900)
+	tt.Frame()
+	if err := tt.Click("Skin & Cape"); err != nil {
+		t.Fatalf("skin button not clickable: %v texts=%q", err, tt.Texts())
+	}
+	if !a.SkinOpen.Peek() {
+		t.Fatal("skin dialog must open")
+	}
+	if a.AccountsOpen.Peek() {
+		t.Fatal("accounts dialog must close when skin editor opens")
+	}
+}
