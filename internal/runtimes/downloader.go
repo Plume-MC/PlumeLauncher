@@ -324,6 +324,23 @@ func (d *JavaDownloader) IsDownloading(major int) bool {
 	return ok
 }
 
+// IsAnyDownloading reports whether any JDK download is in flight
+// (a paused download still counts: its goroutine owns the .part file).
+func (d *JavaDownloader) IsAnyDownloading() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return len(d.active) > 0
+}
+
+// CancelAll cancels every in-flight JDK download (window-close guard).
+func (d *JavaDownloader) CancelAll() {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	for _, op := range d.active {
+		op.cancel()
+	}
+}
+
 func (d *JavaDownloader) emitProgress(emitFn func(string, any), major int, status string, bytesRead, totalBytes int64, errMsg string) {
 	if emitFn == nil {
 		return

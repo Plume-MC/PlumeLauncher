@@ -286,6 +286,21 @@ func (s *SystemService) IsJavaDownloadPaused(major int) bool {
 	return s.JavaDL.IsPaused(major)
 }
 
+// HasActiveJavaDownload reports whether any JDK download is in flight.
+func (s *SystemService) HasActiveJavaDownload() bool {
+	if s.JavaDL == nil {
+		return false
+	}
+	return s.JavaDL.IsAnyDownloading()
+}
+
+// CancelAllJavaDownloads cancels every in-flight JDK download.
+func (s *SystemService) CancelAllJavaDownloads() {
+	if s.JavaDL != nil {
+		s.JavaDL.CancelAll()
+	}
+}
+
 // ListManagedRuntimes returns all installed managed JDK runtimes.
 func (s *SystemService) ListManagedRuntimes() []runtimes.ManagedRuntime {
 	if s.RuntimeM == nil {

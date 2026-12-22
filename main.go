@@ -184,18 +184,36 @@ func main() {
 				winCtx.SetTheme(theme.ForSetting(defaults.Theme))
 				winCtx.SetMotion(motionSetting(string(motionMode)))
 				shell.View(a)
-				ui.AlertDialog(askClose, "Minecraft is still running", "Stop Minecraft and close Plume Launcher?",
+				ui.AlertDialog(askClose,
+					func() string {
+						if launchService.HasRunning() {
+							return "Minecraft is still running"
+						}
+						return "Work is still running"
+					},
+					func() string {
+						if launchService.HasRunning() {
+							return "Stop Minecraft and close Plume Launcher?"
+						}
+						return "Cancel the running downloads and close Plume Launcher? Unfinished downloads can be resumed next time."
+					},
 					ui.AlertButton{Label: "Keep open"},
 					ui.AlertButton{Label: "Stop and close", Destructive: true, OnClick: func() {
 						allowClose = true
 						launchService.KillAll()
+						if a.Home != nil && a.Home.Registry != nil {
+							a.Home.Registry.CancelAll()
+						}
+						if a.System != nil {
+							a.System.CancelAllJavaDownloads()
+						}
 						win.Close()
 					}},
 				)
 			}),
 		})
 		win.OnClose(func(e *mygo.CloseEvent) {
-			if allowClose || e.Quitting || !launchService.HasRunning() {
+			if allowClose || e.Quitting || !(launchService.HasRunning() || a.HasBusyWork()) {
 				return
 			}
 			e.PreventDefault()
