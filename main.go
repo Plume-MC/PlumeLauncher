@@ -170,6 +170,24 @@ func main() {
 	askClose := ui.NewSignal(false)
 	allowClose := false
 
+	busy := func() bool { return launchService.HasRunning() || a.HasBusyWork() }
+	// Quit paths (Cmd+Q, dock Quit, SIGTERM) fire OnBeforeQuit before any
+	// window close; intercept there. A window kept open by preventing its
+	// close also cancels the quit, so OnClose below guards without any
+	// Quitting bypass: every path reaches the confirmation exactly once.
+	mygo.App.OnBeforeQuit(func(e *mygo.QuitEvent) {
+		if e.SessionEnding {
+			// The OS is ending the session: the quit cannot be canceled.
+			// Stop work synchronously, then let the process end.
+			stopAllWork(launchService, a)
+			return
+		}
+		if shouldAskBeforeClose(allowClose, busy()) {
+			e.PreventDefault()
+			askClose.Set(true)
+		}
+	})
+
 	var win *mygo.Window
 	mygo.App.WhenReady(func() {
 		win = mygo.NewWindow(mygo.WindowOptions{
@@ -200,20 +218,14 @@ func main() {
 					ui.AlertButton{Label: "Keep open"},
 					ui.AlertButton{Label: "Stop and close", Destructive: true, OnClick: func() {
 						allowClose = true
-						launchService.KillAll()
-						if a.Home != nil && a.Home.Registry != nil {
-							a.Home.Registry.CancelAll()
-						}
-						if a.System != nil {
-							a.System.CancelAllJavaDownloads()
-						}
+						stopAllWork(launchService, a)
 						win.Close()
 					}},
 				)
 			}),
 		})
 		win.OnClose(func(e *mygo.CloseEvent) {
-			if allowClose || e.Quitting || !(launchService.HasRunning() || a.HasBusyWork()) {
+			if !shouldAskBeforeClose(allowClose, busy()) {
 				return
 			}
 			e.PreventDefault()
@@ -224,4 +236,24 @@ func main() {
 		log.Fatal(err)
 	}
 	launchService.KillAll()
+}
+
+// shouldAskBeforeClose reports whether a close or quit attempt must be
+// confirmed first. allowClose is set only by the confirmation dialog's
+// destructive button, after work has been stopped.
+func shouldAskBeforeClose(allowClose, busy bool) bool {
+	return busy && !allowClose
+}
+
+// stopAllWork synchronously stops the game, running operations and JDK
+// downloads. Used by the confirmation dialog and by session-ending quits
+// that cannot be canceled.
+func stopAllWork(launch *services.LaunchService, a *appmodel.App) {
+	launch.KillAll()
+	if a.Home != nil && a.Home.Registry != nil {
+		a.Home.Registry.CancelAll()
+	}
+	if a.System != nil {
+		a.System.CancelAllJavaDownloads()
+	}
 }

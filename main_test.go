@@ -19,3 +19,19 @@ func TestShellMountsWithoutWindow(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestShouldAskBeforeClose(t *testing.T) {
+	cases := []struct {
+		allowClose, busy, want bool
+	}{
+		{false, true, true},
+		{true, true, false},
+		{false, false, false},
+		{true, false, false},
+	}
+	for _, c := range cases {
+		if got := shouldAskBeforeClose(c.allowClose, c.busy); got != c.want {
+			t.Errorf("shouldAskBeforeClose(allow=%v busy=%v) = %v want %v", c.allowClose, c.busy, got, c.want)
+		}
+	}
+}
