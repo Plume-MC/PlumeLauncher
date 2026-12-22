@@ -3,6 +3,7 @@
 package library
 
 import (
+	"fmt"
 	"strings"
 
 	"plumelauncher/assets"
@@ -172,11 +173,40 @@ func card(a *appmodel.App, i instances.Instance) {
 						}).Style(s.Dynamic(func() s.Attr { return chipState(instances.InstanceState(state.Get())) }))
 					})
 				})
+				ui.Show(func() bool { return playtimeLabel(i) != "" }, func() {
+					ui.Text(playtimeLabel(i)).Style(s.Of(s.FontSize(10), s.TextColor(s.Palette.TextMuted)))
+				})
 			})
 		})
 		cardProgress(a, i)
 		cardActions(a, i)
 	})
+}
+
+// playtimeLabel is the annex A-1 meta line on a card: total playtime
+// and last-played stamp, empty when the instance was never played.
+func playtimeLabel(i instances.Instance) string {
+	var parts []string
+	if i.PlaytimeSeconds > 0 {
+		parts = append(parts, formatPlaytime(i.PlaytimeSeconds)+" played")
+	}
+	if i.LastPlayedAt != nil {
+		parts = append(parts, "last "+i.LastPlayedAt.Format("2 Jan 15:04"))
+	}
+	return strings.Join(parts, " · ")
+}
+
+func formatPlaytime(seconds int64) string {
+	h := seconds / 3600
+	m := (seconds % 3600) / 60
+	switch {
+	case h > 0:
+		return fmt.Sprintf("%dh %02dm", h, m)
+	case m > 0:
+		return fmt.Sprintf("%dm", m)
+	default:
+		return fmt.Sprintf("%ds", seconds)
+	}
 }
 
 func stateLabel(st instances.InstanceState) string {
