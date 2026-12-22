@@ -137,3 +137,30 @@ func writeBytesAtomic(path string, data []byte) error {
 	}
 	return os.Rename(tmpName, path)
 }
+
+// MarkPlayed records the session start for an instance (annex A-1).
+func (m *Manager) MarkPlayed(id string, at time.Time) error {
+	inst, err := m.load(id)
+	if err != nil {
+		return err
+	}
+	started := at
+	inst.LastPlayedAt = &started
+	inst.UpdatedAt = at
+	return m.save(inst)
+}
+
+// AccumulatePlaytime adds a finished session's seconds (annex A-1).
+// Non-positive values are ignored so finalizing twice cannot subtract.
+func (m *Manager) AccumulatePlaytime(id string, seconds int64) error {
+	if seconds <= 0 {
+		return nil
+	}
+	inst, err := m.load(id)
+	if err != nil {
+		return err
+	}
+	inst.PlaytimeSeconds += seconds
+	inst.UpdatedAt = time.Now()
+	return m.save(inst)
+}
