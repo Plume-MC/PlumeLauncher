@@ -16,7 +16,7 @@ func TestShellShowsInstancesAndEventUpdates(t *testing.T) {
 		{ID: "a", Name: "Alpha One", MCVersion: "1.21.1", Loader: instances.LoaderFabric, State: instances.StateReady},
 	})
 	tt := ui.NewTester(func() { View(a) }, 1600, 900)
-	if !tt.HasText("Alpha One") || !tt.HasText("Instance Library") || !tt.HasText("Plume") {
+	if !tt.HasText("Alpha One") || !tt.HasText("Instance Library") || !tt.HasText("Plume Launcher") {
 		t.Errorf("instance card missing, texts %q", tt.Texts())
 	}
 	if !tt.HasText("1 instances") {

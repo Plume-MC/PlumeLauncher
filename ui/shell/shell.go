@@ -18,7 +18,8 @@ import (
 )
 
 var (
-	shellRoot = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Direction(s.Vertical))
+	shellRoot = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Direction(s.Horizontal))
+	mainCol   = s.Of(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Direction(s.Vertical))
 	screenBox = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0), primitives.FadeAnimate, primitives.FadeEnter, primitives.FadeExit)
 	panelBox  = s.Of(s.Position(s.Absolute), s.Right(16), s.Bottom(16), s.Width(460), s.Height(440), s.Radius(12), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Background(s.Palette.Background), s.Shadow(s.BoxShadow{Y: -4, Blur: 24, Color: s.RGBA(0, 0, 0, 0.35)}), primitives.PanelAnimate, s.Enter(s.Opacity(0), s.Y(16)), s.Exit(s.Opacity(0), s.Y(12)))
 )
@@ -37,15 +38,18 @@ func View(a *appmodel.App) {
 }
 
 func shellContent(a *appmodel.App) {
-	ui.Column().Style(shellRoot).Children(func() {
-		TopBar(a)
-		ui.Box().Style(screenBox).Children(func() {
-			library.View(a)
-		})
-		ui.Show(func() bool { return a.Activity.Get().PanelOpen }, func() {
-			ui.Overlay(func() {
-				ui.Box().Style(panelBox).Children(func() {
-					activity.View(a)
+	ui.Row().Style(shellRoot).Children(func() {
+		railView(a)
+		ui.Column().Style(mainCol).Children(func() {
+			TopBar(a)
+			ui.Box().Style(screenBox).Children(func() {
+				library.View(a)
+			})
+			ui.Show(func() bool { return a.Activity.Get().PanelOpen }, func() {
+				ui.Overlay(func() {
+					ui.Box().Style(panelBox).Children(func() {
+						activity.View(a)
+					})
 				})
 			})
 		})

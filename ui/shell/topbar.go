@@ -5,19 +5,20 @@ import (
 	"plumelauncher/internal/services"
 	"plumelauncher/ui/accounts"
 	"plumelauncher/ui/appmodel"
+	"plumelauncher/ui/theme"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 var (
-	topBar    = s.Of(s.Width(s.Fill), s.Height(56), s.Padding(16, 20), s.Align(s.Center), s.Justify(s.SpaceBetween), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border), s.Background(s.Palette.Background))
-	brandRow  = s.Of(s.Gap(12), s.Align(s.Center))
+	topBar    = s.Of(s.Width(s.Fill), s.Height(56), s.Padding(8, 20), s.Align(s.Center), s.Justify(s.SpaceBetween), s.BorderWidth(0, 0, 1, 0), s.BorderColor(theme.SidebarBorder), s.Background(theme.Sidebar))
+	brandRow  = s.Of(s.Gap(10), s.Align(s.Center))
 	brandText = s.Of(s.FontSize(14), s.FontWeight(s.Bold))
-	brandSub  = s.Of(s.FontSize(10), s.TextColor(s.Palette.TextMuted))
 	actionRow = s.Of(s.Gap(6), s.Align(s.Center))
 	ghostBtn  = s.Of(s.Width(36), s.Height(36), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.Palette.SurfaceHover)))
-	signInBtn = s.Of(s.Height(36), s.Padding(6, 10), s.Radius(8), s.Gap(6), s.Align(s.Center), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Hover(s.Background(s.Palette.SurfaceHover)))
+	accBtn    = s.Of(s.Height(40), s.Padding(4, 10), s.Radius(8), s.Gap(8), s.Align(s.Center), s.Background(s.Palette.SurfaceHover), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Hover(s.Background(s.Palette.SurfacePressed)))
+	signInAv  = s.Of(s.Width(36), s.Height(36), s.Radius(18), s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.SurfacePressed))
 )
 
 // TopBar recreates the Wails top bar: brand mark + name on the left,
@@ -26,11 +27,8 @@ var (
 func TopBar(a *appmodel.App) {
 	ui.Row().Style(topBar).Children(func() {
 		ui.Row().Style(brandRow).Children(func() {
-			ui.Image(assets.PlumeMark()).Style(s.Width(32), s.Height(32), s.Radius(8))
-			ui.Column().Style(s.Gap(0)).Children(func() {
-				ui.Text("Plume").Style(brandText)
-				ui.Text("Launcher").Style(brandSub)
-			})
+			ui.Image(assets.PlumeMark()).Style(s.Width(28), s.Height(28), s.Radius(7))
+			ui.Text("Plume Launcher").Style(brandText)
 		})
 		ui.Row().Style(actionRow).Children(func() {
 			accButton(a)
@@ -77,9 +75,15 @@ func accButton(a *appmodel.App) {
 		return ""
 	}, func(uuid string) {
 		if uuid == "" {
-			ui.ButtonBase().Label("Sign in").Style(signInBtn).OnClick(func() { a.OpenAccounts() }).Children(func() {
-				ui.Icon(assets.Icon("user")).Style(s.Width(14), s.Height(14))
-				ui.Text("Sign in").Style(s.FontSize(12), s.FontWeight(s.Medium))
+			ui.ButtonBase().Label("Sign in").Style(accBtn).OnClick(func() { a.OpenAccounts() }).Children(func() {
+				ui.Box().Style(signInAv).Children(func() {
+					ui.Icon(assets.Icon("user")).Style(s.Width(18), s.Height(18))
+				})
+				ui.Column().Style(s.Gap(0)).Children(func() {
+					ui.Text("Sign in").Style(s.FontSize(12), s.FontWeight(s.Bold))
+					ui.Text("Add account").Style(s.FontSize(10), s.TextColor(s.Palette.TextMuted))
+				})
+				ui.Icon(assets.Icon("chevron-down")).Style(s.Width(14), s.Height(14), s.TextColor(s.Palette.TextMuted))
 			})
 			return
 		}
@@ -90,9 +94,13 @@ func accButton(a *appmodel.App) {
 				break
 			}
 		}
-		ui.ButtonBase().Label("Accounts, signed in as " + displayName(acc)).Style(signInBtn).OnClick(func() { a.OpenAccounts() }).Children(func() {
+		ui.ButtonBase().Label("Accounts, signed in as " + displayName(acc)).Style(accBtn).OnClick(func() { a.OpenAccounts() }).Children(func() {
 			accounts.Avatar(a, acc, 28)
-			ui.Text(displayName(acc)+" · "+typeLabel(acc.Type)).Style(s.FontSize(12), s.FontWeight(s.Medium))
+			ui.Column().Style(s.Gap(0), s.MinWidth(0)).Children(func() {
+				ui.Text(displayName(acc)).Style(s.FontSize(12), s.FontWeight(s.Bold))
+				ui.Text(typeLabel(acc.Type)).Style(s.FontSize(10), s.TextColor(s.Palette.TextMuted))
+			})
+			ui.Icon(assets.Icon("chevron-down")).Style(s.Width(14), s.Height(14), s.TextColor(s.Palette.TextMuted))
 		})
 	})
 }

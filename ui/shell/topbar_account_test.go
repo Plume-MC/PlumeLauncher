@@ -56,7 +56,7 @@ func TestTopBarShowsActiveAccountAndFollowsSwitch(t *testing.T) {
 
 	tt := ui.NewTester(func() { View(a) }, 1600, 900)
 	tt.Frame()
-	if !tt.HasText("mantap · Offline") {
+	if !tt.HasText("mantap") || !tt.HasText("Offline") {
 		t.Fatalf("top bar must show active account at boot, texts %q", tt.Texts())
 	}
 
@@ -64,12 +64,12 @@ func TestTopBarShowsActiveAccountAndFollowsSwitch(t *testing.T) {
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		tt.Frame()
-		if tt.HasText("woks · Offline") {
+		if tt.HasText("woks") && tt.HasText("Offline") {
 			break
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	if !tt.HasText("woks · Offline") {
+	if !tt.HasText("woks") || !tt.HasText("Offline") {
 		t.Fatalf("top bar did not follow account switch, texts %q", tt.Texts())
 	}
 	if tt.HasText("Sign in") {
