@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	panel      = s.Of(s.Width(720), s.Height(560), s.Radius(12), s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Shadow(s.BoxShadow{Y: 8, Blur: 28, Color: s.RGBA(0, 0, 0, 0.40)}))
+	panel      = s.Of(s.Width(720), s.MaxWidth(720), s.Height(s.Percent(90)), s.MaxHeight(720), s.Radius(12), s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Shadow(s.BoxShadow{Y: 8, Blur: 28, Color: s.RGBA(0, 0, 0, 0.40)}))
 	header     = s.Of(s.Width(s.Fill), s.Padding(14, 20), s.Align(s.Center), s.Justify(s.SpaceBetween), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border))
 	bodyRow    = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0))
 	navCol     = s.Of(s.Width(140), s.Height(s.Fill), s.Padding(8), s.Gap(4), s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Palette.Border))
@@ -392,12 +392,14 @@ func javaTab(a *appmodel.App) {
 		ui.Column().Style(card).Children(func() {
 			ui.Text("DOWNLOAD JDK (TEMURIN)").Style(sectionTtl)
 			ui.Text("Download official Eclipse Temurin JDK runtimes.").Style(smallMuted)
-			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true)).Children(func() {
-				for _, major := range supportedMajors {
-					m := major
-					box(func() { downloadCard(a, m) })
-				}
-			})
+			for i := 0; i < len(supportedMajors); i += 2 {
+				m1 := supportedMajors[i]
+				m2 := supportedMajors[i+1]
+				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Start)).Children(func() {
+					box(func() { downloadCard(a, m1) })
+					box(func() { downloadCard(a, m2) })
+				})
+			}
 		})
 		ui.Column().Style(card).Children(func() {
 			ui.Text("JVM").Style(sectionTtl)
@@ -429,70 +431,70 @@ func downloadCard(a *appmodel.App, major int) {
 		}
 		return "idle"
 	}
-	ui.DynamicOn(func() string { return status() }, func(st string) {
-		ui.Column().Style(dlCard).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Align(s.Start), s.Justify(s.SpaceBetween), s.Gap(6)).Children(func() {
-				ui.Column().Style(s.Gap(2), s.Grow(1)).Children(func() {
-					ui.Row().Style(s.Gap(4), s.Align(s.Center)).Children(func() {
-						ui.Text("Java "+itoa(major)).Style(s.FontSize(12), s.FontWeight(s.Bold))
-						if major == 21 {
-							ui.Text("Recommended").Style(badgeSel)
-						}
-					})
-					ui.Text(appmodel.JavaRangeLabel(major)).Style(s.Of(s.FontSize(10), s.TextColor(s.Palette.TextMuted)))
+	ui.Column().Style(dlCard).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Start), s.Justify(s.SpaceBetween), s.Gap(6)).Children(func() {
+			ui.Column().Style(s.Gap(2), s.Grow(1), s.Width(0)).Children(func() {
+				ui.Row().Style(s.Gap(4), s.Align(s.Center), s.Wrap(true)).Children(func() {
+					ui.Text("Java "+itoa(major)).Style(s.FontSize(12), s.FontWeight(s.Bold))
+					if major == 21 {
+						ui.Text("Recommended").Style(badgeSel)
+					}
 				})
-				switch st {
-				case "idle":
-					ui.ButtonBase().Label("Download Java " + itoa(major)).Style(smallBtn).OnClick(func() { a.DownloadJava(major) }).Children(func() {
-						ui.Icon(assets.Icon("download")).Style(s.Width(12), s.Height(12))
-						ui.Text("Download")
-					})
-				case "downloading", "extracting":
-					ui.ButtonBase().Label("Cancel Java " + itoa(major)).Style(s.Of(smallBtn, s.TextColor(s.Palette.Danger))).OnClick(func() {
-						a.CancelJavaDownload(major)
-					}).Children(func() {
-						ui.Icon(assets.Icon("x")).Style(s.Width(12), s.Height(12))
-						ui.Text("Cancel")
-					})
-				case "completed":
-					if installed() {
-						ui.ButtonBase().Label("Remove Java " + itoa(major)).Style(smallBtn).OnClick(func() { a.DeleteManagedJava(major) }).Children(func() {
-							ui.Icon(assets.Icon("trash")).Style(s.Width(12), s.Height(12))
-						})
-					}
-				}
+				ui.Text(appmodel.JavaRangeLabel(major)).Style(s.Of(s.FontSize(10), s.TextColor(s.Palette.TextMuted)))
 			})
-			switch st {
-			case "downloading":
-				ui.ProgressBar(func() float64 {
-					p := progress.Get()
-					if p.TotalBytes <= 0 {
-						return 0
-					}
-					return float64(p.BytesRead) / float64(p.TotalBytes)
-				}).Label("Java " + itoa(major) + " download").Style(s.Height(4))
-				ui.Text(func() string {
-					p := progress.Get()
-					if p.TotalBytes <= 0 {
-						return ""
-					}
-					return mb(p.BytesRead) + " / " + mb(p.TotalBytes)
-				}).Style(monoSt)
-			case "extracting":
-				ui.Text("Extracting...").Style(smallMuted)
-			case "failed":
-				ui.Text(func() string {
-					p := progress.Get()
-					if p.Error == "" {
-						return "Download failed"
-					}
-					return p.Error
-				}).Style(s.Of(s.FontSize(10), s.TextColor(s.Palette.Danger)))
-			case "completed":
-				if !installed() {
-					ui.Text("Ready").Style(noticeSt)
+			ui.Show(func() bool { return status() == "idle" }, func() {
+				ui.ButtonBase().Label("Download Java "+itoa(major)).Style(smallBtn, s.NoShrink(true)).OnClick(func() { a.DownloadJava(major) }).Children(func() {
+					ui.Icon(assets.Icon("download")).Style(s.Width(12), s.Height(12))
+					ui.Text("Download").Style(s.NoWrap(true))
+				})
+			})
+			ui.Show(func() bool {
+				st := status()
+				return st == "downloading" || st == "extracting"
+			}, func() {
+				ui.ButtonBase().Label("Cancel Java " + itoa(major)).Style(s.Of(smallBtn, s.NoShrink(true), s.TextColor(s.Palette.Danger))).OnClick(func() {
+					a.CancelJavaDownload(major)
+				}).Children(func() {
+					ui.Icon(assets.Icon("x")).Style(s.Width(12), s.Height(12))
+					ui.Text("Cancel").Style(s.NoWrap(true))
+				})
+			})
+			ui.Show(func() bool { return status() == "completed" && installed() }, func() {
+				ui.ButtonBase().Label("Remove Java "+itoa(major)).Style(smallBtn, s.NoShrink(true)).OnClick(func() { a.DeleteManagedJava(major) }).Children(func() {
+					ui.Icon(assets.Icon("trash")).Style(s.Width(12), s.Height(12))
+				})
+			})
+		})
+		ui.Show(func() bool { return status() == "downloading" }, func() {
+			ui.ProgressBar(func() float64 {
+				p := progress.Get()
+				if p.TotalBytes <= 0 {
+					return 0
 				}
-			}
+				return float64(p.BytesRead) / float64(p.TotalBytes)
+			}).Label("Java " + itoa(major) + " download").Style(s.Height(4))
+			ui.Text(func() string {
+				p := progress.Get()
+				if p.TotalBytes <= 0 {
+					return ""
+				}
+				return mb(p.BytesRead) + " / " + mb(p.TotalBytes)
+			}).Style(monoSt)
+		})
+		ui.Show(func() bool { return status() == "extracting" }, func() {
+			ui.Text("Extracting...").Style(smallMuted)
+		})
+		ui.Show(func() bool { return status() == "failed" }, func() {
+			ui.Text(func() string {
+				p := progress.Get()
+				if p.Error == "" {
+					return "Download failed"
+				}
+				return p.Error
+			}).Style(s.Of(s.FontSize(10), s.TextColor(s.Palette.Danger)))
+		})
+		ui.Show(func() bool { return status() == "completed" && !installed() }, func() {
+			ui.Text("Ready").Style(noticeSt)
 		})
 	})
 }

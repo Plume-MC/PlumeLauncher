@@ -107,3 +107,37 @@ func TestSettingsNewControlsPresent(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestSettingsDiscordSwitchClickableAfterScroll(t *testing.T) {
+	a := appmodel.NewApp()
+	a.OpenSettings()
+	tt := ui.NewTester(func() { Sheet(a) }, 1024, 900)
+	tt.Scroll(ui.Point{X: 600, Y: 400}, 0, 600)
+	tt.Frame()
+	if err := tt.Click("Show activity in Discord"); err != nil {
+		t.Fatalf("switch label not clickable after scroll: %v", err)
+	}
+	if !a.Settings.Peek().Draft.DiscordPresenceEnabled {
+		t.Fatal("switch did not toggle")
+	}
+	tt.Scroll(ui.Point{X: 600, Y: 400}, 0, 600)
+	tt.Frame()
+	// Server port stays disabled until Server address is on.
+	_ = tt.Click("Server port")
+	if !a.Settings.Peek().Draft.DiscordShowServerPort {
+		t.Fatal("server port must stay unchanged while server address is off")
+	}
+	if err := tt.Click("Server address"); err != nil {
+		t.Fatalf("server address not clickable: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("Server port"); err != nil {
+		t.Fatalf("server port not clickable after enabling server: %v", err)
+	}
+	if a.Settings.Peek().Draft.DiscordShowServerPort {
+		t.Fatal("server port should toggle off")
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}
