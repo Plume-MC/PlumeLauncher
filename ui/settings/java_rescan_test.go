@@ -12,7 +12,7 @@ import (
 func TestJavaTabListUpdatesAfterRescan(t *testing.T) {
 	a := appmodel.NewApp()
 	a.OpenSettings()
-	a.SetSettingsTab(1)
+	a.SetSettingsTab(appmodel.SettingsTabJava)
 	a.Settings.Update(func(s appmodel.SettingsState) appmodel.SettingsState {
 		s.JavaList = []java.JavaInfo{{Path: "/usr/lib/jvm/java-25/bin/java", Version: "25.0.1", Major: 25, Source: "Detected"}}
 		return s

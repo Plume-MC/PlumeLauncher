@@ -11,7 +11,7 @@ import (
 func TestJavaDeleteAsksConfirmation(t *testing.T) {
 	a := appmodel.NewApp()
 	a.OpenSettings()
-	a.SetSettingsTab(1)
+	a.SetSettingsTab(appmodel.SettingsTabJava)
 	a.Settings.Update(func(s appmodel.SettingsState) appmodel.SettingsState {
 		s.ManagedInstalled = map[int]bool{21: true}
 		return s

@@ -62,7 +62,7 @@ func TestShellSettingsAndSetupGate(t *testing.T) {
 	if err := tt.Click("Open settings"); err != nil {
 		t.Fatal(err)
 	}
-	if !a.SettingsOpen.Peek() || !tt.HasText("APPEARANCE") {
+	if !a.SettingsOpen.Peek() || !tt.HasText("Appearance") {
 		t.Errorf("settings sheet did not open, texts %q", tt.Texts())
 	}
 	if err := tt.Click("Close settings"); err != nil {

@@ -37,10 +37,19 @@ type LauncherDraft struct {
 	DiscordShowServerPort  bool
 }
 
+// Settings tabs in nav order.
+const (
+	SettingsTabGeneral = iota
+	SettingsTabPresence
+	SettingsTabJava
+	SettingsTabData
+	SettingsTabAbout
+)
+
 // SettingsState is the Settings sheet state (Fase 7).
 type SettingsState struct {
 	Open              bool
-	Tab               int // 0 general, 1 java, 2 data, 3 about
+	Tab               int // SettingsTabGeneral/Presence/Java/Data/About
 	Draft             LauncherDraft
 	Saved             LauncherDraft
 	Loaded            bool

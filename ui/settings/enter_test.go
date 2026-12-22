@@ -21,6 +21,8 @@ func TestSettingsEnterSaves(t *testing.T) {
 	a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultMinRamMB = "4096" })
 	tt := ui.NewTester(func() { Sheet(a) }, 1024, 900)
 	tt.Frame()
+	tt.Scroll(ui.Point{X: 600, Y: 500}, 0, 400)
+	tt.Frame()
 	if err := tt.Click("Min RAM (MB)"); err != nil {
 		t.Fatalf("focus field: %v texts=%q", err, tt.Texts())
 	}
