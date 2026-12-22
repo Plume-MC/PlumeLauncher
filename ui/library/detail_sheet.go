@@ -45,6 +45,14 @@ func DeleteDialog(a *appmodel.App) {
 // DetailSheet is the right-edge settings sheet for one instance
 // (Wails InstanceDetailSheet as a custom DialogBase).
 func DetailSheet(a *appmodel.App) {
+	// Same backdrop/Escape guard as Settings: reopen a dirty sheet
+	// behind its discard confirmation instead of dropping the draft.
+	ui.Watch(func() bool { return a.DetailOpen.Get() }, func(open bool, _ bool) {
+		if !open && a.Detail.Peek().Open && appmodel.DetailDirty(a.Detail.Peek()) {
+			a.DetailOpen.Set(true)
+			a.AskDiscard()
+		}
+	})
 	ui.DialogBase(a.DetailOpen, func(backdrop, panel ui.Element) {
 		backdrop.Style(sheetBackdrop).Material(glass.Blur{Radius: 12})
 		panel.Style(sheetPanel, primitives.PanelAnimate, s.Enter(s.X(56), s.Opacity(0)), s.Exit(s.X(56), s.Opacity(0)))

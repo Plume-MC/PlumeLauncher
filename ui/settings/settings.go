@@ -64,6 +64,15 @@ var supportedMajors = []int{25, 21, 17, 8}
 
 // Sheet is the Settings modal.
 func Sheet(a *appmodel.App) {
+	// Backdrop click / Escape closes through the open signal directly,
+	// bypassing the dirty check on the close button: reopen behind the
+	// discard confirmation so a dirty draft is never dropped silently.
+	ui.Watch(func() bool { return a.SettingsOpen.Get() }, func(open bool, _ bool) {
+		if !open && a.Settings.Peek().Open && appmodel.SettingsDirty(a.Settings.Peek()) {
+			a.SettingsOpen.Set(true)
+			a.AskSettingsDiscard()
+		}
+	})
 	primitives.Modal(a.SettingsOpen, panel, func() {
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.Row().Style(header).Children(func() {
