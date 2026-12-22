@@ -150,18 +150,20 @@ func Dialog(a *appmodel.App) {
 }
 
 func activeSection(a *appmodel.App) {
-	ui.Show(func() bool {
+	ui.DynamicOn(func() string {
 		for _, acc := range a.Store.Get().Accounts {
 			if acc.Selected {
-				return true
+				return acc.UUID
 			}
 		}
-		return false
-	}, func() {
-		accList := a.Store.Peek().Accounts
+		return ""
+	}, func(uuid string) {
+		if uuid == "" {
+			return
+		}
 		var acc services.Account
-		for _, x := range accList {
-			if x.Selected {
+		for _, x := range a.Store.Peek().Accounts {
+			if x.UUID == uuid {
 				acc = x
 				break
 			}
@@ -202,12 +204,25 @@ func skinCapeSection(a *appmodel.App) {
 func switchSection(a *appmodel.App) {
 	ui.Column().Style(s.Gap(8)).Children(func() {
 		ui.Text("Switch identity").Style(sectionTtl)
-		ui.Show(func() bool { return len(a.Store.Get().Accounts) == 0 }, func() {
-			ui.Box().Style(s.Width(s.Fill), s.Height(90), s.Radius(8), s.BorderWidth(1), s.BorderStyle(s.Dashed), s.BorderColor(s.Palette.Border), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-				ui.Text("No identities yet. Add one below to start playing.").Style(smallMutedText())
-			})
-		}, func() {
+		ui.DynamicOn(func() string {
+			accs := a.Store.Get().Accounts
+			sig := ""
+			for _, acc := range accs {
+				sel := "0"
+				if acc.Selected {
+					sel = "1"
+				}
+				sig += acc.UUID + "|" + acc.Username + "|" + acc.Type + "|" + sel + "|"
+			}
+			return sig
+		}, func(sig string) {
 			list := a.Store.Peek().Accounts
+			if len(list) == 0 {
+				ui.Box().Style(s.Width(s.Fill), s.Height(90), s.Radius(8), s.BorderWidth(1), s.BorderStyle(s.Dashed), s.BorderColor(s.Palette.Border), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+					ui.Text("No identities yet. Add one below to start playing.").Style(smallMutedText())
+				})
+				return
+			}
 			for i := 0; i < len(list); i += 2 {
 				first := list[i]
 				var second *services.Account

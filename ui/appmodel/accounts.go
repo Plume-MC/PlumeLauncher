@@ -96,7 +96,7 @@ func (a *App) InitAccounts() {
 			x.DeviceCode == y.DeviceCode && x.UserCode == y.UserCode && x.URI == y.URI &&
 			x.ExpiresAt.Equal(y.ExpiresAt) && x.TotalSeconds == y.TotalSeconds && x.Remaining == y.Remaining &&
 			x.BrowserOK == y.BrowserOK && x.Copied == y.Copied && x.Adding == y.Adding && x.Busy == y.Busy &&
-			x.Error == y.Error && len(x.List) == len(y.List)
+			x.Error == y.Error && len(x.List) == len(y.List) && samePendingRemove(x.PendingRemove, y.PendingRemove)
 	})
 	a.AccountsOpen = ui.NewSignal(false)
 	a.RemoveOpen = ui.NewSignal(false)
@@ -602,4 +602,12 @@ func (a *App) AccountsCount() int { return len(a.Store.Peek().Accounts) }
 func (a *App) SetAccountsCache(list []services.Account) {
 	a.Store.Update(func(m *Model) { m.Accounts = list })
 	a.AccountsState.Update(func(s AccountState) AccountState { s.List = list; return s })
+}
+
+// samePendingRemove compares pending-remove pointers by account identity.
+func samePendingRemove(x, y *services.Account) bool {
+	if x == nil || y == nil {
+		return x == y
+	}
+	return x.UUID == y.UUID
 }
