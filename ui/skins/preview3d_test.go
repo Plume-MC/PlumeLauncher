@@ -71,3 +71,58 @@ func TestSkinDialog3DRendersSeededModel(t *testing.T) {
 		t.Errorf("disposed memos used: %v", d)
 	}
 }
+
+func TestSkinModelTileSwitchRebuildsGeometry(t *testing.T) {
+	a := appmodel.NewApp()
+	a.Skin.Set(appmodel.SkinState{
+		Open: true, UUID: "u1", Name: "Steve", Model: "classic", View: "front",
+		SkinModel: skinrender.NewModel(solidSkinRGBA(), false),
+	})
+	a.SkinOpen.Set(true)
+	tt := ui.NewTester(func() { Dialog(a) }, 1024, 900)
+	tt.Frame()
+	if err := tt.Click("Slim"); err != nil {
+		t.Fatalf("click Slim: %v", err)
+	}
+	tt.Frame()
+	st := a.Skin.Peek()
+	if st.Model != "slim" {
+		t.Fatalf("Model state = %q, want slim", st.Model)
+	}
+	if st.SkinModel == nil || !st.SkinModel.Slim {
+		t.Fatalf("SkinModel must rebuild as slim, got %+v", st.SkinModel)
+	}
+	if !tt.HasText("Slim (Alex) model") {
+		t.Errorf("model label must follow the switch, texts %q", tt.Texts())
+	}
+	if err := tt.Click("Classic"); err != nil {
+		t.Fatalf("click Classic: %v", err)
+	}
+	if got := a.Skin.Peek(); got.Model != "classic" || got.SkinModel.Slim {
+		t.Errorf("switch back to classic failed: model=%q slim=%v", got.Model, got.SkinModel.Slim)
+	}
+}
+
+func TestSkinPreviewStateSurvivesReopen(t *testing.T) {
+	a := appmodel.NewApp()
+	a.Skin.Set(appmodel.SkinState{
+		Open: true, UUID: "u1", Name: "Steve", Model: "classic", View: "front",
+		SkinModel: skinrender.NewModel(solidSkinRGBA(), false),
+	})
+	a.SkinOpen.Set(true)
+	a.SetSkinModel("slim")
+	a.SetSkinYawPitch(0.5, 0.3)
+	a.SetSkinView("back")
+	a.CloseSkinCape()
+	a.OpenSkinCape("u1", "Steve")
+	st := a.Skin.Peek()
+	if st.Model != "slim" || st.SkinModel == nil || !st.SkinModel.Slim {
+		t.Fatalf("model choice must survive reopen: model=%q skinModel=%+v", st.Model, st.SkinModel)
+	}
+	if st.View != "back" {
+		t.Fatalf("view must survive reopen: %q", st.View)
+	}
+	if st.Pitch != 0.3 {
+		t.Fatalf("pitch must survive reopen: %v", st.Pitch)
+	}
+}

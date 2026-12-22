@@ -62,7 +62,28 @@ func (a *App) InitSkin() {
 
 // OpenSkinCape opens the editor for a Microsoft account and loads its profile.
 func (a *App) OpenSkinCape(uuid, name string) {
-	a.Skin.Set(SkinState{Open: true, UUID: uuid, Name: name, Model: "classic", View: "front", Pitch: 0.12, Busy: "load"})
+	state := SkinState{Open: true, UUID: uuid, Name: name, Model: "classic", View: "front", Pitch: 0.12, Busy: "load"}
+	// Reopening the same account keeps the preview state from last
+	// time (model choice, view angle, loaded images) instead of
+	// resetting to the profile defaults. The refresh below still
+	// runs, but it must not clobber a preserved choice.
+	if prev := a.Skin.Peek(); prev.UUID == uuid && prev.SkinModel != nil {
+		state.Model = prev.Model
+		state.View = prev.View
+		state.Yaw = prev.Yaw
+		state.Pitch = prev.Pitch
+		state.Preview = prev.Preview
+		state.PreviewVer = prev.PreviewVer
+		state.SkinModel = prev.SkinModel
+		state.Atlas = prev.Atlas
+		state.ModelVer = prev.ModelVer
+		state.Appearance = prev.Appearance
+		state.CapeImages = prev.CapeImages
+		state.LocalImages = prev.LocalImages
+		state.LocalVer = prev.LocalVer
+		state.Busy = ""
+	}
+	a.Skin.Set(state)
 	a.SkinOpen.Set(true)
 	if a.Skins == nil {
 		a.Skin.Update(func(s SkinState) SkinState {
@@ -86,10 +107,15 @@ func (a *App) OpenSkinCape(uuid, name string) {
 					return s
 				}
 				s.Appearance = appearance
-				if skin := appearance.Profile.ActiveSkin(); skin != nil {
-					s.Model = strings.ToLower(skin.Variant)
-					if s.Model != "slim" {
-						s.Model = "classic"
+				// Only adopt the profile variant on first load; a
+				// preserved preview choice (same account reopened)
+				// already has a model and must win.
+				if s.SkinModel == nil {
+					if skin := appearance.Profile.ActiveSkin(); skin != nil {
+						s.Model = strings.ToLower(skin.Variant)
+						if s.Model != "slim" {
+							s.Model = "classic"
+						}
 					}
 				}
 				return s
@@ -113,7 +139,19 @@ func (a *App) CloseSkinCape() {
 
 // SetSkinModel / SetSkinView switch the editor choices.
 func (a *App) SetSkinModel(v string) {
-	a.Skin.Update(func(s SkinState) SkinState { s.Model = v; return s })
+	a.Skin.Update(func(s SkinState) SkinState {
+		s.Model = v
+		if s.SkinModel != nil {
+			// Rebuild the geometry from the normalized atlas so the
+			// preview arm width follows the choice immediately, not
+			// only on the next upload. The atlas is already 64x128
+			// with mirrored limbs, so re-running NewModel is safe.
+			s.SkinModel = skinrender.NewModel(s.SkinModel.Skin, v == "slim")
+			s.Atlas = ui.NewBitmap(s.SkinModel.Skin)
+			s.ModelVer++
+		}
+		return s
+	})
 }
 func (a *App) SetSkinView(v string) {
 	a.Skin.Update(func(s SkinState) SkinState {
@@ -189,7 +227,11 @@ func (a *App) loadSkinPreview(uuid string) {
 			s.Preview = bmp.Pixelated()
 			s.PreviewVer++
 			if rgba := decodeSkinRGBA(png); rgba != nil {
-				s.SkinModel, s.Atlas = skinModelFor(rgba, skinrender.DetectSlim(rgba))
+				slim := skinrender.DetectSlim(rgba)
+				if s.SkinModel != nil {
+					slim = s.Model == "slim"
+				}
+				s.SkinModel, s.Atlas = skinModelFor(rgba, slim)
 				s.ModelVer++
 			}
 			return s

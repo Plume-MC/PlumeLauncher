@@ -298,7 +298,7 @@ func modelSection(a *appmodel.App, st appmodel.SkinState) {
 			modelTileUI(a, st, "classic", "Classic", "Wide arms")
 			modelTileUI(a, st, "slim", "Slim", "Slim arms")
 		})
-		ui.Text("Applied with your next skin upload.").Style(noteSt)
+		ui.Text("Applies to the preview and your next skin upload.").Style(noteSt)
 	})
 }
 
