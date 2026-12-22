@@ -509,24 +509,16 @@ func (a *App) scheduleDeviceCountdown(gen int) {
 }
 
 func (a *App) scheduleDevicePoll(gen int, source, deviceCode string, intervalSec int) {
-	var cancel func()
-	cancel = a.afterDelayCond(intervalSec, func() {
+	d := time.Duration(intervalSec) * time.Second
+	if d <= 0 {
+		d = 5 * time.Second
+	}
+	a.afterDelay(d, func() {
 		if a.deviceGen != gen {
 			return
 		}
 		a.pollDeviceOnce(gen, source, deviceCode, intervalSec)
-		_ = cancel
 	})
-}
-
-func (a *App) afterDelayCond(sec int, fn func()) func() {
-	return func() {
-		if sec <= 0 {
-			fn()
-			return
-		}
-		a.afterDelay(time.Duration(sec)*time.Second, fn)
-	}
 }
 
 func (a *App) pollDeviceOnce(gen int, source, deviceCode string, intervalSec int) {
