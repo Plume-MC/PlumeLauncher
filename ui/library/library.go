@@ -34,7 +34,7 @@ var (
 )
 
 var loaderChoices = []string{"", "vanilla", "fabric", "quilt"}
-var sortChoices = []string{"newest", "oldest", "name"}
+var sortChoices = []string{"newest", "oldest", "name", "recent"}
 
 func loaderLabel(v string) string {
 	if v == "" {
@@ -44,6 +44,9 @@ func loaderLabel(v string) string {
 }
 
 func sortLabel(v string) string {
+	if v == "recent" {
+		return "Recently played"
+	}
 	return strings.ToUpper(v[:1]) + v[1:]
 }
 

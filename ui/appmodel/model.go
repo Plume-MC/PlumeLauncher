@@ -192,7 +192,7 @@ func (a *App) Apply(ev services.Event) {
 type ViewState struct {
 	Search       string
 	LoaderFilter string // "" = all
-	Sort         string // "newest" | "oldest" | "name"
+	Sort         string // "newest" | "oldest" | "name" | "recent"
 }
 
 // InitLibrary wires the derived filtered list. Call once from NewApp.
@@ -216,6 +216,21 @@ func (a *App) InitLibrary() {
 		}
 		slices.SortFunc(out, func(x, y instances.Instance) int {
 			switch v.Sort {
+			case "recent":
+				// Recently played first (A-2); never-played last, ties
+				// break on the newer CreatedAt.
+				switch {
+				case x.LastPlayedAt == nil && y.LastPlayedAt == nil:
+					return y.CreatedAt.Compare(x.CreatedAt)
+				case x.LastPlayedAt == nil:
+					return 1
+				case y.LastPlayedAt == nil:
+					return -1
+				}
+				if c := y.LastPlayedAt.Compare(*x.LastPlayedAt); c != 0 {
+					return c
+				}
+				return y.CreatedAt.Compare(x.CreatedAt)
 			case "oldest":
 				return x.CreatedAt.Compare(y.CreatedAt)
 			case "name":
