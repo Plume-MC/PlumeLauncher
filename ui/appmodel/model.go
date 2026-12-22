@@ -54,6 +54,8 @@ type App struct {
 	Post                func(func())
 	ApplyTheme          func(setting string)
 	ApplyMotion         func(mode string)
+	RendererActive      string
+	RendererActive      string
 	After               func(d time.Duration, fn func()) func()
 	Settings            *ui.Signal[SettingsState]
 	SettingsOpen        *ui.Signal[bool]

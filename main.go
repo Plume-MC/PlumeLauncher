@@ -14,6 +14,7 @@ import (
 	"plumelauncher/internal/logging"
 	"plumelauncher/internal/motion"
 	"plumelauncher/internal/presence"
+	"plumelauncher/internal/renderer"
 	"plumelauncher/internal/runtimes"
 	"plumelauncher/internal/services"
 	"plumelauncher/ui/appmodel"
@@ -139,6 +140,12 @@ func main() {
 		}
 	}
 	motionMode, _ := motion.Load(config.DataRoot)
+	rendererMode := renderer.Resolve(config.DataRoot)
+	renderer.Apply(rendererMode)
+	a.RendererActive = string(rendererMode)
+	rendererMode := renderer.Resolve(config.DataRoot)
+	renderer.Apply(rendererMode)
+	a.RendererActive = string(rendererMode)
 	a.ApplyMotion = func(mode string) {
 		if winCtx == nil {
 			return
