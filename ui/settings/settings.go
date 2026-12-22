@@ -127,6 +127,19 @@ func Sheet(a *appmodel.App) {
 		})
 	})
 	DiscardDialog(a)
+	JavaDeleteDialog(a)
+}
+
+// JavaDeleteDialog confirms deleting a downloaded JDK runtime.
+func JavaDeleteDialog(a *appmodel.App) {
+	ui.AlertDialog(a.JavaDeleteOpen, "Delete Java runtime?",
+		func() string {
+			major := a.Settings.Get().JavaDeleteMajor
+			return "This removes the downloaded Java " + itoa(major) + " runtime from this device. Instances that need it will use another Java or ask you to install one."
+		},
+		ui.AlertButton{Label: "Cancel", OnClick: func() { a.CancelDeleteManagedJava() }},
+		ui.AlertButton{Label: "Delete", Destructive: true, OnClick: func() { a.ConfirmDeleteManagedJava() }},
+	)
 }
 
 // DiscardDialog confirms closing dirty settings.
@@ -476,7 +489,7 @@ func downloadCard(a *appmodel.App, major int) {
 				})
 			})
 			ui.Show(func() bool { return status() == "completed" && installed() }, func() {
-				ui.ButtonBase().Label("Remove Java "+itoa(major)).Style(smallBtn, s.NoShrink(true)).OnClick(func() { a.DeleteManagedJava(major) }).Children(func() {
+				ui.ButtonBase().Label("Remove Java "+itoa(major)).Style(smallBtn, s.NoShrink(true)).OnClick(func() { a.RequestDeleteManagedJava(major) }).Children(func() {
 					ui.Icon(assets.Icon("trash")).Style(s.Width(12), s.Height(12))
 				})
 			})

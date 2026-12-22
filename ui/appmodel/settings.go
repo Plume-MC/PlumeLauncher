@@ -59,6 +59,7 @@ type SettingsState struct {
 	JavaError        string
 	JavaNotice       string
 	CustomJavaPath   string
+	JavaDeleteMajor  int
 	Toast            string
 }
 
@@ -84,10 +85,11 @@ func (a *App) InitSettings() {
 			x.Portable == y.Portable && x.DataNotice == y.DataNotice && x.Presence == y.Presence &&
 			x.MotionMode == y.MotionMode && x.SavedMotion == y.SavedMotion && x.JavaScanning == y.JavaScanning &&
 			x.JavaError == y.JavaError && x.JavaNotice == y.JavaNotice && x.CustomJavaPath == y.CustomJavaPath &&
-			x.Toast == y.Toast && slices.Equal(x.JavaList, y.JavaList) && maps.Equal(x.ManagedInstalled, y.ManagedInstalled)
+			x.Toast == y.Toast && x.JavaDeleteMajor == y.JavaDeleteMajor && slices.Equal(x.JavaList, y.JavaList) && maps.Equal(x.ManagedInstalled, y.ManagedInstalled)
 	})
 	a.SettingsOpen = ui.NewSignal(false)
 	a.SettingsDiscardOpen = ui.NewSignal(false)
+	a.JavaDeleteOpen = ui.NewSignal(false)
 	a.Setup = ui.NewSignalFunc(SetupState{AccountType: "offline", Username: "Player"}, func(x, y SetupState) bool {
 		return x.Active == y.Active && x.Step == y.Step && x.SelectedJava == y.SelectedJava && x.LoadingJava == y.LoadingJava &&
 			x.AccountType == y.AccountType && x.Username == y.Username && x.Password == y.Password && x.Error == y.Error &&
@@ -324,6 +326,28 @@ func (a *App) setJavaStatus(major int, status string) {
 		ev.Status = status
 		m.JavaDownloads[major] = ev
 	})
+}
+
+// RequestDeleteManagedJava opens the confirmation for a managed runtime.
+func (a *App) RequestDeleteManagedJava(major int) {
+	a.Settings.Update(func(s SettingsState) SettingsState { s.JavaDeleteMajor = major; return s })
+	a.JavaDeleteOpen.Set(true)
+}
+
+// CancelDeleteManagedJava closes the confirmation without deleting.
+func (a *App) CancelDeleteManagedJava() {
+	a.Settings.Update(func(s SettingsState) SettingsState { s.JavaDeleteMajor = 0; return s })
+	a.JavaDeleteOpen.Set(false)
+}
+
+// ConfirmDeleteManagedJava deletes the pending managed runtime.
+func (a *App) ConfirmDeleteManagedJava() {
+	major := a.Settings.Peek().JavaDeleteMajor
+	a.Settings.Update(func(s SettingsState) SettingsState { s.JavaDeleteMajor = 0; return s })
+	a.JavaDeleteOpen.Set(false)
+	if major != 0 {
+		a.DeleteManagedJava(major)
+	}
 }
 
 // DeleteManagedJava removes a managed JDK runtime.

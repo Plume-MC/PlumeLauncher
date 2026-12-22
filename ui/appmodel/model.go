@@ -58,6 +58,7 @@ type App struct {
 	Settings            *ui.Signal[SettingsState]
 	SettingsOpen        *ui.Signal[bool]
 	SettingsDiscardOpen *ui.Signal[bool]
+	JavaDeleteOpen      *ui.Signal[bool]
 	Setup               *ui.Signal[SetupState]
 	AccountsState       *ui.Signal[AccountState]
 	AccountsOpen        *ui.Signal[bool]
