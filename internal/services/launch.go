@@ -118,6 +118,7 @@ func (s *LaunchService) Launch(detail metadata.VersionDetail, opts launch.Option
 
 func (s *LaunchService) monitor(cmd *exec.Cmd, opts launch.Options, op *instances.Operation) {
 	started := false
+	var startedAt time.Time
 	// The server watcher shares the monitor's lifetime: every exit path
 	// lands in this defer, so the tailer cannot outlive the game.
 	serverCtx, stopServerWatch := context.WithCancel(context.Background())
@@ -129,7 +130,9 @@ func (s *LaunchService) monitor(cmd *exec.Cmd, opts launch.Options, op *instance
 		if s.Registry.IsActive(opts.VersionID) {
 			s.Registry.Fail(opts.VersionID)
 		}
-		// Every monitor exit path (stopped/crashed/failed) lands here.
+		// Every monitor exit path (stopped/crashed/failed) lands here,
+		// so playtime accumulation lives in this defer exactly once.
+		s.accumulateSession(opts.VersionID, startedAt)
 		s.clearPresence()
 	}()
 
@@ -155,6 +158,8 @@ func (s *LaunchService) monitor(cmd *exec.Cmd, opts launch.Options, op *instance
 		}
 	}, func() {
 		started = true
+		startedAt = time.Now()
+		s.markSessionStart(opts.VersionID, startedAt)
 		if op.CancelContext.Err() != nil {
 			if cmd.Process != nil {
 				_ = cmd.Process.Kill()
@@ -226,6 +231,24 @@ func (s *LaunchService) monitor(cmd *exec.Cmd, opts launch.Options, op *instance
 		s.Logger.Info("launch_stopped", "instanceId", opts.VersionID, "operationId", op.ID)
 	}
 	emit(s.Events, EventLaunchState, LaunchStateEvent{OperationID: op.ID, InstanceID: opts.VersionID, State: "stopped"})
+}
+
+// markSessionStart records lastPlayedAt when a game process starts (A-1).
+func (s *LaunchService) markSessionStart(instanceID string, at time.Time) {
+	if s.Instances != nil {
+		_ = s.Instances.MarkPlayed(instanceID, at)
+	}
+}
+
+// accumulateSession adds a finished session's seconds (A-1). A zero start
+// (process never started) accumulates nothing.
+func (s *LaunchService) accumulateSession(instanceID string, startedAt time.Time) {
+	if s.Instances == nil || startedAt.IsZero() {
+		return
+	}
+	if secs := int64(time.Since(startedAt).Seconds()); secs > 0 {
+		_ = s.Instances.AccumulatePlaytime(instanceID, secs)
+	}
 }
 
 // publishPresence sends one activity update for a running game. It runs in
