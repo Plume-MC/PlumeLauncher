@@ -8,6 +8,7 @@ import (
 	"plumelauncher/assets"
 	"plumelauncher/internal/instances"
 	"plumelauncher/ui/appmodel"
+	"plumelauncher/ui/primitives"
 	"plumelauncher/ui/theme"
 
 	s "github.com/egoist/mygo/style"
@@ -22,7 +23,7 @@ var (
 	toolbarRow = s.Of(s.Width(s.Fill), s.Gap(8), s.Align(s.Center))
 	chip       = s.Of(s.Padding(2, 6), s.Radius(4), s.FontSize(11))
 	chipMuted  = s.Of(chip, s.Background(s.Palette.Surface), s.TextColor(s.Palette.TextMuted))
-	cardBox    = s.Of(s.Width(s.Fill), s.Padding(14), s.Gap(8), s.Radius(12), s.Background(theme.Card), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
+	cardBox    = s.Of(s.Width(s.Fill), s.Padding(14), s.Gap(8), s.Radius(12), s.Background(theme.Card), s.BorderWidth(1), s.BorderColor(s.Palette.Border), ui.Animate(&ui.Transition{Animation: primitives.AnimPanel, Pose: true, Opacity: true, Position: true}), s.Enter(s.Opacity(0), s.Y(10)), s.Exit(s.Opacity(0), s.Y(6)))
 	cardHead   = s.Of(s.Gap(10), s.Align(s.Start))
 	cardBody   = s.Of(s.Gap(4), s.Grow(1))
 	nameSt     = s.Of(s.FontSize(14), s.FontWeight(s.Bold))

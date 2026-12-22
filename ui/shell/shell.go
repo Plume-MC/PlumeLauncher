@@ -8,6 +8,7 @@ import (
 	"plumelauncher/ui/activity"
 	"plumelauncher/ui/appmodel"
 	"plumelauncher/ui/library"
+	"plumelauncher/ui/primitives"
 	"plumelauncher/ui/settings"
 	"plumelauncher/ui/setup"
 	"plumelauncher/ui/skins"
@@ -18,8 +19,8 @@ import (
 
 var (
 	shellRoot = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Direction(s.Vertical))
-	screenBox = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0))
-	panelBox  = s.Of(s.Position(s.Absolute), s.Right(16), s.Bottom(16), s.Width(460), s.Height(440), s.Radius(12), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Background(s.Palette.Background), s.Shadow(s.BoxShadow{Y: -4, Blur: 24, Color: s.RGBA(0, 0, 0, 0.35)}))
+	screenBox = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0), primitives.FadeAnimate, primitives.FadeEnter, primitives.FadeExit)
+	panelBox  = s.Of(s.Position(s.Absolute), s.Right(16), s.Bottom(16), s.Width(460), s.Height(440), s.Radius(12), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Background(s.Palette.Background), s.Shadow(s.BoxShadow{Y: -4, Blur: 24, Color: s.RGBA(0, 0, 0, 0.35)}), primitives.PanelAnimate, s.Enter(s.Opacity(0), s.Y(16)), s.Exit(s.Opacity(0), s.Y(12)))
 )
 
 // View is the persistent shell: TopBar on top, the Home library below,
