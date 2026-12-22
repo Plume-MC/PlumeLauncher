@@ -195,11 +195,13 @@ func main() {
 	var win *mygo.Window
 	mygo.App.WhenReady(func() {
 		win = mygo.NewWindow(mygo.WindowOptions{
-			Title:     "Plume Launcher",
-			Width:     1600,
-			Height:    900,
-			MinWidth:  1024,
-			MinHeight: 640,
+			Title: "Plume Launcher",
+			// Home shell is designed at 1920x1080 fullscreen; the
+			// window cannot shrink below the 1280x720 grid floor.
+			Width:     1920,
+			Height:    1080,
+			MinWidth:  1280,
+			MinHeight: 720,
 			StateKey:  "main",
 			Content: ui.View(func() {
 				winCtx = ui.Current()

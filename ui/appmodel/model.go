@@ -36,6 +36,8 @@ type App struct {
 	LoaderFilter        *ui.Signal[string]
 	Sort                *ui.Signal[string]
 	Filtered            *ui.Memo[[]instances.Instance]
+	FeaturedID          *ui.Memo[string]
+	Shelf               *ui.Memo[[]instances.Instance]
 	Activity            *ui.Signal[Activity]
 	Create              *ui.Signal[CreateState]
 	Detail              *ui.Signal[DetailState]
@@ -84,6 +86,39 @@ func NewApp() *App {
 	a.InitAccounts()
 	a.InitSkin()
 	return a
+}
+
+// Featured returns the spotlight instance: the rail pick (Selected)
+// when it is in the filtered list, else the auto spot by
+// featuredBand, mirroring app-rust shelf().
+func (a *App) Featured() (instances.Instance, bool) {
+	id := a.FeaturedID.Get()
+	if id == "" {
+		return instances.Instance{}, false
+	}
+	for _, inst := range a.Filtered.Get() {
+		if inst.ID == id {
+			return inst, true
+		}
+	}
+	return instances.Instance{}, false
+}
+
+func featuredBand(st string, inst instances.Instance) int {
+	switch st {
+	case "running":
+		return 4
+	case "planning", "downloading", "verifying":
+		return 3
+	}
+	if inst.LastPlayedAt != nil {
+		return 2
+	}
+	switch st {
+	case "ready", "stopped", "crashed":
+		return 1
+	}
+	return 0
 }
 
 // InstancesMemo is the list as a memo, for GridView (a ListValue).
@@ -241,6 +276,51 @@ func (a *App) InitLibrary() {
 				return y.CreatedAt.Compare(x.CreatedAt)
 			}
 		})
+		return out
+	}, slices.Equal)
+	// FeaturedID: rail pick when visible, else auto spotlight by
+	// band then last-played (ties go to the later entry, like Rust
+	// max_by_key).
+	a.FeaturedID = ui.NewMemoFunc(func() string {
+		list := a.Filtered.Get()
+		if len(list) == 0 {
+			return ""
+		}
+		pick := a.Selected.Get()
+		for _, inst := range list {
+			if inst.ID == pick {
+				return pick
+			}
+		}
+		m := a.Store.Get()
+		best, bestBand := "", -1
+		var bestLast time.Time
+		for _, inst := range list {
+			st := m.States[inst.ID]
+			if st == "" {
+				st = string(inst.State)
+			}
+			band := featuredBand(st, inst)
+			var last time.Time
+			if inst.LastPlayedAt != nil {
+				last = *inst.LastPlayedAt
+			}
+			if band > bestBand || (band == bestBand && !last.Before(bestLast)) {
+				best, bestBand, bestLast = inst.ID, band, last
+			}
+		}
+		return best
+	}, func(x, y string) bool { return x == y })
+	// Shelf is the grid list: filtered minus the featured instance.
+	a.Shelf = ui.NewMemoFunc(func() []instances.Instance {
+		list := a.Filtered.Get()
+		fid := a.FeaturedID.Get()
+		out := make([]instances.Instance, 0, len(list))
+		for _, inst := range list {
+			if inst.ID != fid {
+				out = append(out, inst)
+			}
+		}
 		return out
 	}, slices.Equal)
 }

@@ -4,6 +4,7 @@ package assets
 
 import (
 	"embed"
+	"fmt"
 	"io/fs"
 	"log"
 	"strings"
@@ -22,6 +23,9 @@ var brandFiles embed.FS
 
 //go:embed loaders/*.png
 var loaderFiles embed.FS
+
+//go:embed backgrounds/scene-*.png
+var sceneFiles embed.FS
 
 // RegisterFonts registers the embedded Geist faces under the theme's
 // family names. Call once before the window opens.
@@ -46,6 +50,7 @@ var (
 	logo    *ui.Bitmap
 	logo512 *ui.Bitmap
 	loaders map[string]*ui.Bitmap
+	scenes  []*ui.Bitmap
 )
 
 func init() {
@@ -76,6 +81,17 @@ func init() {
 			log.Fatalf("assets: decode loader %s: %v", name, err)
 		}
 		loaders[name] = b
+	}
+	for i := 1; i <= 6; i++ {
+		data, err := sceneFiles.ReadFile(fmt.Sprintf("backgrounds/scene-%d.png", i))
+		if err != nil {
+			log.Fatalf("assets: scene %d: %v", i, err)
+		}
+		b, err := ui.DecodeBitmap(data)
+		if err != nil {
+			log.Fatalf("assets: decode scene %d: %v", i, err)
+		}
+		scenes = append(scenes, b)
 	}
 }
 
@@ -127,4 +143,18 @@ func LoaderIcon(loader string) *ui.Bitmap {
 		return b
 	}
 	return loaders["vanilla"]
+}
+
+// SceneCount is the home spotlight scene pool size.
+const SceneCount = 6
+
+// SceneForID returns the stable cover scene for an instance id
+// (FNV-1a 64-bit, same hash as app-rust shell/scenes.rs).
+func SceneForID(id string) *ui.Bitmap {
+	var hash uint64 = 14695981039346656037
+	for i := 0; i < len(id); i++ {
+		hash ^= uint64(id[i])
+		hash *= 1099511628211
+	}
+	return scenes[int(hash%SceneCount)]
 }
