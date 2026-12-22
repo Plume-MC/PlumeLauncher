@@ -1,5 +1,7 @@
 package skinrender
 
+import "math"
+
 // Quad is one textured face in screen space, ready for any rasterizer:
 // the CPU image renderer here, or a GPU shader that samples the atlas.
 type Quad struct {
@@ -9,6 +11,7 @@ type Quad struct {
 	SW, SH int
 	Z      [4]float32 // depth per corner (larger = nearer)
 	Area2  float32    // signed screen area *2; <=0 faces away (CPU culls these)
+	Shade  float32    // view-space face shading multiplier in (0,1]
 }
 
 // ProjectedQuads returns every face of the posed model (both layers) in
@@ -52,7 +55,7 @@ func (m *Model) ProjectedQuads(pose Pose, o Options) []Quad {
 					pts[i] = rotate(wv)
 				}
 				area2 := (pts[1].x-pts[0].x)*(pts[2].y-pts[0].y) - (pts[1].y-pts[0].y)*(pts[2].x-pts[0].x)
-				q := Quad{SU: f.su, SV: f.sv, SW: f.sw, SH: f.sh, Area2: area2}
+				q := Quad{SU: f.su, SV: f.sv, SW: f.sw, SH: f.sh, Area2: area2, Shade: faceShade(pts)}
 				for i := range pts {
 					q.Rects[i] = [2]float32{pts[i].x, pts[i].y}
 					q.Z[i] = pts[i].z
@@ -63,4 +66,33 @@ func (m *Model) ProjectedQuads(pose Pose, o Options) []Quad {
 		}
 	}
 	return out
+}
+
+// faceShade returns a per-face brightness from the view-space normal:
+// light comes from above-front, so front faces are brightest and
+// side/top faces sit darker, like skinview3d. pts are view-space
+// corners with depth in z (larger = nearer); y grows downward.
+func faceShade(pts [4]pt) float32 {
+	v1x, v1y, v1z := pts[1].x-pts[0].x, pts[1].y-pts[0].y, pts[1].z-pts[0].z
+	v2x, v2y, v2z := pts[3].x-pts[0].x, pts[3].y-pts[0].y, pts[3].z-pts[0].z
+	nx := v1y*v2z - v1z*v2y
+	ny := v1z*v2x - v1x*v2z
+	nz := v1x*v2y - v1y*v2x
+	l := math.Sqrt(float64(nx*nx + ny*ny + nz*nz))
+	if l == 0 {
+		return 1
+	}
+	z := float64(nz) / l
+	if z < 0 {
+		z = 0
+	}
+	up := -float64(ny) / l
+	if up < 0 {
+		up = 0
+	}
+	shade := 0.68 + 0.32*z + 0.10*up
+	if shade > 1 {
+		shade = 1
+	}
+	return float32(shade)
 }

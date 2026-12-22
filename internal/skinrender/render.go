@@ -282,6 +282,7 @@ func (m *Model) Render(w, h int, pose Pose, o Options) *image.RGBA {
 			if area2 <= 0 {
 				continue
 			}
+			shade := faceShade(pts)
 			minX, maxX := pts[0].x, pts[0].x
 			minY, maxY := pts[0].y, pts[0].y
 			for _, q := range pts[1:] {
@@ -342,7 +343,7 @@ func (m *Model) Render(w, h int, pose Pose, o Options) *image.RGBA {
 						continue
 					}
 					zbuf[zi] = z
-					buf.SetRGBA(px, py, color.RGBA{c.R, c.G, c.B, c.A})
+					buf.SetRGBA(px, py, color.RGBA{uint8(float32(c.R) * shade), uint8(float32(c.G) * shade), uint8(float32(c.B) * shade), c.A})
 				}
 			}
 		}

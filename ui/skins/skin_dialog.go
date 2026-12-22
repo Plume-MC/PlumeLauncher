@@ -4,6 +4,7 @@ package skins
 
 import (
 	"fmt"
+	"time"
 
 	"plumelauncher/assets"
 	"plumelauncher/internal/services"
@@ -109,17 +110,24 @@ func drawFigure(bmp *ui.Bitmap, model, view string) func(*ui.Painter, ui.Rect) {
 	}
 }
 
-func drawSkin3D(st appmodel.SkinState) func(*ui.Painter, ui.Rect) {
+func drawSkin3D(st appmodel.SkinState, start time.Time) func(*ui.Painter, ui.Rect) {
 	return func(p *ui.Painter, r ui.Rect) {
 		if st.SkinModel == nil {
 			return
 		}
-		if p.Accelerated() && st.Atlas != nil {
-			drawSkin3DGPU(p, r, st.SkinModel, st.Atlas, st.Yaw, st.Pitch)
-			return
+		pose := skinrender.Idle(0)
+		if !p.ReduceMotion() {
+			pose = skinrender.Idle(time.Since(start).Seconds())
 		}
-		img := st.SkinModel.Render(int(r.W), int(r.H), skinrender.Idle(0), skinrender.Options{Yaw: st.Yaw, Pitch: st.Pitch, Pixel: 2})
-		p.Image(ui.NewBitmap(img), r, ui.Contain)
+		if p.Accelerated() && st.Atlas != nil {
+			drawSkin3DGPU(p, r, st.SkinModel, st.Atlas, st.Yaw, st.Pitch, pose)
+		} else {
+			img := st.SkinModel.Render(int(r.W), int(r.H), pose, skinrender.Options{Yaw: st.Yaw, Pitch: st.Pitch, Pixel: 2})
+			p.Image(ui.NewBitmap(img), r, ui.Contain)
+		}
+		if !p.ReduceMotion() {
+			p.AnimationFrame()
+		}
 	}
 }
 
@@ -214,6 +222,7 @@ func body(a *appmodel.App) {
 func hero(a *appmodel.App, st appmodel.SkinState) {
 	dragging := false
 	var lastX, lastY float32
+	start := time.Now()
 	ui.Column().Style(heroCol).Children(func() {
 		ui.Box().Style(s.Width(s.Fill), s.Height(300), s.Align(s.Center), s.Justify(s.Center)).OnPointer(func(ev ui.PointerEvent) {
 			switch ev.Kind {
@@ -237,7 +246,7 @@ func hero(a *appmodel.App, st appmodel.SkinState) {
 			} else if st.SkinModel != nil {
 				ui.Dynamic(func() {
 					cur := a.Skin.Get()
-					ui.Box().Style(s.Width(240), s.Height(300)).Draw(drawSkin3D(cur))
+					ui.Box().Style(s.Width(240), s.Height(300)).Draw(drawSkin3D(cur, start))
 				})
 			} else if st.Busy == "load" {
 				ui.Box().Style(s.Width(80), s.Height(160), s.Radius(8), s.Background(s.Palette.SurfaceHover))

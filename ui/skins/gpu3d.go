@@ -1,6 +1,7 @@
 package skins
 
 import (
+	"math"
 	"sort"
 
 	"github.com/egoist/mygo/ui"
@@ -16,6 +17,8 @@ import (
 var skinGPU = shader.MustCompile(skinShaderSrc)
 
 const skinShaderSrc = `package main
+
+var Shade float
 
 func Fragment(dst vec4, pos vec2) vec4 {
 	c0 := vec2(instanceData(0), instanceData(1))
@@ -54,16 +57,16 @@ func Fragment(dst vec4, pos vec2) vec4 {
 		}
 	}
 	if !ok { discard() }
-	col := image0At(vec2(uv.x*image0Size().x, uv.y*image0Size().y))
+	texel := floor(uv * image0Size())
+	col := image0At(texel + vec2(0.5, 0.5))
 	if col.a < 0.02 { discard() }
-	return col
+	return vec4(col.rgb * Shade, col.a)
 }`
 
-func drawSkin3DGPU(p *ui.Painter, r ui.Rect, model *skinrender.Model, atlas *ui.Bitmap, yaw, pitch float32) {
+func drawSkin3DGPU(p *ui.Painter, r ui.Rect, model *skinrender.Model, atlas *ui.Bitmap, yaw, pitch float32, pose skinrender.Pose) {
 	if model == nil || atlas == nil {
 		return
 	}
-	pose := skinrender.Idle(0)
 	quads := model.ProjectedQuads(pose, skinrender.Options{Yaw: yaw, Pitch: pitch})
 	sort.SliceStable(quads, func(i, j int) bool { return quadMeanZ(quads[i]) < quadMeanZ(quads[j]) })
 	scale := r.W / 24
@@ -74,10 +77,29 @@ func drawSkin3DGPU(p *ui.Painter, r ui.Rect, model *skinrender.Model, atlas *ui.
 	oy := r.Y + (r.H-40*scale)/2
 	rects := make([]ui.Rect, 0, len(quads))
 	data := make([]float32, 0, len(quads)*16)
+	bucket := float32(-1)
+	flush := func() {
+		if len(rects) == 0 {
+			return
+		}
+		// Instance stride is capped at 16 floats, so shade rides a
+		// uniform; runs of equal shade keep the painter order intact.
+		skinGPU.DrawInstances(p, shader.Instances{Rects: rects, Data: data, Stride: 16}, shader.Options{
+			Images:   [4]*ui.Bitmap{atlas},
+			Uniforms: map[string]any{"Shade": bucket},
+		})
+		rects = rects[:0]
+		data = data[:0]
+	}
 	for _, q := range quads {
 		if q.Area2 <= 0 {
 			continue
 		}
+		b := float32(math.Round(float64(q.Shade*20)) / 20)
+		if bucket >= 0 && b != bucket {
+			flush()
+		}
+		bucket = b
 		minX, minY := q.Rects[0][0], q.Rects[0][1]
 		maxX, maxY := minX, minY
 		for _, c := range q.Rects[1:] {
@@ -107,11 +129,7 @@ func drawSkin3DGPU(p *ui.Painter, r ui.Rect, model *skinrender.Model, atlas *ui.
 		}
 		data = append(data, row...)
 	}
-	if len(rects) > 0 {
-		skinGPU.DrawInstances(p, shader.Instances{Rects: rects, Data: data, Stride: 16}, shader.Options{
-			Images: [4]*ui.Bitmap{atlas},
-		})
-	}
+	flush()
 }
 
 func quadMeanZ(q skinrender.Quad) float32 {
