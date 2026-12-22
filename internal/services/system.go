@@ -29,6 +29,12 @@ func (s *SystemService) GetSettings() instances.LauncherDefaults {
 	return s.Defaults
 }
 
+// TotalRAMMB reports total physical RAM in MB (annex A-7).
+func (s *SystemService) TotalRAMMB() (uint64, bool) { return platform.TotalRAMMB() }
+
+// RAMCapMB is the maximum RAM the UI may offer on this machine (A-7).
+func (s *SystemService) RAMCapMB() uint64 { return platform.RAMCapMB() }
+
 // UpdateSettings updates the launcher settings.
 func (s *SystemService) UpdateSettings(settings instances.LauncherDefaults) error {
 	// Validate RAM bounds
