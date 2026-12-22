@@ -13,15 +13,15 @@ import (
 )
 
 var (
-	topBar    = s.Of(s.Width(s.Fill), s.Height(60), s.Padding(8, 20), s.Align(s.Center), s.Justify(s.SpaceBetween), s.BorderWidth(0, 0, 1, 0), s.BorderColor(theme.SidebarBorder), s.Background(theme.Sidebar))
+	topBar    = s.Of(s.Width(s.Fill), s.Height(60), s.Padding(8, 20), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Background(theme.Sidebar))
 	brandRow  = s.Of(s.Gap(12), s.Align(s.Center))
 	brandText = s.Of(s.FontSize(16), s.FontWeight(s.Bold))
 	actionRow = s.Of(s.Gap(8), s.Align(s.Center))
 	ghostBtn  = s.Of(s.Width(40), s.Height(40), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Scale(1.05)),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
 		s.Pressed(s.Scale(0.94)))
-	accBtn = s.Of(s.Height(44), s.Padding(4, 12), s.Radius(10), s.Gap(10), s.Align(s.Center), s.Background(s.Palette.SurfaceHover), s.BorderWidth(1), s.BorderColor(s.Palette.Border), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfacePressed), s.BorderColor(s.Palette.BorderStrong), s.Y(-1)),
+	accBtn = s.Of(s.Height(44), s.Padding(4, 12), s.Radius(10), s.Gap(10), s.Align(s.Center), s.Background(theme.Strip), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
 		s.Pressed(s.Scale(0.97)))
 	signInAv = s.Of(s.Width(38), s.Height(38), s.Radius(19), s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.SurfacePressed))
 )

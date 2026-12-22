@@ -5,23 +5,24 @@ import (
 	"plumelauncher/internal/instances"
 	"plumelauncher/ui/appmodel"
 	"plumelauncher/ui/primitives"
+	"plumelauncher/ui/theme"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 var (
-	actBtn = s.Of(s.Width(s.Fill), s.Height(36), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), primitives.LuxeAnimate,
-		s.Hover(s.Y(-1), s.Scale(1.02), s.Background(s.Palette.SurfaceHover), s.BorderColor(s.Palette.BorderStrong)),
-		s.Pressed(s.Y(0), s.Scale(0.97)))
+	actBtn = s.Of(s.Width(s.Fill), s.Height(36), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.Background(theme.Strip), s.TextColor(s.Palette.Text), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Pressed(s.Scale(0.97)))
 	actPrimary = s.Of(s.Width(s.Fill), s.Height(36), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Bold), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), primitives.LuxeAnimate,
-		s.Hover(s.Y(-1), s.Scale(1.02), s.Background(s.Palette.AccentHover), s.Shadow(s.BoxShadow{Y: 6, Blur: 16, Color: s.Palette.Accent.Alpha(0.30)})),
-		s.Pressed(s.Y(0), s.Scale(0.97)))
+		s.Hover(s.Background(s.Palette.AccentHover)),
+		s.Pressed(s.Scale(0.97)))
 	actGhost = s.Of(s.Height(36), s.Padding(8, 10), s.Radius(10), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted), primitives.LuxeAnimate,
 		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
 		s.Pressed(s.Scale(0.97)))
-	actGear = s.Of(s.Width(36), s.Height(36), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.BorderColor(s.Palette.BorderStrong), s.Scale(1.05)),
+	actGear = s.Of(s.Width(36), s.Height(36), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), s.Background(theme.Strip), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
 		s.Pressed(s.Scale(0.94)))
 )
 

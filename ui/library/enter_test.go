@@ -1,6 +1,8 @@
 package library
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -65,6 +67,16 @@ func TestDetailEnterSavesDraft(t *testing.T) {
 
 func TestCreateEnterSubmits(t *testing.T) {
 	root := t.TempDir()
+	// Seed the manifest cache: the create dialog loads the version list
+	// through the metadata client, and a test must not depend on the
+	// network (the sandbox proxy is slow/flaky).
+	if err := os.MkdirAll(filepath.Join(root, "versions"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	manifest := `{"latest":{"release":"1.21","snapshot":"1.21"},"versions":[{"id":"1.21","type":"release","url":""}]}`
+	if err := os.WriteFile(filepath.Join(root, "versions", "manifest.json"), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	mgr := instances.NewManager(root, instances.DefaultLauncherDefaults())
 	a := appmodel.NewApp()
 	a.Home = &services.HomeService{

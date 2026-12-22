@@ -19,24 +19,24 @@ var (
 	// patterns). With no featured instance it collapses to height
 	// 0 (clipped, borderless) and its controls disable.
 	heroDeckSt = s.Of(s.Width(s.Fill), s.Background(theme.Card), s.Padding(18, 22), s.Gap(14))
-	heroGearSt = s.Of(s.Width(44), s.Height(44), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.BorderColor(s.Palette.BorderStrong), s.Scale(1.05)),
+	heroGearSt = s.Of(s.Width(44), s.Height(44), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), s.Background(theme.Strip), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
 		s.Pressed(s.Scale(0.94)))
 	heroActBox = s.Of(s.Grow(1), s.MinWidth(208), s.MaxWidth(280))
 )
 
 func heroHeight(a *appmodel.App) s.Attr {
 	if a.FeaturedID.Get() == "" {
-		return s.Of(s.Height(0), s.BorderWidth(0))
+		return s.Of(s.Height(0))
 	}
-	return s.Of(s.Height(s.Auto), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
+	return s.Of(s.Height(s.Auto))
 }
 
 // featured renders the spotlight band (app-rust FeaturedInstance):
 // stable scene art on top, one deck below with icon, name, state
 // and loader pills, icon meta row, gear and the state action.
 func featured(a *appmodel.App) {
-	band := s.Of(s.Width(s.Fill), s.Radius(14), s.Overflow(s.Clip), s.Background(s.Palette.Background), s.Dynamic(func() s.Attr {
+	band := s.Of(s.Width(s.Fill), s.Radius(14), s.Overflow(s.Clip), s.Background(theme.Card), s.Dynamic(func() s.Attr {
 		return heroHeight(a)
 	}))
 	ui.Column().Style(band).Children(func() {

@@ -186,7 +186,7 @@ func generalTab(a *appmodel.App) {
 						return a.Settings.Get().RendererMode
 					}, func(v string) { a.SetRendererMode(v) })
 					ui.Text(func() string {
-						return "Active: " + a.Settings.Get().RendererActive + " — restart to apply changes."
+						return "Active: " + a.Settings.Get().RendererActive + ". Restart to apply changes."
 					}).Style(smallMuted)
 				})
 			})
@@ -329,7 +329,7 @@ func previewState(a *appmodel.App) string {
 			parts = append(parts, label)
 		}
 	}
-	return strings.Join(parts, " — ")
+	return strings.Join(parts, " · ")
 }
 
 func loaderLabel(loader string) string {

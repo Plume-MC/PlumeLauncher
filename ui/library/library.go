@@ -19,29 +19,28 @@ import (
 
 var (
 	page       = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Padding(16, 24), s.Gap(16))
-	insetBox   = s.Of(s.Width(s.Fill), s.Padding(0, 6))
 	titleRow   = s.Of(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center), s.Gap(12))
 	titleSt    = s.Of(s.FontSize(26), s.FontWeight(s.Bold))
 	mono       = s.Of(s.Font(theme.FontMono), s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 	toolbarRow = s.Of(s.Width(s.Fill), s.Gap(10), s.Align(s.Center))
 	chip       = s.Of(s.Padding(4, 10), s.Radius(12), s.FontSize(12), s.FontWeight(s.Semibold), primitives.LuxeAnimate)
 	chipMuted  = s.Of(chip, s.Background(s.Palette.Surface), s.TextColor(s.Palette.TextMuted))
-	cardBox    = s.Of(s.Width(s.Fill), s.Padding(16), s.Gap(12), s.Radius(14), s.Background(theme.Card), s.BorderWidth(1), s.BorderColor(s.Palette.Border), primitives.LuxeAnimate,
-		s.Hover(s.Y(-3), s.BorderColor(s.Palette.BorderStrong)))
+	cardBox    = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Padding(16), s.Gap(12), s.Radius(14), s.Background(theme.Card), primitives.LuxeAnimate,
+		s.Hover(s.Background(theme.CardHover)))
 	cardHead    = s.Of(s.Width(s.Fill), s.Gap(12), s.Align(s.Center))
 	cardBody    = s.Of(s.Gap(6), s.Grow(1), s.MinWidth(0))
 	nameSt      = s.Of(s.FontSize(16), s.FontWeight(s.Bold), s.MaxLines(1))
-	metaStripSt = s.Of(s.Width(s.Fill), s.Padding(8, 12), s.Gap(14), s.Radius(8), s.Background(s.Palette.SurfaceHover))
+	metaStripSt = s.Of(s.Width(s.Fill), s.Padding(8, 12), s.Gap(14), s.Radius(8), s.Background(theme.Strip))
 	metaIconSt  = s.Of(s.Width(15), s.Height(15), s.TextColor(s.Palette.TextMuted))
 	metaTextSt  = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-	emptyBox    = s.Of(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Padding(24), s.Gap(10), s.Radius(14), s.BorderWidth(1), s.BorderStyle(s.Dashed), s.BorderColor(s.Palette.Border))
+	emptyBox    = s.Of(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Padding(24), s.Gap(10), s.Radius(14), s.Background(theme.Card))
 	createBtn   = s.Of(s.Height(40), s.Padding(8, 16), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), s.FontSize(14), s.FontWeight(s.Bold), primitives.LuxeAnimate,
-		s.Hover(s.Y(-1), s.Scale(1.02), s.Background(s.Palette.AccentHover), s.Shadow(s.BoxShadow{Y: 6, Blur: 18, Color: s.Palette.Accent.Alpha(0.30)})),
-		s.Pressed(s.Y(0), s.Scale(0.97)))
-	selectSt  = s.Of(s.Height(40), s.Padding(8, 12), s.Radius(10), s.FontSize(13), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), primitives.LuxeAnimate, s.Hover(s.BorderColor(s.Palette.BorderStrong)))
+		s.Hover(s.Background(s.Palette.AccentHover)),
+		s.Pressed(s.Scale(0.97)))
+	selectSt  = s.Of(s.Height(40), s.Padding(8, 12), s.Radius(10), s.FontSize(13), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Background(theme.Strip), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)))
 	allInstSt = s.Of(s.FontSize(18), s.FontWeight(s.Bold))
 	searchSt  = s.Of(s.Width(s.Fill), s.Height(40), s.FontSize(13))
-	popupSt   = s.Of(s.Padding(6), s.Gap(2), s.Radius(10), s.MaxHeight(300), s.Overflow(s.Scroll), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
+	popupSt   = s.Of(s.Padding(6), s.Gap(2), s.Radius(10), s.MaxHeight(300), s.Overflow(s.Scroll), s.Background(theme.Popover))
 	itemSt    = s.Of(s.Padding(8, 10), s.Radius(8), s.FontSize(13), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)))
 )
 
@@ -66,21 +65,14 @@ func sortLabel(v string) string {
 // (TopBar) is already mounted above it.
 func View(a *appmodel.App) {
 	ui.Column().Style(page).Children(func() {
-		// Grid cells carry 6px inner padding; inset the surrounding
-		// rows the same so header, hero, toolbar and cards share one
-		// left and right edge.
-		inset(func() { header(a) })
-		inset(func() { featured(a) })
-		inset(func() { filters(a) })
+		header(a)
+		featured(a)
+		filters(a)
 		body(a)
 		CreateDialog(a)
 		DetailSheet(a)
 		DeleteDialog(a)
 	})
-}
-
-func inset(fn func()) {
-	ui.Box().Style(insetBox).Children(fn)
 }
 
 func header(a *appmodel.App) {
@@ -155,30 +147,31 @@ func emptyState() {
 	})
 }
 
+// gridColumns is the home shelf grid: 4 equal columns at 1920
+// (3 at the 1280 floor). RepeatAutoFill keeps the empty trailing
+// tracks, so a partial last row uses the same column widths as full
+// rows; a fixed Repeat would widen them.
+var gridColumns = s.Of(s.Columns(s.RepeatAutoFill(s.Fr(1).Min(360))), s.Gap(12), s.Align(s.Stretch))
+
 func grid(a *appmodel.App) {
-	ui.Box().Style(s.Width(s.Fill), s.Grow(1), s.Height(0)).Children(func() {
-		ui.GridView(a.Shelf, func(i instances.Instance) string { return i.ID }, func(i instances.Instance, r ui.ListRow) {
-			cardItem(a, i, r)
-		}).CellSize(360, 184).Label("Instances").Style(s.Width(s.Fill), s.Grow(1), s.Height(0), s.Gap(12), s.Padding(0))
+	ui.ScrollView().Style(s.Grow(1), s.Height(0), s.Width(s.Fill)).Children(func() {
+		ui.Box().Style(gridColumns).Children(func() {
+			ui.For(a.Shelf, func(i instances.Instance) string { return i.ID }, func(i instances.Instance) {
+				cardItem(a, i)
+			})
+		})
 	})
 }
 
 // cardItem wraps a card with a staggered entrance (index * 24ms) so
 // the shelf settles in with a soft rise instead of popping in. The
 // wrapper only animates enter/exit; hover feedback lives on cardBox.
-func cardItem(a *appmodel.App, i instances.Instance, r ui.ListRow) {
+func cardItem(a *appmodel.App, i instances.Instance) {
 	enter := s.Of(
-		s.Width(s.Fill),
-		// The cell index is a reactive read; the transition is built
-		// in a style binding so the read is tracked.
-		s.Dynamic(func() s.Attr {
-			delay := time.Duration(min(r.Index(), 8)) * 24 * time.Millisecond
-			return s.Of(
-				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: ui.CubicBezier(0.16, 1, 0.3, 1), Delay: delay}, Pose: true, Opacity: true}),
-				s.Enter(s.Opacity(0), s.Y(16), s.Scale(0.97)),
-				s.Exit(s.Opacity(0), s.Y(8), s.Scale(0.98)),
-			)
-		}),
+		s.Width(s.Fill), s.Height(s.Fill),
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: ui.CubicBezier(0.16, 1, 0.3, 1)}, Pose: true, Opacity: true}),
+		s.Enter(s.Opacity(0), s.Y(16), s.Scale(0.97)),
+		s.Exit(s.Opacity(0), s.Y(8), s.Scale(0.98)),
 	)
 	ui.Box().Style(enter).Children(func() { card(a, i) })
 }
@@ -187,7 +180,7 @@ func card(a *appmodel.App, i instances.Instance) {
 	state := a.Store.SelectFunc(func(m *appmodel.Model) string { return m.States[i.ID] }, func(x, y string) bool { return x == y })
 	ui.Column().Style(s.Of(cardBox, s.Dynamic(func() s.Attr {
 		if state.Get() == "running" {
-			return s.Background(s.Palette.SurfaceHover)
+			return s.Background(theme.Strip)
 		}
 		return s.Background(theme.Card)
 	}))).Children(func() {
@@ -215,7 +208,11 @@ func card(a *appmodel.App, i instances.Instance) {
 		ui.Row().Style(metaStripSt).Children(func() {
 			metaItems(func() instances.Instance { return i })
 		})
-		cardProgress(a, i)
+		// Reserved slot: downloading shows a strip, others an empty
+		// spacer, so every card keeps the same height.
+		ui.Box().Style(s.Height(26), s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+			cardProgress(a, i)
+		})
 		cardActions(a, i)
 	})
 }
