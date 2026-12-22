@@ -18,11 +18,11 @@ var (
 	brandText = s.Of(s.FontSize(16), s.FontWeight(s.Bold))
 	actionRow = s.Of(s.Gap(8), s.Align(s.Center))
 	ghostBtn  = s.Of(s.Width(40), s.Height(40), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.Scale(1.04)),
 		s.Pressed(s.Scale(0.94)))
 	accBtn = s.Of(s.Height(44), s.Padding(4, 12), s.Radius(10), s.Gap(10), s.Align(s.Center), s.Background(theme.Strip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
-		s.Pressed(s.Scale(0.97)))
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)),
+		s.Pressed(s.Y(0), s.Scale(0.97)))
 	signInAv = s.Of(s.Width(38), s.Height(38), s.Radius(19), s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.SurfacePressed))
 )
 

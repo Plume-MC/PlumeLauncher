@@ -20,7 +20,7 @@ var (
 	// 0 (clipped, borderless) and its controls disable.
 	heroDeckSt = s.Of(s.Width(s.Fill), s.Background(theme.Card), s.Padding(18, 22), s.Gap(14))
 	heroGearSt = s.Of(s.Width(44), s.Height(44), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), s.Background(theme.Strip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.Scale(1.04)),
 		s.Pressed(s.Scale(0.94)))
 	heroActBox = s.Of(s.Grow(1), s.MinWidth(208), s.MaxWidth(280))
 )

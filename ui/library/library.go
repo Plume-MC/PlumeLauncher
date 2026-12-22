@@ -26,7 +26,7 @@ var (
 	chip       = s.Of(s.Padding(4, 10), s.Radius(12), s.FontSize(12), s.FontWeight(s.Semibold), primitives.LuxeAnimate)
 	chipMuted  = s.Of(chip, s.Background(s.Palette.Surface), s.TextColor(s.Palette.TextMuted))
 	cardBox    = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Padding(16), s.Gap(8), s.Radius(14), s.Background(theme.Card), primitives.LuxeAnimate,
-		s.Hover(s.Background(theme.CardHover)))
+		s.Hover(s.Background(theme.CardHover), s.Y(-2), s.Scale(1.01), s.Shadow(s.BoxShadow{Y: 8, Blur: 24, Color: s.RGBA(0, 0, 0, 0.28)})))
 	cardHead    = s.Of(s.Width(s.Fill), s.Gap(12), s.Align(s.Center))
 	cardBody    = s.Of(s.Gap(6), s.Grow(1), s.MinWidth(0))
 	nameSt      = s.Of(s.FontSize(16), s.FontWeight(s.Bold), s.MaxLines(1))
@@ -35,8 +35,8 @@ var (
 	metaTextSt  = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 	emptyBox    = s.Of(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Padding(24), s.Gap(10), s.Radius(14), s.Background(theme.Card))
 	createBtn   = s.Of(s.Height(40), s.Padding(8, 16), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), s.FontSize(14), s.FontWeight(s.Bold), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.AccentHover)),
-		s.Pressed(s.Scale(0.97)))
+		s.Hover(s.Background(s.Palette.AccentHover), s.Y(-1), s.Scale(1.02), s.Shadow(s.BoxShadow{Y: 6, Blur: 18, Color: s.Palette.Accent.Alpha(0.30)})),
+		s.Pressed(s.Y(0), s.Scale(0.97)))
 	selectSt  = s.Of(s.Height(40), s.Padding(8, 12), s.Radius(10), s.FontSize(13), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Background(theme.Strip), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)))
 	allInstSt = s.Of(s.FontSize(18), s.FontWeight(s.Bold))
 	searchSt  = s.Of(s.Width(s.Fill), s.Height(40), s.FontSize(13))
@@ -163,15 +163,30 @@ func grid(a *appmodel.App) {
 	})
 }
 
-// cardItem wraps a card with a staggered entrance (index * 24ms) so
-// the shelf settles in with a soft rise instead of popping in. The
-// wrapper only animates enter/exit; hover feedback lives on cardBox.
+// cardItem wraps a card with a staggered entrance so the shelf
+// settles in with a soft rise. Enter delay comes from the card's
+// reactive index (capped at 8): the transition is built inside a
+// style binding so the index read is tracked and the delay recomputes
+// when rows move. Hover feedback lives on cardBox.
 func cardItem(a *appmodel.App, i instances.Instance) {
+	pos := a.Store.SelectFunc(func(m *appmodel.Model) int {
+		for idx, inst := range m.Instances {
+			if inst.ID == i.ID {
+				return idx
+			}
+		}
+		return 0
+	}, func(x, y int) bool { return x == y })
 	enter := s.Of(
 		s.Width(s.Fill), s.Height(s.Fill),
-		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: ui.CubicBezier(0.16, 1, 0.3, 1)}, Pose: true, Opacity: true}),
-		s.Enter(s.Opacity(0), s.Y(16), s.Scale(0.97)),
-		s.Exit(s.Opacity(0), s.Y(8), s.Scale(0.98)),
+		s.Dynamic(func() s.Attr {
+			delay := time.Duration(min(pos.Get(), 8)) * 30 * time.Millisecond
+			return s.Of(
+				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 320 * time.Millisecond, Ease: ui.CubicBezier(0.16, 1, 0.3, 1), Delay: delay}, Pose: true, Opacity: true}),
+				s.Enter(s.Opacity(0), s.Y(18), s.Scale(0.97)),
+				s.Exit(s.Opacity(0), s.Y(8), s.Scale(0.98)),
+			)
+		}),
 	)
 	ui.Box().Style(enter).Children(func() { card(a, i) })
 }

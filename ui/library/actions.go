@@ -13,16 +13,16 @@ import (
 
 var (
 	actBtn = s.Of(s.Width(s.Fill), s.Height(36), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.Background(theme.Strip), s.TextColor(s.Palette.Text), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfacePressed)),
-		s.Pressed(s.Scale(0.97)))
+		s.Hover(s.Background(s.Palette.SurfacePressed), s.Y(-1), s.Scale(1.01)),
+		s.Pressed(s.Y(0), s.Scale(0.97)))
 	actPrimary = s.Of(s.Width(s.Fill), s.Height(36), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Bold), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.AccentHover)),
-		s.Pressed(s.Scale(0.97)))
+		s.Hover(s.Background(s.Palette.AccentHover), s.Y(-1), s.Scale(1.02), s.Shadow(s.BoxShadow{Y: 6, Blur: 16, Color: s.Palette.Accent.Alpha(0.30)})),
+		s.Pressed(s.Y(0), s.Scale(0.97)))
 	actGhost = s.Of(s.Height(36), s.Padding(8, 10), s.Radius(10), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
-		s.Pressed(s.Scale(0.97)))
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text), s.Y(-1)),
+		s.Pressed(s.Y(0), s.Scale(0.97)))
 	actGear = s.Of(s.Width(36), s.Height(36), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.Scale(1.04)),
 		s.Pressed(s.Scale(0.94)))
 )
 
