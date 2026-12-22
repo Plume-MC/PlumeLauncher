@@ -430,6 +430,7 @@ func field(a *appmodel.App, label, initial string, password bool, set func(strin
 		el := ui.TextInputBase(sig)
 		el.Element.Style(inputSt)
 		el.Label(label)
+		el.OnSubmit(func() { a.SubmitAccount() })
 		if password {
 			el.Password(true)
 		} else {

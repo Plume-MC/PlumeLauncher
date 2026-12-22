@@ -200,12 +200,12 @@ func generalTab(a *appmodel.App) {
 			})
 			ui.Row().Style(s.Gap(12)).Children(func() {
 				box(func() {
-					textField("Default width", func() string { return a.Settings.Get().Draft.DefaultResolutionW }, func(v string) {
+					textField(a, "Default width", func() string { return a.Settings.Get().Draft.DefaultResolutionW }, func(v string) {
 						a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultResolutionW = v })
 					})
 				})
 				box(func() {
-					textField("Default height", func() string { return a.Settings.Get().Draft.DefaultResolutionH }, func(v string) {
+					textField(a, "Default height", func() string { return a.Settings.Get().Draft.DefaultResolutionH }, func(v string) {
 						a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultResolutionH = v })
 					})
 				})
@@ -215,12 +215,12 @@ func generalTab(a *appmodel.App) {
 			ui.Text("MEMORY").Style(sectionTtl)
 			ui.Row().Style(s.Gap(12)).Children(func() {
 				box(func() {
-					textField("Min RAM (MB)", func() string { return a.Settings.Get().Draft.DefaultMinRamMB }, func(v string) {
+					textField(a, "Min RAM (MB)", func() string { return a.Settings.Get().Draft.DefaultMinRamMB }, func(v string) {
 						a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultMinRamMB = v })
 					})
 				})
 				box(func() {
-					textField("Max RAM (MB)", func() string { return a.Settings.Get().Draft.DefaultMaxRamMB }, func(v string) {
+					textField(a, "Max RAM (MB)", func() string { return a.Settings.Get().Draft.DefaultMaxRamMB }, func(v string) {
 						a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultMaxRamMB = v })
 					})
 				})
@@ -409,6 +409,12 @@ func javaTab(a *appmodel.App) {
 				el := ui.TextInputBase(custom)
 				el.Element.Style(inputSt, s.Grow(1), s.Width(0))
 				el.Label("Custom Java executable path").Placeholder("Custom Java executable path")
+				el.OnSubmit(func() {
+					st := a.Settings.Peek()
+					if strings.TrimSpace(st.CustomJavaPath) != "" && !st.JavaScanning {
+						a.AddCustomJava()
+					}
+				})
 				ui.ButtonBase().Label("Add").Style(smallBtn).Disabled(func() bool {
 					return strings.TrimSpace(a.Settings.Get().CustomJavaPath) == "" || a.Settings.Get().JavaScanning
 				}).OnClick(func() { a.AddCustomJava() }).Children(func() {
@@ -436,10 +442,10 @@ func javaTab(a *appmodel.App) {
 		})
 		ui.Column().Style(card).Children(func() {
 			ui.Text("JVM").Style(sectionTtl)
-			textField("Default JVM arguments", func() string { return a.Settings.Get().Draft.DefaultJvmArgs }, func(v string) {
+			textField(a, "Default JVM arguments", func() string { return a.Settings.Get().Draft.DefaultJvmArgs }, func(v string) {
 				a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultJvmArgs = v })
 			})
-			textField("Wrapper command", func() string { return a.Settings.Get().Draft.WrapperCommand }, func(v string) {
+			textField(a, "Wrapper command", func() string { return a.Settings.Get().Draft.WrapperCommand }, func(v string) {
 				a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.WrapperCommand = v })
 			})
 		})
@@ -570,6 +576,12 @@ func dataTab(a *appmodel.App) {
 			el := ui.TextInputBase(path)
 			el.Element.Style(inputSt)
 			el.Label("Path")
+			el.OnSubmit(func() {
+				st := a.Settings.Peek()
+				if st.DataRoot != "" && st.Busy == "" {
+					a.SaveDataRoot()
+				}
+			})
 		})
 		ui.Column().Style(card).Children(func() {
 			ui.Text("Change applies after restart. All launcher data uses this root.").Style(smallMuted)
@@ -622,7 +634,7 @@ func box(fn func()) {
 	ui.Box().Style(s.Grow(1), s.Width(0)).Children(fn)
 }
 
-func textField(label string, get func() string, set func(string)) {
+func textField(a *appmodel.App, label string, get func() string, set func(string)) {
 	ui.Column().Style(fieldStack).Children(func() {
 		ui.Text(label).Style(s.FontSize(11), s.FontWeight(s.Medium))
 		sig := ui.NewSignal("")
@@ -630,6 +642,12 @@ func textField(label string, get func() string, set func(string)) {
 		el := ui.TextInputBase(sig)
 		el.Element.Style(inputSt)
 		el.Label(label).Placeholder("Default")
+		el.OnSubmit(func() {
+			st := a.Settings.Peek()
+			if appmodel.SettingsDirty(st) && st.Busy == "" {
+				a.SaveSettings()
+			}
+		})
 	})
 }
 

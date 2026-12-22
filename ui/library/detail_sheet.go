@@ -196,6 +196,12 @@ func settingsSection(a *appmodel.App) {
 			el := ui.TextInputBase(sig)
 			el.Element.Style(s.Width(s.Fill), s.Height(34), s.Padding(6, 10), s.Radius(8), s.FontSize(13), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
 			el.Label(label).Placeholder("Default")
+			el.OnSubmit(func() {
+				st := a.Detail.Peek()
+				if appmodel.DetailDirty(st) && st.Busy == "" {
+					a.SaveDetail()
+				}
+			})
 		})
 	}
 	ui.Column().Style(s.Gap(12)).Children(func() {

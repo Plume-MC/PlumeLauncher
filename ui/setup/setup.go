@@ -173,6 +173,21 @@ func javaStep(a *appmodel.App) {
 }
 
 func accountStep(a *appmodel.App) {
+	submitOnEnter := func() {
+		st := a.Setup.Peek()
+		if st.Saving {
+			return
+		}
+		if st.AccountType != "microsoft" {
+			if strings.TrimSpace(st.Username) == "" {
+				return
+			}
+			if st.AccountType == "ely.by" && st.Password == "" {
+				return
+			}
+		}
+		a.SetupCreateAccount()
+	}
 	ui.Column().Style(s.Gap(12)).Children(func() {
 		ui.Column().Style(centered).Children(func() {
 			ui.Text("Add account").Style(heading)
@@ -211,9 +226,11 @@ func accountStep(a *appmodel.App) {
 							un.Set(v)
 						}
 					})
+
 					el := ui.TextInputBase(un)
 					el.Element.Style(inputSt)
 					el.Label("Username")
+					el.OnSubmit(submitOnEnter)
 				})
 				ui.Show(func() bool { return a.Setup.Get().AccountType == "ely.by" }, func() {
 					ui.Column().Style(s.Gap(4)).Children(func() {
@@ -224,6 +241,7 @@ func accountStep(a *appmodel.App) {
 						el.Element.Style(inputSt)
 						el.Password(true)
 						el.Label("Password")
+						el.OnSubmit(submitOnEnter)
 					})
 				})
 			})

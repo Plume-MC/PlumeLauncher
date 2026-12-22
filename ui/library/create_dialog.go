@@ -63,6 +63,11 @@ func CreateDialog(a *appmodel.App) {
 						el.MaxLength(48)
 						el.Placeholder("e.g. Survival 1.21")
 						el.Label("Name")
+						el.OnSubmit(func() {
+							if appmodel.CreateCanSubmit(a.Create.Peek()) {
+								a.SubmitCreate()
+							}
+						})
 					}()
 				})
 				ui.Column().Style(s.Gap(4)).Children(func() {
