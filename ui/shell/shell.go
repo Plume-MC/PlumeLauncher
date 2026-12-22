@@ -4,6 +4,7 @@
 package shell
 
 import (
+	"plumelauncher/ui/accounts"
 	"plumelauncher/ui/activity"
 	"plumelauncher/ui/appmodel"
 	"plumelauncher/ui/library"
@@ -47,5 +48,6 @@ func shellContent(a *appmodel.App) {
 			})
 		})
 		settings.Sheet(a)
+		accounts.Dialog(a)
 	})
 }

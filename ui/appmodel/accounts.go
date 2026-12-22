@@ -594,3 +594,12 @@ func (a *App) SkinBitmap(uuid string) *ui.Bitmap {
 	}
 	return a.Store.Peek().Icons[uuid]
 }
+
+// AccountsCount is the number of stored accounts.
+func (a *App) AccountsCount() int { return len(a.Store.Peek().Accounts) }
+
+// SetAccountsCache seeds the account list (boot, tests).
+func (a *App) SetAccountsCache(list []services.Account) {
+	a.Store.Update(func(m *Model) { m.Accounts = list })
+	a.AccountsState.Update(func(s AccountState) AccountState { s.List = list; return s })
+}

@@ -128,8 +128,11 @@ func main() {
 	a.Accounts = accountService
 	presenceSvc := &services.PresenceService{Presence: presenceClient}
 	a.Presence = presenceSvc
-	if accounts, err := accountService.ListAccounts(); err == nil && len(accounts) == 0 {
-		a.StartSetup()
+	if accounts, err := accountService.ListAccounts(); err == nil {
+		a.SetAccountsCache(accounts)
+		if len(accounts) == 0 {
+			a.StartSetup()
+		}
 	}
 	motionMode, _ := motion.Load(config.DataRoot)
 	a.ApplyMotion = func(mode string) {

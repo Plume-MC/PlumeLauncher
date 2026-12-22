@@ -80,3 +80,23 @@ func TestShellSettingsAndSetupGate(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestShellAccountsEntrypoints(t *testing.T) {
+	a := appmodel.NewApp()
+	tt := ui.NewTester(func() { View(a) }, 1600, 900)
+	if err := tt.Click("Sign in"); err != nil {
+		t.Fatal(err)
+	}
+	if !a.AccountsOpen.Peek() || !tt.HasText("No identities yet. Add one below to start playing.") {
+		t.Errorf("accounts dialog empty state failed, texts %q", tt.Texts())
+	}
+	if err := tt.Click("Close accounts"); err != nil {
+		t.Fatal(err)
+	}
+	if a.AccountsOpen.Peek() {
+		t.Error("accounts must close")
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}

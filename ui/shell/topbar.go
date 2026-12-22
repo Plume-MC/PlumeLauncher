@@ -2,6 +2,8 @@ package shell
 
 import (
 	"plumelauncher/assets"
+	"plumelauncher/internal/services"
+	"plumelauncher/ui/accounts"
 	"plumelauncher/ui/appmodel"
 
 	s "github.com/egoist/mygo/style"
@@ -31,10 +33,7 @@ func TopBar(a *appmodel.App) {
 			})
 		})
 		ui.Row().Style(actionRow).Children(func() {
-			ui.ButtonBase().Label("Sign in").Style(signInBtn).Disabled(true).Children(func() {
-				ui.Icon(assets.Icon("user")).Style(s.Width(14), s.Height(14))
-				ui.Text("Sign in").Style(s.FontSize(12), s.FontWeight(s.Medium))
-			})
+			accButton(a)
 			ui.ButtonBase().Label("Toggle activity panel").Style(ghostBtn).OnClick(func() {
 				a.SetActivity(func(v *appmodel.Activity) { v.PanelOpen = !v.PanelOpen })
 			}).Children(func() {
@@ -62,4 +61,45 @@ func activityCount(a *appmodel.App) int {
 		n++
 	}
 	return n
+}
+
+// accButton shows the active account (skin head + name + type) or a
+// Sign in button when no account exists, both opening Accounts.
+func accButton(a *appmodel.App) {
+	ui.DynamicOn(func() string {
+		acc := a.ActiveAccount()
+		if acc == nil {
+			return ""
+		}
+		return acc.UUID
+	}, func(uuid string) {
+		if uuid == "" {
+			ui.ButtonBase().Label("Sign in").Style(signInBtn).OnClick(func() { a.OpenAccounts() }).Children(func() {
+				ui.Icon(assets.Icon("user")).Style(s.Width(14), s.Height(14))
+				ui.Text("Sign in").Style(s.FontSize(12), s.FontWeight(s.Medium))
+			})
+			return
+		}
+		acc := *a.ActiveAccount()
+		ui.ButtonBase().Label("Accounts, signed in as " + displayName(acc)).Style(signInBtn).OnClick(func() { a.OpenAccounts() }).Children(func() {
+			accounts.Avatar(a, acc, 28)
+			ui.Text(displayName(acc)+" · "+typeLabel(acc.Type)).Style(s.FontSize(12), s.FontWeight(s.Medium))
+		})
+	})
+}
+
+func displayName(acc services.Account) string {
+	if acc.DisplayName != "" {
+		return acc.DisplayName
+	}
+	return acc.Username
+}
+func typeLabel(t string) string {
+	switch t {
+	case "microsoft":
+		return "Microsoft"
+	case "ely.by":
+		return "Ely.by"
+	}
+	return "Offline"
 }
