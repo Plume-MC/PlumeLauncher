@@ -4,7 +4,6 @@ package accounts
 
 import (
 	"strings"
-	"time"
 
 	"plumelauncher/assets"
 	"plumelauncher/internal/services"
@@ -17,36 +16,52 @@ import (
 )
 
 var (
-	panel      = s.Of(s.Width(860), s.MaxWidth(860), s.Height(s.Percent(90)), s.MaxHeight(720), s.Radius(12), s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Shadow(s.BoxShadow{Y: 8, Blur: 28, Color: s.RGBA(0, 0, 0, 0.40)}))
-	header     = s.Of(s.Width(s.Fill), s.Padding(12, 24), s.Align(s.Center), s.Justify(s.SpaceBetween), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border))
-	body       = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0), s.Padding(16, 24), s.Gap(14))
-	activeCard = s.Of(s.Width(s.Fill), s.Padding(12, 16), s.Gap(12), s.Align(s.Center), s.Radius(8), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
-	rowCard    = s.Of(s.Width(0), s.Grow(1), s.Padding(10), s.Gap(10), s.Align(s.Center), s.Radius(8), s.Background(theme.Card), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
-	rowActive  = s.Of(s.BorderColor(s.Palette.Accent))
-	addTile    = s.Of(s.Width(s.Fill), s.Height(56), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Gap(8), s.BorderWidth(1), s.BorderStyle(s.Dashed), s.BorderColor(s.Palette.Border), s.Hover(s.Background(s.Palette.SurfaceHover)))
-	sepDot     = s.Of(s.Width(3), s.Height(3), s.Radius(2), s.Background(s.Palette.TextMuted))
-	nameSt     = s.Of(s.FontSize(13), s.FontWeight(s.Medium))
-	metaSt     = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
-	activeSt   = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(s.Palette.Accent))
-	sectionTtl = s.Of(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
-	bandBox    = s.Of(s.Width(s.Fill), s.Padding(14, 16), s.Gap(12), s.Radius(8), s.Background(theme.Card), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
-	groupBox   = s.Of(s.Gap(4), s.Padding(4), s.Radius(8), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
-	segBtn     = s.Of(s.Padding(5, 12), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(12), s.FontWeight(s.Medium), s.Hover(s.Background(s.Palette.SurfaceHover)))
-	segOn      = s.Of(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text))
+	panel          = s.Of(s.Width(1040), s.MaxWidth(s.Percent(94)), s.Height(610), s.MaxHeight(s.Percent(90)), s.MinHeight(500), s.Radius(18), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}))
+	header         = s.Of(s.Width(s.Fill), s.Padding(18, 28), s.Align(s.Center), s.Justify(s.SpaceBetween))
+	bodyRow        = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0))
+	passportCol    = s.Of(s.Width(296), s.Height(s.Fill), s.Padding(24), s.Background(theme.Sidebar), s.Justify(s.Center))
+	passportAnim   = s.Of(s.Width(s.Fill), s.Align(s.Center), s.Gap(14), primitives.PanelAnimate, s.Enter(s.Opacity(0), s.Y(8)), s.Exit(s.Opacity(0)))
+	passportPlaque = s.Of(s.Width(108), s.Height(108), s.Radius(26), s.Background(theme.Strip), s.Align(s.Center), s.Justify(s.Center))
+	passportName   = s.Of(s.FontSize(24), s.FontWeight(s.Bold), s.TextAlign(s.Center))
+	passportMeta   = s.Of(s.FontSize(14), s.TextColor(s.Palette.TextMuted), s.TextAlign(s.Center))
+	rightCol       = s.Of(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Padding(24, 28), s.Gap(14))
+	paneAnim       = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Gap(14), primitives.PanelAnimate, s.Enter(s.Opacity(0), s.X(10)), s.Exit(s.Opacity(0), s.X(-8)))
+	rosterList     = s.Of(s.Width(s.Fill), s.Gap(10))
+	sectionTtl     = s.Of(s.FontSize(18), s.FontWeight(s.Bold))
+	rowCard        = s.Of(s.Width(s.Fill), s.Padding(12, 14), s.Gap(12), s.Align(s.Center), s.Radius(14), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.995)))
+	rowActive = s.Of(s.Background(theme.Strip))
+	markerOn  = s.Of(s.Width(4), s.Height(36), s.Radius(2), s.Background(s.Palette.Accent))
+	nameSt    = s.Of(s.FontSize(15), s.FontWeight(s.Semibold))
+	metaSt    = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	activeSt  = s.Of(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Accent))
+	addTile   = s.Of(s.Width(s.Fill), s.Height(56), s.Radius(14), s.Align(s.Center), s.Justify(s.Center), s.Gap(10), s.Background(theme.Strip), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.99)))
+	skinBtn = s.Of(s.Width(s.Fill), s.Height(44), s.Padding(10, 16), s.Radius(12), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Semibold), s.Background(theme.Strip), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.98)))
+	segRow = s.Of(s.Gap(4), s.Padding(4), s.Radius(12), s.Background(theme.MetaStrip))
+	segBtn = s.Of(s.Height(38), s.Padding(8, 16), s.Radius(9), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)), s.Pressed(s.Scale(0.97)))
+	segBtnOn   = s.Of(s.Background(theme.Strip), s.TextColor(s.Palette.Text), s.FontWeight(s.Semibold))
 	segOff     = s.Of(s.TextColor(s.Palette.TextMuted))
-	inputSt    = s.Of(s.Width(s.Fill), s.Height(38), s.Padding(8, 10), s.Radius(8), s.FontSize(13), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
-	fieldLabel = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
-	noteSt     = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
-	errSt      = s.Of(s.FontSize(12), s.TextColor(s.Palette.Danger))
-	ghostBtn   = s.Of(s.Padding(5, 12), s.Radius(8), s.FontSize(12), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Hover(s.Background(s.Palette.SurfaceHover)))
-	primaryBtn = s.Of(s.Padding(5, 14), s.Radius(8), s.FontSize(12), s.FontWeight(s.Bold), s.Background(s.Palette.Text), s.TextColor(s.Palette.Background))
-	smallBtn   = s.Of(s.Padding(4, 10), s.Radius(6), s.FontSize(11), s.FontWeight(s.Medium), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Hover(s.Background(s.Palette.SurfaceHover)))
-	iconBtn    = s.Of(s.Width(28), s.Height(28), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.Palette.SurfaceHover)))
-	removeBtn  = s.Of(s.Width(28), s.Height(28), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.Palette.SurfaceHover)))
-	codeStyle  = s.Of(s.FontSize(26), s.FontWeight(s.Bold), s.TextColor(s.Palette.Text))
-	uriStyle   = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
-	codeBox    = s.Of(s.Width(s.Fill), s.Padding(14), s.Radius(8), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
-	countBadge = s.Of(s.Padding(1, 6), s.Radius(4), s.FontSize(10), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.TextColor(s.Palette.TextMuted))
+	inputSt    = s.Of(s.Width(s.Fill), s.Height(48), s.Padding(10, 14), s.Radius(12), s.FontSize(15), s.Background(theme.MetaStrip))
+	fieldStack = s.Of(s.Gap(8))
+	fieldLabel = s.Of(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
+	noteSt     = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	errSt      = s.Of(s.FontSize(13), s.TextColor(s.Palette.Danger))
+	ghostBtn   = s.Of(s.Height(42), s.Padding(10, 18), s.Radius(11), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
+	primaryBtn = s.Of(s.Height(44), s.Padding(10, 22), s.Radius(11), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Bold), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.AccentHover), s.Y(-1), s.Scale(1.02), s.Shadow(s.BoxShadow{Y: 6, Blur: 16, Color: s.Palette.Accent.Alpha(0.30)})), s.Pressed(s.Y(0), s.Scale(0.97)))
+	smallBtn = s.Of(s.Height(40), s.Padding(8, 16), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Semibold), s.Background(theme.Strip), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
+	iconBtn    = s.Of(s.Width(40), s.Height(40), s.Radius(20), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.94)))
+	removeBtn  = s.Of(s.Width(40), s.Height(40), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.94)))
+	codeBox    = s.Of(s.Width(s.Fill), s.Padding(20), s.Radius(14), s.Background(theme.MetaStrip))
+	codeStyle  = s.Of(s.Font(theme.FontMono), s.FontSize(34), s.FontWeight(s.Bold), s.TextColor(s.Palette.Text))
+	uriStyle   = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	emptyBox   = s.Of(s.Width(s.Fill), s.Padding(34, 24), s.Radius(14), s.Background(theme.MetaStrip), s.Align(s.Center), s.Justify(s.Center))
+	countBadge = s.Of(s.Padding(3, 9), s.Radius(11), s.FontSize(12), s.FontWeight(s.Semibold), s.Background(theme.Strip), s.TextColor(s.Palette.TextMuted))
 )
 
 // Avatar returns the skin-head bitmap for an account, or the initial-letter
@@ -136,21 +151,34 @@ func Dialog(a *appmodel.App) {
 	primitives.Modal(a.AccountsOpen, panel, func() {
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.Row().Style(header).Children(func() {
-				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-					ui.Text("Accounts").Style(s.FontSize(15), s.FontWeight(s.Bold))
+				ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+					ui.Text("Accounts").Style(s.FontSize(22), s.FontWeight(s.Bold))
 					ui.Textf("%d", a.AccountsCount()).Style(countBadge)
 				})
 				ui.ButtonBase().Label("Close accounts").Style(iconBtn).OnClick(func() { a.CloseAccounts() }).Children(func() {
-					ui.Icon(assets.Icon("x")).Style(s.Width(14), s.Height(14))
+					ui.Icon(assets.Icon("x")).Style(s.Width(18), s.Height(18))
 				})
 			})
-			ui.ScrollView().Style(body).Children(func() {
-				activeSection(a)
-				skinCapeSection(a)
-				switchSection(a)
-				addBand(a)
-				ui.Show(func() bool { return a.AccountsState.Get().Error != "" }, func() {
-					ui.Text(func() string { return a.AccountsState.Get().Error }).Style(errSt)
+			ui.Row().Style(bodyRow).Children(func() {
+				ui.Show(func() bool { return activeAccountKey(a) != "" }, func() {
+					ui.Column().Style(passportCol).Children(func() { passportBody(a) })
+				})
+				ui.Column().Style(rightCol).Children(func() {
+					ui.DynamicOn(func() string {
+						if a.AccountsState.Get().Adding {
+							return "add"
+						}
+						return "roster"
+					}, func(mode string) {
+						if mode == "add" {
+							addPane(a)
+							return
+						}
+						rosterPane(a)
+					})
+					ui.Show(func() bool { return a.AccountsState.Get().Error != "" }, func() {
+						ui.Text(func() string { return a.AccountsState.Get().Error }).Style(errSt)
+					})
 				})
 			})
 		})
@@ -158,112 +186,99 @@ func Dialog(a *appmodel.App) {
 	RemoveDialog(a)
 }
 
-func activeSection(a *appmodel.App) {
-	ui.DynamicOn(func() string {
-		for _, acc := range a.Store.Get().Accounts {
-			if acc.Selected {
-				return acc.UUID
+func activeAccountKey(a *appmodel.App) string {
+	for _, acc := range a.Store.Get().Accounts {
+		if acc.Selected {
+			key := acc.UUID + "|" + acc.Username + "|" + acc.DisplayName + "|" + acc.Type
+			if acc.OAuth {
+				key += "|oauth"
 			}
+			return key
 		}
-		return ""
-	}, func(uuid string) {
-		if uuid == "" {
+	}
+	return ""
+}
+
+func accountListKey(a *appmodel.App) string {
+	sig := ""
+	for _, acc := range a.Store.Get().Accounts {
+		sel, oauth := "0", "0"
+		if acc.Selected {
+			sel = "1"
+		}
+		if acc.OAuth {
+			oauth = "1"
+		}
+		sig += acc.UUID + "|" + acc.Username + "|" + acc.DisplayName + "|" + acc.Type + "|" + oauth + "|" + sel + ";"
+	}
+	return sig
+}
+
+func passportBody(a *appmodel.App) {
+	ui.DynamicOn(func() string { return activeAccountKey(a) }, func(key string) {
+		if key == "" {
 			return
 		}
 		var acc services.Account
 		for _, x := range a.Store.Peek().Accounts {
-			if x.UUID == uuid {
+			if x.Selected {
 				acc = x
 				break
 			}
 		}
-		ui.Row().Style(activeCard).Children(func() {
-			Avatar(a, acc, 44)
-			ui.Column().Style(s.Gap(2), s.Grow(1), s.Width(0)).Children(func() {
-				ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
-					ui.Text(displayName(acc)).Style(s.Of(s.FontSize(15), s.FontWeight(s.Bold)))
-					ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {
-						ui.Icon(assets.Icon("check")).Style(s.Width(12), s.Height(12), s.TextColor(s.Palette.Accent))
-						ui.Text("Active").Style(activeSt)
-					})
-				})
-				ui.Text(providerLine(acc)).Style(metaSt)
+		ui.Column().Style(passportAnim).Children(func() {
+			ui.Box().Style(passportPlaque).Children(func() {
+				Avatar(a, acc, 72)
 			})
-		})
-	})
-}
-
-func skinCapeSection(a *appmodel.App) {
-	ui.Show(func() bool {
-		for _, acc := range a.Store.Get().Accounts {
-			if acc.Selected && acc.Type == "microsoft" {
-				return true
-			}
-		}
-		return false
-	}, func() {
-		ui.ButtonBase().Label("Skin & Cape").Style(s.Of(ghostBtn, s.Width(s.Fill))).OnClick(func() {
-			acc := a.ActiveAccount()
-			if acc == nil {
-				return
-			}
-			name := acc.Username
-			if acc.DisplayName != "" {
-				name = acc.DisplayName
-			}
-			uuid := acc.UUID
-			a.CloseAccounts()
-			a.OpenSkinCape(uuid, name)
-		}).Children(func() {
-			ui.Text("Skin & Cape")
-		})
-	})
-}
-
-func switchSection(a *appmodel.App) {
-	ui.Column().Style(s.Gap(8)).Children(func() {
-		ui.Text("Switch identity").Style(sectionTtl)
-		ui.DynamicOn(func() string {
-			accs := a.Store.Get().Accounts
-			sig := ""
-			for _, acc := range accs {
-				sel := "0"
-				if acc.Selected {
-					sel = "1"
-				}
-				sig += acc.UUID + "|" + acc.Username + "|" + acc.Type + "|" + sel + "|"
-			}
-			return sig
-		}, func(sig string) {
-			list := a.Store.Peek().Accounts
-			if len(list) == 0 {
-				ui.Box().Style(s.Width(s.Fill), s.Height(90), s.Radius(8), s.BorderWidth(1), s.BorderStyle(s.Dashed), s.BorderColor(s.Palette.Border), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-					ui.Text("No identities yet. Add one below to start playing.").Style(smallMutedText())
+			ui.Column().Style(s.Gap(4), s.Align(s.Center)).Children(func() {
+				ui.Text(displayName(acc)).Style(passportName, s.MaxLines(2))
+				ui.Text(providerLine(acc)).Style(passportMeta)
+			})
+			ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(func() {
+				ui.Icon(assets.Icon("check")).Style(s.Width(14), s.Height(14), s.TextColor(s.Palette.Accent))
+				ui.Text("Active").Style(activeSt)
+			})
+			if acc.Type == "microsoft" {
+				ui.ButtonBase().Label("Skin & Cape").Style(skinBtn).OnClick(func() {
+					name := acc.Username
+					if acc.DisplayName != "" {
+						name = acc.DisplayName
+					}
+					a.CloseAccounts()
+					a.OpenSkinCape(acc.UUID, name)
+				}).Children(func() {
+					ui.Text("Skin & Cape")
 				})
-				return
 			}
-			for i := 0; i < len(list); i += 2 {
-				first := list[i]
-				var second *services.Account
-				if i+1 < len(list) {
-					second = &list[i+1]
+		})
+	})
+}
+
+func rosterPane(a *appmodel.App) {
+	ui.Column().Style(paneAnim).Children(func() {
+		ui.Text("Switch identity").Style(sectionTtl)
+		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.Height(0)).Children(func() {
+			ui.DynamicOn(func() string { return accountListKey(a) }, func(sig string) {
+				list := a.Store.Peek().Accounts
+				if len(list) == 0 {
+					ui.Box().Style(emptyBox).Children(func() {
+						ui.Text("No identities yet. Add one below to start playing.").Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
+					})
+					return
 				}
-				ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Start)).Children(func() {
-					accountRow(a, first)
-					if second != nil {
-						accountRow(a, *second)
+				ui.Column().Style(rosterList).Children(func() {
+					for _, acc := range list {
+						accountRow(a, acc)
 					}
 				})
-			}
-			ui.ButtonBase().Label("Add account").Style(addTile).OnClick(func() { a.OpenAddBand() }).Children(func() {
-				ui.Icon(assets.Icon("plus")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
-				ui.Text("Add account").Style(smallMutedText())
 			})
+		})
+		ui.ButtonBase().Label("Add account").Style(addTile).OnClick(func() { a.OpenAddBand() }).Children(func() {
+			ui.Icon(assets.Icon("plus")).Style(s.Width(18), s.Height(18), s.TextColor(s.Palette.TextMuted))
+			ui.Text("Add account").Style(s.FontSize(14), s.FontWeight(s.Semibold))
 		})
 	})
 }
-
-func smallMutedText() s.Attr { return s.FontSize(12) }
 
 func accountRow(a *appmodel.App, acc services.Account) {
 	st := rowCard
@@ -271,14 +286,17 @@ func accountRow(a *appmodel.App, acc services.Account) {
 		st = s.Of(rowCard, rowActive)
 	}
 	ui.Row().Style(st).Children(func() {
-		Avatar(a, acc, 36)
-		ui.Column().Style(s.Gap(2), s.Grow(1), s.Width(0)).Children(func() {
-			ui.Text(displayName(acc)).Style(nameSt)
-			ui.Text(providerLine(acc)).Style(metaSt)
+		if acc.Selected {
+			ui.Box().Style(markerOn)
+		}
+		Avatar(a, acc, 44)
+		ui.Column().Style(s.Gap(3), s.Grow(1), s.MinWidth(0)).Children(func() {
+			ui.Text(displayName(acc)).Style(nameSt, s.MaxLines(1))
+			ui.Text(providerLine(acc)).Style(metaSt, s.MaxLines(1))
 		})
 		ui.Show(func() bool { return acc.Selected }, func() {
-			ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {
-				ui.Icon(assets.Icon("check")).Style(s.Width(12), s.Height(12), s.TextColor(s.Palette.Accent))
+			ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(func() {
+				ui.Icon(assets.Icon("check")).Style(s.Width(14), s.Height(14), s.TextColor(s.Palette.Accent))
 				ui.Text("Active").Style(activeSt)
 			})
 		}, func() {
@@ -291,82 +309,81 @@ func accountRow(a *appmodel.App, acc services.Account) {
 		ui.ButtonBase().Label("Remove " + displayName(acc)).Style(removeBtn).Disabled(func() bool {
 			return a.AccountsState.Get().Busy || len(a.AccountListPeek()) <= 1
 		}).OnClick(func() { a.RequestRemove(acc) }).Children(func() {
-			ui.Icon(assets.Icon("trash")).Style(s.Width(14), s.Height(14), s.TextColor(s.Palette.TextMuted))
+			ui.Icon(assets.Icon("trash")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
 		})
 	})
 }
 
-func addBand(a *appmodel.App) {
-	ui.Show(func() bool { return a.AccountsState.Get().Adding }, func() {
-		ui.Column().Style(bandBox).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
-				ui.Text("Add account").Style(sectionTtl)
-				ui.ButtonBase().Label("Hide add account").Style(iconBtn).OnClick(func() { a.HideAddBand() }).Children(func() {
-					ui.Icon(assets.Icon("x")).Style(s.Width(12), s.Height(12))
+func addPane(a *appmodel.App) {
+	ui.Column().Style(paneAnim).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12)).Children(func() {
+			ui.Text("Add account").Style(sectionTtl)
+			ui.ButtonBase().Label("Hide add account").Style(iconBtn).OnClick(func() { a.HideAddBand() }).Children(func() {
+				ui.Icon(assets.Icon("x")).Style(s.Width(18), s.Height(18))
+			})
+		})
+		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.Height(0)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
+				ui.Show(func() bool { return a.AccountsState.Get().DeviceSource != "" }, func() {
+					devicePanel(a)
+				}, func() {
+					addProviderForm(a)
 				})
 			})
-			ui.Show(func() bool { return a.AccountsState.Get().DeviceSource == "" }, func() {
-				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true)).Children(func() {
-					providerGroup(a)
-					ui.Show(func() bool { return a.AccountsState.Get().Type == "ely.by" }, func() {
-						ui.Row().Style(groupBox).Children(func() {
-							segButton("Browser", a.AccountsState.Peek().ElyMethod == "browser", func() { a.SetElyMethod("browser") })
-							segButton("Password", a.AccountsState.Peek().ElyMethod == "password", func() { a.SetElyMethod("password") })
-						})
+		})
+	})
+}
+
+func addProviderForm(a *appmodel.App) {
+	ui.DynamicOn(func() string {
+		st := a.AccountsState.Get()
+		return st.Type + "/" + st.ElyMethod + "/" + st.MsMethod
+	}, func(key string) {
+		st := a.AccountsState.Peek()
+		ui.Column().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center), s.Wrap(true)).Children(func() {
+				providerGroup(a, st.Type)
+				if st.Type == "ely.by" {
+					ui.Row().Style(segRow).Children(func() {
+						segButton("Browser", st.ElyMethod == "browser", func() { a.SetElyMethod("browser") })
+						segButton("Password", st.ElyMethod == "password", func() { a.SetElyMethod("password") })
 					})
-				})
+				}
 			})
-			ui.Show(func() bool { return a.AccountsState.Get().DeviceSource != "" }, func() {
-				devicePanel(a)
-			}, func() {
-				providerForm(a)
-			})
+			providerFormBody(a, st)
 		})
 	})
 }
 
-func providerGroup(a *appmodel.App) {
-	st := a.AccountsState.Peek()
-	ui.Row().Style(groupBox).Children(func() {
+func providerGroup(a *appmodel.App, active string) {
+	ui.Row().Style(segRow).Children(func() {
 		for _, prov := range []struct{ id, label string }{
 			{"offline", "Offline"},
 			{"ely.by", "Ely.by"},
 			{"microsoft", "Microsoft"},
 		} {
 			id := prov.id
-			segButton(prov.label, st.Type == id, func() { a.SetAccountType(id) })
+			segButton(prov.label, active == id, func() { a.SetAccountType(id) })
 		}
 	})
 }
 
 func segButton(label string, active bool, fn func()) {
-	st := segOff
+	st := s.Of(segBtn, segOff)
 	if active {
-		st = s.Of(segBtn, segOn)
-	} else {
-		st = s.Of(segBtn, segOff)
+		st = s.Of(segBtn, segBtnOn)
 	}
 	ui.ButtonBase().Label(label).Style(st).OnClick(fn).Children(func() {
 		ui.Text(label)
 	})
 }
 
-func providerForm(a *appmodel.App) {
-	ui.DynamicOn(func() string {
-		s := a.AccountsState.Get()
-		return s.Type + "/" + s.ElyMethod + "/" + s.MsMethod
-	}, func(key string) {
-		st := a.AccountsState.Peek()
-		providerFormBody(a, st)
-	})
-}
-
 func providerFormBody(a *appmodel.App, st appmodel.AccountState) {
 	switch st.Type {
 	case "microsoft":
-		ui.Column().Style(s.Gap(8)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
 			ui.Show(func() bool { return !st.Busy }, func() {
-				ui.Row().Style(groupBox).Children(func() {
+				ui.Row().Style(segRow).Children(func() {
 					segButton("Browser", st.MsMethod == "browser", func() { a.SetMsMethod("browser") })
 					segButton("Device code", st.MsMethod == "device", func() { a.SetMsMethod("device") })
 				})
@@ -380,12 +397,12 @@ func providerFormBody(a *appmodel.App, st appmodel.AccountState) {
 		})
 	case "ely.by":
 		if st.ElyMethod == "browser" {
-			ui.Column().Style(s.Gap(8)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
 				note("Opens the Ely.by page in your browser. Your password never enters the launcher, and the code expires after 10 minutes.")
 				submitRow(a, st)
 			})
 		} else {
-			ui.Column().Style(s.Gap(8)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
 				field(a, "Email or username", st.Username, false, func(v string) { a.SetAccountUsername(v) })
 				field(a, "Password", "", true, func(v string) { a.SetAccountPassword(v) })
 				note("Session is stored safely on this device. Password sign-in skips 2FA, use Browser for that.")
@@ -393,7 +410,7 @@ func providerFormBody(a *appmodel.App, st appmodel.AccountState) {
 			})
 		}
 	default: // offline
-		ui.Column().Style(s.Gap(8)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
 			field(a, "Username", st.Username, false, func(v string) { a.SetAccountUsername(v) })
 			note("Username only. The profile never leaves this device.")
 			submitRow(a, st)
@@ -402,7 +419,7 @@ func providerFormBody(a *appmodel.App, st appmodel.AccountState) {
 }
 
 func submitRow(a *appmodel.App, st appmodel.AccountState) {
-	ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(10)).Children(func() {
 		ui.Show(func() bool { return st.Busy }, func() {
 			ui.ButtonBase().Label("Cancel").Style(ghostBtn).OnClick(func() { a.CancelWaiting() }).Children(func() {
 				ui.Text("Cancel")
@@ -417,7 +434,7 @@ func submitRow(a *appmodel.App, st appmodel.AccountState) {
 }
 
 func field(a *appmodel.App, label, initial string, password bool, set func(string)) {
-	ui.Column().Style(s.Gap(4)).Children(func() {
+	ui.Column().Style(fieldStack).Children(func() {
 		ui.Text(label).Style(fieldLabel)
 		sig := ui.NewSignal(initial)
 		primed := false
@@ -446,10 +463,10 @@ func devicePanel(a *appmodel.App) {
 		}
 		return "Ely.by"
 	}
-	ui.Column().Style(s.Gap(10)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
 		ui.Box().Style(codeBox).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Align(s.Start), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
-				ui.Column().Style(s.Gap(4), s.Grow(1), s.Width(0)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Start), s.Justify(s.SpaceBetween), s.Gap(12)).Children(func() {
+				ui.Column().Style(s.Gap(6), s.Grow(1), s.MinWidth(0)).Children(func() {
 					ui.Text(func() string { return "Enter this code on " + srcLabel() }).Style(metaSt)
 					ui.Text(func() string { return a.AccountsState.Get().UserCode }).Style(codeStyle)
 					ui.Text(func() string { return a.AccountsState.Get().URI }).Style(uriStyle)
@@ -461,9 +478,9 @@ func devicePanel(a *appmodel.App) {
 					a.CopyUserCode()
 				}).Children(func() {
 					ui.Show(func() bool { return a.AccountsState.Get().Copied }, func() {
-						ui.Icon(assets.Icon("check")).Style(s.Width(14), s.Height(14), s.TextColor(s.Palette.Accent))
+						ui.Icon(assets.Icon("check")).Style(s.Width(18), s.Height(18), s.TextColor(s.Palette.Accent))
 					}, func() {
-						ui.Icon(assets.Icon("copy")).Style(s.Width(14), s.Height(14))
+						ui.Icon(assets.Icon("copy")).Style(s.Width(18), s.Height(18))
 					})
 				})
 			})
@@ -474,11 +491,11 @@ func devicePanel(a *appmodel.App) {
 				return 0
 			}
 			return float64(s.Remaining) / float64(s.TotalSeconds)
-		}).Label("Code time remaining").Style(s.Height(4))
+		}).Label("Code time remaining").Style(s.Height(8), s.Radius(4))
 		ui.Text(func() string {
 			s := a.AccountsState.Get()
 			return "Code expires in " + formatSeconds(s.Remaining)
-		}).Style(metaSt)
+		}).Style(s.Of(s.FontSize(14), s.FontWeight(s.Medium)))
 		ui.Text(func() string {
 			s := a.AccountsState.Get()
 			if s.DeviceSource == "microsoft" {
@@ -491,13 +508,13 @@ func devicePanel(a *appmodel.App) {
 				return "Browser opened. Waiting for approval on Ely.by."
 			}
 			return "Open the page manually. Waiting for approval on Ely.by."
-		}).Style(metaSt)
-		ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
+		}).Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(10), s.Wrap(true)).Children(func() {
 			ui.ButtonBase().Label("Cancel").Style(ghostBtn).OnClick(func() { a.CancelWaiting() }).Children(func() {
 				ui.Text("Cancel")
 			})
-			ui.Row().Style(s.Gap(8)).Children(func() {
-				ui.ButtonBase().Label("Open page again").Style(ghostBtn).OnClick(func() { a.OpenDevicePage() }).Children(func() {
+			ui.Row().Style(s.Gap(10), s.Align(s.Center), s.Wrap(true)).Children(func() {
+				ui.ButtonBase().Label("Open page again").Style(primaryBtn).OnClick(func() { a.OpenDevicePage() }).Children(func() {
 					ui.Text("Open page again")
 				})
 				ui.Show(func() bool { return a.AccountsState.Get().DeviceSource == "ely.by" }, func() {
@@ -511,9 +528,9 @@ func devicePanel(a *appmodel.App) {
 }
 
 func note(msg string) {
-	ui.Row().Style(s.Gap(6), s.Align(s.Start)).Children(func() {
-		ui.Icon(assets.Icon("lock")).Style(s.Width(12), s.Height(12), s.TextColor(s.Palette.TextMuted))
-		ui.Text(msg).Style(noteSt)
+	ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Start)).Children(func() {
+		ui.Icon(assets.Icon("lock")).Style(s.Width(15), s.Height(15), s.TextColor(s.Palette.TextMuted))
+		ui.Text(msg).Style(noteSt, s.Grow(1), s.MinWidth(0))
 	})
 }
 
@@ -563,6 +580,3 @@ func RemoveDialog(a *appmodel.App) {
 		ui.AlertButton{Label: "Remove", Destructive: true, OnClick: func() { a.ConfirmRemove() }},
 	)
 }
-
-var _ = time.Second
-var _ = theme.Card
