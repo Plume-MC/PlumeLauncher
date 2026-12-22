@@ -89,7 +89,6 @@ func TestSettingsNewControlsPresent(t *testing.T) {
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("untracked reads: %v", u)
 	}
-	return
 	if err := tt.Click("Java"); err != nil {
 		t.Fatal(err)
 	}
