@@ -11,7 +11,8 @@ var (
 		s.Padding(8, 14), s.Radius(8), s.Gap(6),
 		s.Background(s.Palette.Surface),
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
-		s.Pressed(s.Background(s.Palette.SurfacePressed)),
+		s.Pressed(s.Background(s.Palette.SurfacePressed), s.Scale(0.98)),
+		FadeAnimate,
 	)
 	btnPrimary = s.Of(s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText))
 	btnSm      = s.Of(s.Padding(4, 10))
