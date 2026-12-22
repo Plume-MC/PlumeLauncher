@@ -98,3 +98,95 @@ func TestDevicePanelCountdown(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestPasswordStartsHiddenWithRevealToggle(t *testing.T) {
+	a := appmodel.NewApp()
+	a.OpenAccounts()
+	a.OpenAddBand()
+	a.SetAccountType("ely.by")
+	a.SetElyMethod("password")
+	tt := ui.NewTester(func() { Dialog(a) }, 1024, 900)
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleButton, "Show password"); !ok {
+		t.Fatalf("password reveal toggle missing, texts %q", tt.Texts())
+	}
+	if err := tt.Click("Show password"); err != nil {
+		t.Fatalf("click reveal: %v", err)
+	}
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleButton, "Hide password"); !ok {
+		t.Fatalf("toggle must switch to Hide password, texts %q", tt.Texts())
+	}
+	if err := tt.Click("Hide password"); err != nil {
+		t.Fatalf("click hide: %v", err)
+	}
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleButton, "Show password"); !ok {
+		t.Fatalf("toggle must return to Show password, texts %q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}
+
+func TestBrowserWaitingCanCancel(t *testing.T) {
+	a := appmodel.NewApp()
+	a.OpenAccounts()
+	a.OpenAddBand()
+	a.SetAccountType("microsoft")
+	a.SetMsMethod("browser")
+	a.AccountsState.Update(func(s appmodel.AccountState) appmodel.AccountState {
+		s.Busy = true
+		return s
+	})
+	tt := ui.NewTester(func() { Dialog(a) }, 1024, 900)
+	tt.Frame()
+	if !tt.HasText("Browser opened. Waiting for approval on Microsoft.") {
+		t.Fatalf("browser waiting panel missing, texts %q", tt.Texts())
+	}
+	if err := tt.Click("Cancel"); err != nil {
+		t.Fatalf("cancel browser sign-in: %v", err)
+	}
+	tt.Frame()
+	if a.AccountsState.Peek().Busy {
+		t.Fatal("cancel must clear busy state")
+	}
+	if !tt.HasText("Continue with Microsoft") {
+		t.Fatalf("cancel must return to the sign-in form, texts %q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}
+
+func TestDeviceCodeCancelClearsWaiting(t *testing.T) {
+	a := appmodel.NewApp()
+	a.OpenAccounts()
+	a.AccountsState.Update(func(s appmodel.AccountState) appmodel.AccountState {
+		s.Adding = true
+		s.Busy = true
+		s.DeviceSource = "microsoft"
+		s.DeviceCode = "dev"
+		s.UserCode = "ABCD-1234"
+		s.URI = "https://www.microsoft.com/link"
+		s.TotalSeconds = 900
+		s.Remaining = 899
+		return s
+	})
+	tt := ui.NewTester(func() { Dialog(a) }, 1024, 900)
+	tt.Frame()
+	if err := tt.Click("Cancel"); err != nil {
+		t.Fatalf("cancel device code: %v", err)
+	}
+	tt.Frame()
+	st := a.AccountsState.Peek()
+	if st.Busy || st.DeviceSource != "" || st.UserCode != "" || st.URI != "" {
+		t.Fatalf("device waiting state not cleared: %+v", st)
+	}
+	if !tt.HasText("Add offline profile") {
+		t.Fatalf("cancel must return to the add form, texts %q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}

@@ -68,6 +68,8 @@ type App struct {
 	RemoveOpen          *ui.Signal[bool]
 	deviceGen           int
 	deviceGenCancel     func()
+	browserLoginGen     int
+	browserLoginCancel  func()
 }
 
 // NewApp builds the model empty; callers fill it from services.

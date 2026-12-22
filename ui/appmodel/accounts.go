@@ -1,6 +1,7 @@
 package appmodel
 
 import (
+	"context"
 	"encoding/base64"
 	"strings"
 	"time"
@@ -123,10 +124,13 @@ func (a *App) OpenAccounts() {
 // CloseAccounts closes the dialog and cancels any device flow.
 func (a *App) CloseAccounts() {
 	a.cancelDevice()
+	a.cancelBrowserLogin()
 	a.AccountsState.Update(func(s AccountState) AccountState {
 		s.Open = false
 		s.Adding = false
 		s.Password = ""
+		s.Busy = false
+		s.Error = ""
 		return s
 	})
 	a.AccountsOpen.Set(false)
@@ -214,7 +218,14 @@ func (a *App) OpenAddBand() {
 // HideAddBand hides the form and cancels a device flow.
 func (a *App) HideAddBand() {
 	a.cancelDevice()
-	a.AccountsState.Update(func(s AccountState) AccountState { s.Adding = false; s.Error = ""; return s })
+	a.cancelBrowserLogin()
+	a.AccountsState.Update(func(s AccountState) AccountState {
+		s.Adding = false
+		s.Password = ""
+		s.Busy = false
+		s.Error = ""
+		return s
+	})
 }
 
 // SelectAccountByUUID switches the active account.
@@ -326,10 +337,21 @@ func (a *App) addPasswordAccount() {
 }
 
 func (a *App) startBrowserLogin() {
+	a.cancelBrowserLogin()
+	gen := a.browserLoginGen
+	ctx, cancel := context.WithCancel(context.Background())
+	a.browserLoginCancel = cancel
 	a.AccountsState.Update(func(s AccountState) AccountState { s.Busy = true; s.Error = ""; return s })
 	go func() {
-		_, err := a.Accounts.LoginMicrosoft()
-		a.post(func() { a.finishAdd(err) })
+		defer cancel()
+		_, err := a.Accounts.LoginMicrosoftContext(ctx)
+		a.post(func() {
+			if a.browserLoginGen != gen {
+				return
+			}
+			a.browserLoginCancel = nil
+			a.finishAdd(err)
+		})
 	}()
 }
 
@@ -369,16 +391,27 @@ func (a *App) cancelDevice() {
 	a.AccountsState.Update(func(s AccountState) AccountState {
 		s.DeviceSource = ""
 		s.DeviceCode = ""
-		if s.Busy && s.DeviceSource == "" {
-			// keep busy flag to callers that cancel explicitly
-		}
+		s.UserCode = ""
+		s.URI = ""
+		s.BrowserOK = false
+		s.TotalSeconds = 0
+		s.Remaining = 0
 		return s
 	})
+}
+
+func (a *App) cancelBrowserLogin() {
+	a.browserLoginGen++
+	if a.browserLoginCancel != nil {
+		a.browserLoginCancel()
+		a.browserLoginCancel = nil
+	}
 }
 
 // CancelWaiting cancels an in-flight browser/device sign-in.
 func (a *App) CancelWaiting() {
 	a.cancelDevice()
+	a.cancelBrowserLogin()
 	a.AccountsState.Update(func(s AccountState) AccountState { s.Busy = false; s.Error = ""; return s })
 }
 

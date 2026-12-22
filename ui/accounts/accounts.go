@@ -11,12 +11,14 @@ import (
 	"plumelauncher/ui/primitives"
 	"plumelauncher/ui/theme"
 
+	"github.com/egoist/mygo/plugins/glass"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 var (
-	panel          = s.Of(s.Width(1040), s.MaxWidth(s.Percent(94)), s.Height(610), s.MaxHeight(s.Percent(90)), s.MinHeight(500), s.Radius(18), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}))
+	modalBackdrop  = s.Of(s.Position(s.Absolute), s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center))
+	panel          = s.Of(s.Width(1040), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(90)), s.Radius(18), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}))
 	header         = s.Of(s.Width(s.Fill), s.Padding(18, 28), s.Align(s.Center), s.Justify(s.SpaceBetween))
 	bodyRow        = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0))
 	passportCol    = s.Of(s.Width(296), s.Height(s.Fill), s.Padding(24), s.Background(theme.Sidebar), s.Justify(s.Center))
@@ -58,6 +60,8 @@ var (
 	iconBtn    = s.Of(s.Width(40), s.Height(40), s.Radius(20), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.94)))
 	removeBtn  = s.Of(s.Width(40), s.Height(40), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.94)))
 	codeBox    = s.Of(s.Width(s.Fill), s.Padding(20), s.Radius(14), s.Background(theme.MetaStrip))
+	waitCard   = s.Of(s.Width(s.Fill), s.Padding(20), s.Radius(14), s.Background(theme.MetaStrip))
+	eyeBtn     = s.Of(s.Width(48), s.Height(48), s.Radius(12), s.Align(s.Center), s.Justify(s.Center), s.Background(theme.MetaStrip), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.96)))
 	codeStyle  = s.Of(s.Font(theme.FontMono), s.FontSize(34), s.FontWeight(s.Bold), s.TextColor(s.Palette.Text))
 	uriStyle   = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 	emptyBox   = s.Of(s.Width(s.Fill), s.Padding(34, 24), s.Radius(14), s.Background(theme.MetaStrip), s.Align(s.Center), s.Justify(s.Center))
@@ -148,7 +152,9 @@ func displayName(acc services.Account) string {
 
 // Dialog is the Accounts modal.
 func Dialog(a *appmodel.App) {
-	primitives.Modal(a.AccountsOpen, panel, func() {
+	ui.DialogBase(a.AccountsOpen, func(backdrop, panelEl ui.Element) {
+		backdrop.Style(modalBackdrop).Material(glass.Blur{Radius: 14})
+		panelEl.Style(panel, s.Height(func() float32 { return accountPanelHeight(a) }), primitives.PanelEnter, primitives.PanelExit, ui.Animate(&ui.Transition{Animation: primitives.AnimPanel, Height: true, Pose: true, Opacity: true}))
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.Row().Style(header).Children(func() {
 				ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
@@ -184,6 +190,37 @@ func Dialog(a *appmodel.App) {
 		})
 	})
 	RemoveDialog(a)
+}
+
+func browserLoginWaiting(st appmodel.AccountState) bool {
+	return st.Busy && st.DeviceSource == "" && st.Type == "microsoft" && st.MsMethod == "browser"
+}
+
+func accountPanelHeight(a *appmodel.App) float32 {
+	st := a.AccountsState.Get()
+	if st.Adding {
+		switch {
+		case st.DeviceSource != "":
+			return 480
+		case browserLoginWaiting(st):
+			return 450
+		case st.Type == "ely.by" && st.ElyMethod == "password":
+			return 540
+		default:
+			return 410
+		}
+	}
+	h := 240 + 78*len(a.Store.Get().Accounts)
+	if st.Error != "" {
+		h += 30
+	}
+	if h < 410 {
+		h = 410
+	}
+	if h > 610 {
+		h = 610
+	}
+	return float32(h)
 }
 
 func activeAccountKey(a *appmodel.App) string {
@@ -327,7 +364,11 @@ func addPane(a *appmodel.App) {
 				ui.Show(func() bool { return a.AccountsState.Get().DeviceSource != "" }, func() {
 					devicePanel(a)
 				}, func() {
-					addProviderForm(a)
+					ui.Show(func() bool { return browserLoginWaiting(a.AccountsState.Get()) }, func() {
+						browserWaitPanel(a)
+					}, func() {
+						addProviderForm(a)
+					})
 				})
 			})
 		})
@@ -343,10 +384,16 @@ func addProviderForm(a *appmodel.App) {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center), s.Wrap(true)).Children(func() {
 				providerGroup(a, st.Type)
-				if st.Type == "ely.by" {
+				switch st.Type {
+				case "ely.by":
 					ui.Row().Style(segRow).Children(func() {
 						segButton("Browser", st.ElyMethod == "browser", func() { a.SetElyMethod("browser") })
 						segButton("Password", st.ElyMethod == "password", func() { a.SetElyMethod("password") })
+					})
+				case "microsoft":
+					ui.Row().Style(segRow).Children(func() {
+						segButton("Browser", st.MsMethod == "browser", func() { a.SetMsMethod("browser") })
+						segButton("Device code", st.MsMethod == "device", func() { a.SetMsMethod("device") })
 					})
 				}
 			})
@@ -382,12 +429,6 @@ func providerFormBody(a *appmodel.App, st appmodel.AccountState) {
 	switch st.Type {
 	case "microsoft":
 		ui.Column().Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
-			ui.Show(func() bool { return !st.Busy }, func() {
-				ui.Row().Style(segRow).Children(func() {
-					segButton("Browser", st.MsMethod == "browser", func() { a.SetMsMethod("browser") })
-					segButton("Device code", st.MsMethod == "device", func() { a.SetMsMethod("device") })
-				})
-			})
 			if st.MsMethod == "device" {
 				note("Shows a code to enter on the Microsoft website. Useful when no browser is available.")
 			} else {
@@ -420,11 +461,6 @@ func providerFormBody(a *appmodel.App, st appmodel.AccountState) {
 
 func submitRow(a *appmodel.App, st appmodel.AccountState) {
 	ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(10)).Children(func() {
-		ui.Show(func() bool { return st.Busy }, func() {
-			ui.ButtonBase().Label("Cancel").Style(ghostBtn).OnClick(func() { a.CancelWaiting() }).Children(func() {
-				ui.Text("Cancel")
-			})
-		})
 		ui.ButtonBase().Label(st.SubmitLabel()).Style(primaryBtn).Disabled(func() bool {
 			return a.AccountsState.Get().SubmitDisabled()
 		}).OnClick(func() { a.SubmitAccount() }).Children(func() {
@@ -444,15 +480,48 @@ func field(a *appmodel.App, label, initial string, password bool, set func(strin
 			}
 		})
 		ui.Watch(func() string { return sig.Get() }, func(v string, _ string) { primed = true })
+		if password {
+			show := ui.NewSignal(false)
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+				el := ui.TextInputBase(sig)
+				el.Element.Style(inputSt, s.Grow(1), s.Width(0))
+				el.Label(label)
+				el.OnSubmit(func() { a.SubmitAccount() })
+				el.Password(func() bool { return !show.Get() })
+				ui.ButtonBase().Label(func() string {
+					if show.Get() {
+						return "Hide password"
+					}
+					return "Show password"
+				}).Style(eyeBtn).OnClick(func() { show.Set(!show.Peek()) }).Children(func() {
+					ui.Show(func() bool { return show.Get() }, func() {
+						ui.Icon(assets.Icon("eye-off")).Style(s.Width(18), s.Height(18))
+					}, func() {
+						ui.Icon(assets.Icon("eye")).Style(s.Width(18), s.Height(18))
+					})
+				})
+			})
+			return
+		}
 		el := ui.TextInputBase(sig)
 		el.Element.Style(inputSt)
 		el.Label(label)
 		el.OnSubmit(func() { a.SubmitAccount() })
-		if password {
-			el.Password(true)
-		} else {
-			el.Placeholder("Player")
-		}
+		el.Placeholder("Player")
+	})
+}
+
+func browserWaitPanel(a *appmodel.App) {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
+		ui.Box().Style(waitCard).Children(func() {
+			ui.Text("Browser opened. Waiting for approval on Microsoft.").Style(s.FontSize(18), s.FontWeight(s.Semibold))
+		})
+		ui.ProgressBar(-1.0).Label("Microsoft browser sign-in").Style(s.Height(8), s.Radius(4))
+		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Start), s.Gap(10)).Children(func() {
+			ui.ButtonBase().Label("Cancel").Style(ghostBtn).OnClick(func() { a.CancelWaiting() }).Children(func() {
+				ui.Text("Cancel")
+			})
+		})
 	})
 }
 

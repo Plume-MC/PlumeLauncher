@@ -191,22 +191,34 @@ func parseMicrosoftCallback(r *http.Request) (string, error) {
 // keyring storage run after the code arrives. The wait is bounded by
 // msLoginTimeout so the frontend promise always resolves.
 func (s *AccountService) LoginMicrosoft() (*Account, error) {
+	return s.LoginMicrosoftContext(context.Background())
+}
+
+// LoginMicrosoftContext is LoginMicrosoft with a caller-owned context so the
+// UI can cancel a browser sign-in that is still waiting for the redirect.
+func (s *AccountService) LoginMicrosoftContext(parent context.Context) (*Account, error) {
+	if err := parent.Err(); err != nil {
+		return nil, NewCancelledError("Microsoft login cancelled")
+	}
 	timeout := s.MicrosoftLoginTimeout
 	if timeout <= 0 {
 		timeout = 5 * time.Minute
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
 
 	msToken, err := auth.EntraPKCELogin(ctx, platform.OpenBrowserURL)
 	if err != nil {
-		if errors.Is(err, auth.ErrLoginCancelled) {
+		if errors.Is(err, auth.ErrLoginCancelled) || errors.Is(ctx.Err(), context.Canceled) || errors.Is(parent.Err(), context.Canceled) {
 			return nil, NewCancelledError("Microsoft login cancelled")
 		}
 		return nil, NewUpstreamError("Microsoft sign-in failed. Try again.")
 	}
 	creds, err := auth.EntraCompleteLogin(ctx, msToken, s.tokenStore())
 	if err != nil {
+		if errors.Is(ctx.Err(), context.Canceled) || errors.Is(parent.Err(), context.Canceled) {
+			return nil, NewCancelledError("Microsoft login cancelled")
+		}
 		return nil, microsoftLoginError(err)
 	}
 	return s.upsertMicrosoftAccount(creds)
