@@ -350,32 +350,43 @@ func javaTab(a *appmodel.App) {
 			ui.Show(func() bool { return len(a.Settings.Get().JavaList) == 0 && !a.Settings.Get().JavaScanning }, func() {
 				ui.Text("No Java found. Download one below or paste a path.").Style(smallMuted)
 			}, func() {
-				ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
-					for _, j := range a.Settings.Peek().JavaList {
-						jp, ver, major, src := j.Path, j.Version, j.Major, j.Source
-						ui.Row().Style(javaRow).Children(func() {
-							ui.Column().Style(s.Gap(2), s.Grow(1)).Children(func() {
-								ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-									ui.Text("Java "+ver).Style(s.FontSize(12), s.FontWeight(s.Bold))
-									ui.Show(func() bool { return src != "" }, func() {
-										ui.Text(src).Style(badgeSt)
-									})
-									ui.Show(func() bool { return a.Settings.Get().Draft.DefaultJavaPath == jp }, func() {
-										ui.Text("Selected").Style(badgeSel)
-									})
-								})
-								ui.Text(appmodel.JavaRangeLabel(major)).Style(s.Of(s.FontSize(10), s.TextColor(s.Palette.TextMuted)))
-								ui.Text(jp).Style(monoSt)
-							})
-							ui.ButtonBase().Label("Use " + ver + " as default").Style(smallBtn).Disabled(func() bool {
-								return a.Settings.Get().Draft.DefaultJavaPath == jp
-							}).OnClick(func() {
-								a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultJavaPath = jp })
-							}).Children(func() {
-								ui.Text("Use as default")
-							})
-						})
+				// Rebuild the rows when the scanned list changes: the
+				// list is a snapshot read, so without this key a rescan
+				// only shows after leaving and re-entering the tab.
+				ui.DynamicOn(func() string {
+					sig := ""
+					for _, j := range a.Settings.Get().JavaList {
+						sig += j.Path + "|" + j.Version + "|" + j.Source + ";"
 					}
+					return sig
+				}, func(string) {
+					ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
+						for _, j := range a.Settings.Peek().JavaList {
+							jp, ver, major, src := j.Path, j.Version, j.Major, j.Source
+							ui.Row().Style(javaRow).Children(func() {
+								ui.Column().Style(s.Gap(2), s.Grow(1)).Children(func() {
+									ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+										ui.Text("Java "+ver).Style(s.FontSize(12), s.FontWeight(s.Bold))
+										ui.Show(func() bool { return src != "" }, func() {
+											ui.Text(src).Style(badgeSt)
+										})
+										ui.Show(func() bool { return a.Settings.Get().Draft.DefaultJavaPath == jp }, func() {
+											ui.Text("Selected").Style(badgeSel)
+										})
+									})
+									ui.Text(appmodel.JavaRangeLabel(major)).Style(s.Of(s.FontSize(10), s.TextColor(s.Palette.TextMuted)))
+									ui.Text(jp).Style(monoSt)
+								})
+								ui.ButtonBase().Label("Use " + ver + " as default").Style(smallBtn).Disabled(func() bool {
+									return a.Settings.Get().Draft.DefaultJavaPath == jp
+								}).OnClick(func() {
+									a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultJavaPath = jp })
+								}).Children(func() {
+									ui.Text("Use as default")
+								})
+							})
+						}
+					})
 				})
 			})
 			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
