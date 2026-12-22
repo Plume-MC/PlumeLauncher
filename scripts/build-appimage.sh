@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
+# Wraps the MyGo Linux build (make linux) as an AppImage.
+# The AppImage decision itself is ADR-M10/Fase 13; this script only
+# adapts the old Wails-era packager to the MyGo output layout.
 set -euo pipefail
 
 APP_NAME="plume-launcher"
-VERSION="${VERSION:-1.1.0}"
-BUILD_DIR="bin"
+VERSION="${VERSION:-1.2.0}"
+SRC_DIR="build/linux-amd64"
 APPIMAGE_TOOL="build/tools/appimagetool-x86_64.AppImage"
 APPIMAGE_OUT="build/AppImage-out"
 DIST_DIR="bin"
 
-if [ ! -f "$BUILD_DIR/$APP_NAME" ]; then
-    echo "Error: Binary not found at $BUILD_DIR/$APP_NAME"
-    echo "Run 'wails3 build' first."
+if [ ! -f "$SRC_DIR/$APP_NAME" ]; then
+    echo "Error: binary not found at $SRC_DIR/$APP_NAME"
+    echo "Run 'make linux' (go tool mygo build) first."
     exit 1
 fi
 
@@ -28,10 +31,10 @@ mkdir -p "$APPDIR/usr/bin"
 mkdir -p "$APPDIR/usr/share/applications"
 mkdir -p "$APPDIR/usr/share/icons/hicolor/256x256/apps"
 
-cp "$BUILD_DIR/$APP_NAME" "$APPDIR/usr/bin/"
-cp "build/linux/$APP_NAME.desktop" "$APPDIR/"
-cp "build/appicon.png" "$APPDIR/$APP_NAME.png"
-cp "build/appicon.png" "$APPDIR/usr/share/icons/hicolor/256x256/apps/$APP_NAME.png"
+cp "$SRC_DIR/$APP_NAME" "$APPDIR/usr/bin/"
+cp "$SRC_DIR/$APP_NAME.desktop" "$APPDIR/"
+cp "$SRC_DIR/$APP_NAME.png" "$APPDIR/$APP_NAME.png"
+cp "$SRC_DIR/$APP_NAME.png" "$APPDIR/usr/share/icons/hicolor/256x256/apps/$APP_NAME.png"
 
 cat > "$APPDIR/AppRun" << 'APPRUN'
 #!/usr/bin/env bash

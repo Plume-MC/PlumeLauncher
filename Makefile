@@ -1,57 +1,49 @@
 APP_NAME := plume-launcher
-VERSION := 1.1.0
+VERSION := 1.2.0
 
-.PHONY: help deps frontend-install doctor dev build build-upx windows run lint typecheck test test-coverage check check-all package deb rpm arch appimage appimage-lite all checksums
+.PHONY: help deps doctor dev build windows linux all run package test test-coverage check check-all appimage checksums
 
 .DEFAULT_GOAL := help
 
 help:
-	@echo "$(APP_NAME) $(VERSION)"
-	@echo "  make deps       Install Go and frontend dependencies"
-	@echo "  make frontend-install  Install frontend dependencies"
-	@echo "  make doctor     Check required local tools"
-	@echo "  make dev        Run Wails v3 development mode"
-	@echo "  make build      Build the current platform"
-	@echo "  make build-upx  Build then compress with UPX"
-	@echo "  make windows    Build the Windows portable executable"
-	@echo "  make run        Run the current platform build"
-	@echo "  make check      Run frontend and Go checks"
-	@echo "  make package    Package the current platform"
-	@echo "  make deb rpm arch appimage  Build Linux package targets"
-	@echo "  make appimage-lite  Build a smaller system-dependency AppImage"
+	@echo "$(APP_NAME) $(VERSION) (MyGo)"
+	@echo "  make deps          Download Go dependencies"
+	@echo "  make doctor        Check the MyGo development environment"
+	@echo "  make dev           Run the app in MyGo dev mode"
+	@echo "  make build         Build the host platform (packaged)"
+	@echo "  make windows       Cross-build the Windows portable .exe (from Linux too)"
+	@echo "  make linux         Build Linux packages (.deb/.rpm/PKGBUILD + tarball)"
+	@echo "  make all           Build Linux + Windows portable"
+	@echo "  make run           Alias for dev"
+	@echo "  make check         Vet + test"
+	@echo "  make test-coverage Go coverage (informational)"
+	@echo "  make appimage      Wrap the Linux build as an AppImage"
+	@echo "  make checksums     Write build/SHA256SUMS for built artifacts"
 
 deps:
 	go mod download
-	$(MAKE) frontend-install
-
-frontend-install:
-	cd frontend && bun install
 
 doctor:
-	@command -v go >/dev/null 2>&1 && echo "ok: go" || echo "missing: go"
-	@command -v wails3 >/dev/null 2>&1 && echo "ok: wails3" || echo "missing: wails3"
-	@command -v bun >/dev/null 2>&1 && echo "ok: bun" || echo "missing: bun"
+	go tool mygo doctor
 
 dev:
-	wails3 dev
+	go tool mygo dev
 
 build:
-	wails3 build
-
-build-upx: build
-	upx bin/$(APP_NAME)$(if $(filter Windows_NT,$(OS)),.exe,)
+	go tool mygo build -skip-installer
 
 windows:
-	wails3 task windows:build
+	go tool mygo build -platform windows/amd64 -skip-installer
 
-run:
-	wails3 task run
+linux:
+	go tool mygo build -platform linux/amd64 -skip-installer
 
-lint:
-	cd frontend && bun run lint
+all:
+	go tool mygo build -platform linux/amd64,windows/amd64 -skip-installer
 
-typecheck:
-	cd frontend && bun run typecheck
+run: dev
+
+package: build
 
 test:
 	go test ./...
@@ -61,32 +53,15 @@ test-coverage:
 	@total=$$(go tool cover -func=coverage.out | awk '/^total:/ {gsub("%","",$$3); print $$3}'); \
 	echo "Go line coverage: $${total}% (informational, no gate)"
 
-check: lint typecheck test
+check:
+	go vet ./...
+	go test ./...
 
 check-all: check test-coverage
 
-package:
-	wails3 package
-
-deb:
-	wails3 task linux:create:deb
-
-rpm:
-	wails3 task linux:create:rpm
-
-arch:
-	wails3 task linux:create:aur
-
 appimage:
-	wails3 task linux:create:appimage
-
-appimage-lite:
 	bash scripts/build-appimage.sh
 
-all:
-	wails3 task linux:package
-
 checksums:
-	@cd bin && sha256sum * > SHA256SUMS 2>/dev/null || { echo "no artifacts in bin/"; exit 1; }
-	@echo "SHA256SUMS written to bin/SHA256SUMS"
-	@cat bin/SHA256SUMS
+	@cd build && find . -type f \( -name '*.exe' -o -name '*.tar.gz' -o -name '*.deb' -o -name '*.rpm' \) -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS || { echo "no artifacts in build/"; exit 1; }
+	@cat build/SHA256SUMS

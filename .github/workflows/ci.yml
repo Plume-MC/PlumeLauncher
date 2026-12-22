@@ -41,11 +41,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
-
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.26.x'
+          go-version: '1.27.x'
 
       - name: Install Linux build dependencies
         run: |
@@ -56,13 +54,7 @@ jobs:
             libgtk-4-dev \
             libwebkitgtk-6.0-dev
 
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: bun install --frozen-lockfile
 
-      - name: Build frontend (needed for go:embed)
-        working-directory: frontend
-        run: bun run build
 
       - name: Download Go dependencies
         run: go mod download
@@ -80,11 +72,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
-
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.26.x'
+          go-version: '1.27.x'
 
       - name: Install Linux build dependencies
         run: |
@@ -95,13 +85,7 @@ jobs:
             libgtk-4-dev \
             libwebkitgtk-6.0-dev
 
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: bun install --frozen-lockfile
 
-      - name: Build frontend (needed for go:embed)
-        working-directory: frontend
-        run: bun run build
 
       - name: Download Go dependencies
         run: go mod download
@@ -115,11 +99,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
-
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.26.x'
+          go-version: '1.27.x'
 
       - name: Install Linux build dependencies
         run: |
@@ -130,25 +112,17 @@ jobs:
             libgtk-4-dev \
             libwebkitgtk-6.0-dev
 
-      - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v3/cmd/wails3@latest
 
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: bun install --frozen-lockfile
 
-      - name: Build frontend for Go embed
-        working-directory: frontend
-        run: bun run build
 
       - name: Build portable Linux executable
-        run: wails3 build
+        run: go tool mygo build -platform linux/amd64 -skip-installer
 
       - name: Upload portable executable
         uses: actions/upload-artifact@v4
         with:
           name: plume-launcher-1.2.0-linux-amd64
-          path: bin/plume-launcher
+          path: build/linux-amd64/plume-launcher
 
   windows-portable-build:
     runs-on: windows-latest
@@ -156,40 +130,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
-
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.26.x'
+          go-version: '1.27.x'
 
-      - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v3/cmd/wails3@latest
 
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: bun install --frozen-lockfile
 
-      - name: Verify frontend
-        working-directory: frontend
-        run: |
-          bun run lint
-          bun run typecheck
 
-      - name: Build frontend for Go embed
-        working-directory: frontend
-        run: bun run build
 
       - name: Run Go tests
         run: go test ./...
 
       - name: Build portable Windows executable
-        run: wails3 build
+        run: go tool mygo build -platform windows/amd64 -skip-installer
 
       - name: Upload portable executable
         uses: actions/upload-artifact@v4
         with:
           name: plume-launcher-1.2.0-windows-amd64
-          path: bin/plume-launcher.exe
+          path: "build/windows-amd64/Plume Launcher.exe"
 
   windows-signed-release:
     if: github.event_name == 'workflow_dispatch'
@@ -200,21 +159,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
-
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.26.x'
+          go-version: '1.27.x'
 
-      - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v3/cmd/wails3@latest
 
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: bun install --frozen-lockfile
 
-      - name: Build signed release candidate
-        run: wails3 build
+      - name: Build release candidate
+        run: go tool mygo build -platform windows/amd64 -skip-installer
 
       - name: Sign and verify executable
         shell: pwsh
@@ -233,8 +185,8 @@ jobs:
             if ([string]::IsNullOrWhiteSpace($timestampUrl)) {
               $timestampUrl = "http://timestamp.digicert.com"
             }
-            signtool sign /fd SHA256 /f $certificatePath /p $env:WINDOWS_SIGNING_CERTIFICATE_PASSWORD /tr $timestampUrl /td SHA256 bin/plume-launcher.exe
-            signtool verify /pa /all /v bin/plume-launcher.exe
+            signtool sign /fd SHA256 /f $certificatePath /p $env:WINDOWS_SIGNING_CERTIFICATE_PASSWORD /tr $timestampUrl /td SHA256 "build/windows-amd64/Plume Launcher.exe"
+            signtool verify /pa /all /v "build/windows-amd64/Plume Launcher.exe"
           }
           finally {
             Remove-Item -Force -ErrorAction SilentlyContinue $certificatePath
@@ -244,7 +196,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: plume-launcher-1.2.0-windows-amd64-signed
-          path: bin/plume-launcher.exe
+          path: "build/windows-amd64/Plume Launcher.exe"
 
   linux-packages:
     runs-on: ubuntu-latest
@@ -254,11 +206,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
-
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.26.x'
+          go-version: '1.27.x'
 
       - name: Install Linux build dependencies
         run: |
@@ -270,18 +220,11 @@ jobs:
             libgtk-4-dev \
             libwebkitgtk-6.0-dev
 
-      - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v3/cmd/wails3@latest
 
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: bun install --frozen-lockfile
 
       - name: Build Linux packages
-        run: make deb rpm arch appimage
+        run: make linux appimage
 
-      - name: Build system-dependent AppImage
-        run: make appimage-lite
 
       - name: Generate SHA256 checksums
         run: make checksums
@@ -291,8 +234,7 @@ jobs:
         with:
           name: plume-launcher-1.2.0-linux-packages
           path: |
-            bin/*.deb
-            bin/*.rpm
+            build/linux-amd64/*.deb
+            build/linux-amd64/*.rpm
             bin/*.AppImage
-            bin/*.pkg.tar.zst
-            bin/SHA256SUMS
+            build/SHA256SUMS
