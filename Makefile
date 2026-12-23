@@ -1,7 +1,7 @@
 APP_NAME := plume-launcher
 VERSION := 1.2.0
 
-.PHONY: help deps doctor dev build windows linux arch all run package test test-coverage check check-all checksums
+.PHONY: help deps doctor dev build windows linux package-linux arch all run package test test-coverage check check-all checksums
 
 .DEFAULT_GOAL := help
 
@@ -13,6 +13,7 @@ help:
 	@echo "  make build         Build the host platform (packaged)"
 	@echo "  make windows       Cross-build the Windows portable .exe (from Linux too)"
 	@echo "  make linux         Build Linux packages (.deb/.rpm/PKGBUILD/AppImage + tarball)"
+	@echo "  make package-linux Build Linux packages + portable tarball (A-14)"
 	@echo "  make arch          Build the Arch Linux package (.pkg.tar.zst)"
 	@echo "  make all           Build Linux + Windows portable"
 	@echo "  make run           Alias for dev"
@@ -37,6 +38,9 @@ windows:
 
 linux:
 	go tool mygo build -platform linux/amd64 -skip-installer
+
+package-linux: linux
+	bash scripts/package-linux.sh
 
 arch: linux
 	cd build/linux-amd64 && makepkg --noconfirm --skipinteg -f
