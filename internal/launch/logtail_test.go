@@ -66,13 +66,38 @@ func appendLine(t *testing.T, path, line string) {
 }
 
 // startTail builds the tailer (recording the baseline synchronously) and
-// then starts its poll loop.
+// then starts its poll loop. Cleanup waits for Run to exit so Windows can
+// remove the temp directory without a still-open file handle.
 func startTail(t *testing.T, path string, c *collector) {
 	t.Helper()
 	tailer := NewTailer(path, c.collect)
 	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-	go tailer.Run(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		tailer.Run(ctx)
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
+}
+
+// removeWhenFree retries a Windows unlink that races the tailer's short
+// read handle on the same file.
+func removeWhenFree(t *testing.T, path string) {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		err := os.Remove(path)
+		if err == nil || os.IsNotExist(err) {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("remove log: %v", err)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 }
 
 func TestTailLogSkipsPreexistingContent(t *testing.T) {
@@ -148,9 +173,7 @@ func TestTailLogRestartsAfterReplacement(t *testing.T) {
 	// Minecraft rotates by replacing the file, not truncating in place.
 	// A replacement is detected by identity, so the new content is read
 	// from the start even though it is longer than the old baseline.
-	if err := os.Remove(path); err != nil {
-		t.Fatal(err)
-	}
+	removeWhenFree(t, path)
 	if err := os.WriteFile(path, []byte("second line two\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -211,13 +234,21 @@ func TestTailerReportsOnlyLinesAfterConstruction(t *testing.T) {
 	appendLine(t, path, "after\n")
 
 	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go tailer.Run(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		tailer.Run(ctx)
+	}()
+	defer func() {
+		cancel()
+		<-done
+	}()
 
 	if line := c.waitLine(t); line != "after" {
 		t.Fatalf("line = %q, want %q", line, "after")
 	}
 }
+
 // TestTailLogDetectsInPlaceRewrite covers the case where the log is rewritten
 // without changing size or inode, which is how a fast rotation or a container
 // filesystem can look. Size and identity alone cannot detect it, so the tailer
