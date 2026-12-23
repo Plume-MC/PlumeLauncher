@@ -32,6 +32,20 @@ import (
 // secret, so it lives in source rather than a build-time injection.
 const presenceAppID = "1562665058754895872"
 
+func initialWindowSize(workW, workH int) (width, height, minW, minH int) {
+	width, height = 1920, 1080
+	minW, minH = 1280, 720
+	if workW > 0 {
+		width = min(width, workW)
+		minW = min(minW, workW)
+	}
+	if workH > 0 {
+		height = min(height, workH)
+		minH = min(minH, workH)
+	}
+	return width, height, minW, minH
+}
+
 func motionSetting(mode string) ui.MotionSetting {
 	switch mode {
 	case "reduced":
@@ -198,14 +212,16 @@ func main() {
 
 	var win *mygo.Window
 	mygo.App.WhenReady(func() {
+		display := mygo.Screen.PrimaryDisplay()
+		width, height, minWidth, minHeight := initialWindowSize(display.WorkArea.Width, display.WorkArea.Height)
 		win = mygo.NewWindow(mygo.WindowOptions{
 			Title: "Plume Launcher",
-			// Home shell is designed at 1920x1080 fullscreen; the
-			// window cannot shrink below the 1280x720 grid floor.
-			Width:     1920,
-			Height:    1080,
-			MinWidth:  1280,
-			MinHeight: 720,
+			// Home shell is designed at 1920x1080; clamp the first
+			// frame to the primary display so the title bar stays on screen.
+			Width:     width,
+			Height:    height,
+			MinWidth:  minWidth,
+			MinHeight: minHeight,
 			StateKey:  "main",
 			Content: ui.View(func() {
 				winCtx = ui.Current()
