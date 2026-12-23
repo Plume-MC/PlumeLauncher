@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="build/appicon.png" alt="Plume Launcher icon" width="96">
+  <img src="resources/icon.png" alt="Plume Launcher icon" width="96">
 </p>
 
 <h1 align="center">Plume Launcher</h1>
@@ -16,18 +16,13 @@
 </p>
 
 <p align="center">
-  <img src="https://shieldcn.dev/badge/Linux-GTK4%20%2B%20WebKitGTK%206-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=linux&logoColor=94e2d5" alt="Linux with GTK4 and WebKitGTK 6">
-  <img src="https://shieldcn.dev/badge/Windows%2010%2B-WebView2-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=ri%3AFaWindows&logoColor=0096ef" alt="Windows 10 and later with WebView2">
+  <img src="https://shieldcn.dev/badge/Linux-GTK4%2014%2B-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=linux&logoColor=94e2d5" alt="Linux with GTK 4.14 or later">
+  <img src="https://shieldcn.dev/badge/Windows%2010%2B-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=ri%3AFaWindows&logoColor=0096ef" alt="Windows 10 and later">
 </p>
 
 <p align="center">
-  <img src="https://shieldcn.dev/badge/Go-1.26%2B-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=go&logoColor=89dceb" alt="Go 1.26 or later">
-  <img src="https://shieldcn.dev/badge/Wails-v3.1.0-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=wails&logoColor=f63b3b" alt="Wails v3.1.0">
-  <img src="https://shieldcn.dev/badge/React-19-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=react&logoColor=89dceb" alt="React 19">
-  <img src="https://shieldcn.dev/badge/TypeScript-7-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=typescript&logoColor=89b4fa" alt="TypeScript 7">
-  <img src="https://shieldcn.dev/badge/Vite-8-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=vite&logoColor=cba6f7" alt="Vite 8">
-  <img src="https://shieldcn.dev/badge/Bun-package%20manager-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=bun" alt="Bun package manager">
-  <img src="https://shieldcn.dev/badge/Tailwind%20CSS-v4-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=tailwindcss&logoColor=94e2d5" alt="Tailwind CSS v4">
+  <img src="https://shieldcn.dev/badge/Go-1.27.5-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=go&logoColor=89dceb" alt="Go 1.27.5 or later">
+  <img src="https://shieldcn.dev/badge/MyGo-v1.0.0--beta.15-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=go&logoColor=89dceb" alt="MyGo v1.0.0-beta.15">
 </p>
 
 <p align="center">
@@ -41,8 +36,8 @@
 
 Plume Launcher keeps each Minecraft setup isolated in its own instance, with its
 own version, loader, settings, and saves. Create an instance, install the files,
-then launch it from the library. The app is built with Wails v3, with a Go
-backend and a React frontend.
+then launch it from the library. The app is a native Go desktop application built
+with [MyGo](https://github.com/egoist/mygo); it has no WebView or browser runtime.
 
 ## Features
 
@@ -104,18 +99,17 @@ backend and a React frontend.
 
 | Platform | Requirements | Distribution |
 | --- | --- | --- |
-| Linux | GTK4 and WebKitGTK 6 | AppImage, DEB, RPM, and Arch packages |
-| Windows 10 and later | Microsoft WebView2 Runtime | Portable executable |
+| Linux (x86-64) | GTK 4.14 or later | AppImage, portable tarball, DEB, RPM, and Arch PKGBUILD |
+| Windows 10 and later (x86-64) | No additional runtime | Portable executable |
 
-The Linux `appimage` target bundles the native binary for portability. The
-MyGo binary links only glibc, so the AppImage needs no GTK/WebKit from the
-host.
+Linux packages depend on GTK 4.14 or later and do not require WebKitGTK.
+Windows builds are portable executables and need no WebView2 runtime.
 
 ## Installation
 
 Download the package for your platform from the
 [Plume Launcher releases page](https://github.com/Plume-MC/PlumeLauncher/releases).
-Grab the latest release from that page; the file names below use `*` as a placeholder for the version.
+The file names below use `*` as a placeholder for the version.
 
 ### Linux
 
@@ -126,17 +120,32 @@ chmod +x ./plume-launcher-*-linux-x86_64.AppImage
 ./plume-launcher-*-linux-x86_64.AppImage
 ```
 
+Or run the portable tarball without installing:
+
+```bash
+tar -xzf ./plume-launcher-*-linux-x86_64.tar.gz
+./plume-launcher-*-linux-x86_64/plume-launcher
+```
+
 Install a system package with the matching tool:
 
 ```bash
-sudo apt install ./plume-launcher_*-1_amd64.deb
+sudo apt install ./plume-launcher_*_amd64.deb
 sudo dnf install ./plume-launcher-*-1.x86_64.rpm
-sudo pacman -U ./plume-launcher-*-1-x86_64.pkg.tar.zst
+```
+
+For Arch Linux, build and install from the PKGBUILD attached to the release and
+the archive and icons next to it:
+
+```bash
+makepkg -si
 ```
 
 ### Windows
 
-Run the downloaded `.exe` portable executable. The current build is unsigned, so Windows SmartScreen may ask for confirmation.
+Run the downloaded `.exe` portable executable. The current build is unsigned,
+so Windows SmartScreen may ask for confirmation.
+
 Verify checksums where a `SHA256SUMS` file is attached to the release:
 
 ```bash
@@ -169,38 +178,45 @@ to sign in again after moving portable data to another computer.
 
 ## Development
 
-Stack: Go 1.26, Wails v3, React 19, TypeScript 7, Vite 8, Bun, and Tailwind CSS v4.
+Stack: Go 1.27.5 and MyGo v1.0.0-beta.15 native UI.
 
 ### Requirements
 
-- Go 1.26 or later
-- Bun
-- Wails v3 CLI
-- Platform dependencies required by Wails and the target operating system
+- Go 1.27.5 or later
+- GTK 4.14 or later for running the app on Linux
+- No Bun, Wails, or platform webview runtime
 
-The repository currently uses Wails `v3.1.0`.
+The MyGo version is pinned in `go.mod` and invoked through `go tool mygo`.
+Run `make doctor` or `go tool mygo doctor` to check the local toolchain.
 
-Clone the repository and install dependencies:
+Clone the repository and download Go dependencies:
 
 ```bash
 git clone https://github.com/Plume-MC/PlumeLauncher.git
 cd PlumeLauncher
 go mod download
-cd frontend
-bun install
-cd ..
 ```
 
-Run the app with hot reload:
+Run the app in development mode:
 
 ```bash
-wails3 dev
+make dev
 ```
 
-Build a production executable. The output is written to `bin/`:
+Build packaged output for the host platform into `build/`:
 
 ```bash
-wails3 build
+make build
+```
+
+Platform packaging targets:
+
+```bash
+make linux          # .deb, .rpm, PKGBUILD, AppImage, and install archive
+make package-linux  # same, plus the portable x86_64 tarball
+make windows        # portable Windows executable
+make all            # Linux and Windows portable builds
+make checksums      # write build/SHA256SUMS for built artifacts
 ```
 
 Run the checks used by the project:
@@ -211,34 +227,29 @@ make check-all
 go test ./...
 ```
 
-Package the current platform:
+Linux builds produce:
 
-```bash
-make build
-```
+- `plume-launcher`, the native executable
+- `plume-launcher_${version}_amd64.deb` and `plume-launcher-${version}-1.x86_64.rpm`
+- `PKGBUILD` for Arch Linux
+- `plume-launcher-${version}-linux-x86_64.AppImage`
+- `plume-launcher-${version}-linux-amd64.tar.gz` with `install.sh`
+- `plume-launcher-${version}-linux-x86_64.tar.gz` portable tarball
+- `SHA256SUMS` for the Linux artifacts
 
-Linux package targets are also available through the Makefile:
-
-```bash
-make linux arch appimage
-```
-
-After changing an exported Go service, regenerate the TypeScript bindings:
-
-```bash
-wails3 generate bindings -clean -ts
-```
-
-Generated bindings live in `frontend/bindings/`. Do not edit those files by hand.
+Windows portable builds produce `build/windows-amd64/Plume Launcher.exe`.
 
 ## Project layout
 
-- `main.go` contains the Wails application shell and window setup.
+- `main.go` composes the MyGo application, window, and services.
+- `ui/` contains the native MyGo screens, primitives, theme, and app model.
 - `internal/` contains instances, download, launch, Java, auth, metadata, and storage logic.
-- `internal/services/` exposes the service facade used by Wails.
-- `frontend/src/` contains screens, components, layouts, and service adapters.
-- `frontend/bindings/` contains generated TypeScript bindings.
-- `build/` contains Wails build, icon, and packaging assets.
+- `internal/services/` exposes the service facade used by the UI.
+- `assets/` contains embedded application assets.
+- `resources/icon.png` is the application icon packaged by MyGo.
+- `mygo.json` is the source of truth for app metadata and Linux packaging formats.
+- `scripts/package-linux.sh` builds the portable Linux tarball and artifact checksums.
+- `build/` holds generated packaging output and is not committed.
 
 ## Troubleshooting
 
@@ -248,8 +259,8 @@ Generated bindings live in `frontend/bindings/`. Do not edit those files by hand
 | Another launcher instance locks the data folder | Close the other window, or point one copy at another data root. |
 | Download fails or stalls | Retry the instance, then verify and repair it from the library. |
 | Launch ends as crashed or failed | Open the log folder from settings and read the latest game log. |
-| Windows app does not open | Install or repair Microsoft WebView2 Runtime. |
-| Linux app does not start | Install GTK4 and WebKitGTK 6 for the distribution. |
+| Windows app does not open | Check SmartScreen for the unsigned executable, then inspect the launcher logs. No WebView2 runtime is needed. |
+| Linux app does not start | Install GTK 4.14 or later (`libgtk-4-1`, `gtk4`). WebKitGTK is not needed. |
 | Microsoft session expired | Sign in again. Accounts created before the Entra migration need one new sign-in under the new app ID. |
 | Ely.by session expired | Sign in again; the stored token was removed or rejected. |
 | Discord Rich Presence does not appear | Enable "Show activity in Discord" in Settings, launch an instance, and keep Discord running. Flatpak/Snap Discord installs are detected automatically. |
