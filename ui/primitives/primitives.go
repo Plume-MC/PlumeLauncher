@@ -56,8 +56,8 @@ var (
 		s.Pressed(s.Y(0), s.Scale(0.97)),
 	)
 	buttonDanger = s.Of(
-		s.Background(s.Palette.Danger.Alpha(0.14)), s.TextColor(s.Palette.Danger),
-		s.Hover(s.Background(s.Palette.Danger.Alpha(0.24)), s.Y(-1)),
+		s.Background(theme.DangerTint), s.TextColor(s.Palette.Danger),
+		s.Hover(s.Background(s.Palette.Danger.Alpha(0.12)), s.Y(-1)),
 		s.Pressed(s.Y(0), s.Scale(0.97)),
 	)
 	buttonDangerGhost = s.Of(

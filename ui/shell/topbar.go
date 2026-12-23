@@ -36,7 +36,7 @@ func TopBar(a *appmodel.App) {
 			primitives.IconButton("Toggle activity panel", func() {
 				ui.Icon(assets.Icon("layout-sidebar-right")).Style(s.Width(18), s.Height(18))
 				ui.Show(func() bool { return activityCount(a) > 0 }, func() {
-					ui.Textf("%d", ui.NewMemoFunc(func() int { return activityCount(a) }, func(x, y int) bool { return x == y })).Style(s.FontSize(10), s.FontWeight(s.Bold), s.TextColor(s.Palette.Accent))
+					ui.Textf("%d", ui.NewMemoFunc(func() int { return activityCount(a) }, func(x, y int) bool { return x == y })).Style(s.FontSize(10), s.FontWeight(s.Bold), s.TextColor(theme.AccentForeground))
 				})
 			}).Style(topIconBtn).OnClick(func() { a.ToggleActivityPanel() })
 			primitives.IconButton("Open settings", func() {

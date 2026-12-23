@@ -85,7 +85,7 @@ func header(a *appmodel.App) {
 				ui.Text(func() string { return appmodel.LiveStatus(a.Store.Get()) }).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(theme.Info))
 			})
 		})
-		primitives.ButtonContent("New Instance", primitives.ButtonPrimary, func() {
+		primitives.ButtonContent("New Instance", primitives.ButtonSoft, func() {
 			ui.Icon(assets.Icon("plus")).Style(s.Width(16), s.Height(16))
 			ui.Text("New Instance")
 		}).Style(createSize).OnClick(func() { a.OpenCreate() })
@@ -305,11 +305,11 @@ func stateLabel(st instances.InstanceState) string {
 func chipLoader(l instances.LoaderType) s.Attr {
 	switch l {
 	case instances.LoaderFabric:
-		return s.Of(chip, s.Background(s.Palette.Warning.Alpha(0.15)), s.TextColor(s.Palette.Warning))
+		return s.Of(chip, s.Background(theme.WarningTint), s.TextColor(s.Palette.Warning))
 	case instances.LoaderQuilt:
 		return s.Of(chip, s.Background(theme.Quilt.Alpha(0.18)), s.TextColor(theme.Quilt))
 	default:
-		return s.Of(chip, s.Background(s.Palette.Success.Alpha(0.15)), s.TextColor(s.Palette.Success))
+		return s.Of(chip, s.Background(theme.SuccessTint), s.TextColor(s.Palette.Success))
 	}
 }
 
@@ -342,11 +342,11 @@ func chipStateBanner(st instances.InstanceState) s.Attr {
 func chipState(st instances.InstanceState) s.Attr {
 	switch st {
 	case instances.StateReady, instances.StateRunning:
-		return s.Of(chip, s.Background(s.Palette.Success.Alpha(0.15)), s.TextColor(s.Palette.Success))
+		return s.Of(chip, s.Background(theme.SuccessTint), s.TextColor(s.Palette.Success))
 	case instances.StateDownloading, instances.StatePlanning, instances.StateVerifying:
-		return s.Of(chip, s.Background(theme.Info.Alpha(0.15)), s.TextColor(theme.Info))
+		return s.Of(chip, s.Background(theme.InfoTint), s.TextColor(theme.Info))
 	case instances.StateFailed, instances.StateCrashed:
-		return s.Of(chip, s.Background(s.Palette.Danger.Alpha(0.15)), s.TextColor(s.Palette.Danger))
+		return s.Of(chip, s.Background(theme.DangerTint), s.TextColor(s.Palette.Danger))
 	default:
 		return chipMuted
 	}

@@ -33,10 +33,10 @@ var (
 	rowCard        = s.Of(s.Width(s.Fill), s.Padding(12, 14), s.Gap(12), s.Align(s.Center), s.Radius(14), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
 		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.995)))
 	rowActive   = s.Of(s.Background(theme.Strip))
-	markerOn    = s.Of(s.Width(4), s.Height(36), s.Radius(2), s.Background(s.Palette.Accent))
+	markerOn    = s.Of(s.Width(4), s.Height(36), s.Radius(2), s.Background(theme.AccentForeground))
 	nameSt      = s.Of(s.FontSize(15), s.FontWeight(s.Semibold))
 	metaSt      = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-	activeSt    = s.Of(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Accent))
+	activeSt    = s.Of(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(theme.AccentForeground))
 	addTile     = s.Of(s.Width(s.Fill), s.Height(56), s.Radius(14), s.Gap(10))
 	skinBtn     = s.Of(s.Width(s.Fill), s.Height(44), s.Padding(10, 16), s.Radius(12), s.FontSize(14))
 	segRow      = s.Of(s.Gap(4), s.Padding(4), s.Radius(12), s.Background(theme.MetaStrip))
@@ -261,7 +261,7 @@ func passportBody(a *appmodel.App) {
 				ui.Text(providerLine(acc)).Style(passportMeta)
 			})
 			ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(func() {
-				ui.Icon(assets.Icon("check")).Style(s.Width(14), s.Height(14), s.TextColor(s.Palette.Accent))
+				ui.Icon(assets.Icon("check")).Style(s.Width(14), s.Height(14), s.TextColor(theme.AccentForeground))
 				ui.Text("Active").Style(activeSt)
 			})
 			if acc.Type == "microsoft" {
@@ -320,7 +320,7 @@ func accountRow(a *appmodel.App, acc services.Account) {
 		})
 		ui.Show(func() bool { return acc.Selected }, func() {
 			ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(func() {
-				ui.Icon(assets.Icon("check")).Style(s.Width(14), s.Height(14), s.TextColor(s.Palette.Accent))
+				ui.Icon(assets.Icon("check")).Style(s.Width(14), s.Height(14), s.TextColor(theme.AccentForeground))
 				ui.Text("Active").Style(activeSt)
 			})
 		}, func() {
@@ -520,7 +520,7 @@ func devicePanel(a *appmodel.App) {
 				})
 				primitives.IconButton("Copy code", func() {
 					ui.Show(func() bool { return a.AccountsState.Get().Copied }, func() {
-						ui.Icon(assets.Icon("check")).Style(s.Width(18), s.Height(18), s.TextColor(s.Palette.Accent))
+						ui.Icon(assets.Icon("check")).Style(s.Width(18), s.Height(18), s.TextColor(theme.AccentForeground))
 					}, func() {
 						ui.Icon(assets.Icon("copy")).Style(s.Width(18), s.Height(18))
 					})

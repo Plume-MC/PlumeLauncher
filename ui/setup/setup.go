@@ -25,8 +25,8 @@ var (
 	stepRow     = s.Of(s.Width(s.Fill), s.Align(s.Start), s.Justify(s.SpaceBetween), s.Gap(8))
 	stepCol     = s.Of(s.Grow(1), s.Align(s.Center), s.Gap(8))
 	dot         = s.Of(s.Width(34), s.Height(34), s.Radius(999), s.Align(s.Center), s.Justify(s.Center), s.Background(theme.MetaStrip), primitives.LuxeAnimate)
-	dotActive   = s.Of(s.Background(s.Palette.Accent))
-	dotDone     = s.Of(s.Background(s.Palette.Accent.Alpha(0.15)))
+	dotActive   = s.Of(s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText))
+	dotDone     = s.Of(s.Background(theme.AccentTint))
 	stepLabel   = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 	stepLabelOn = s.Of(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Text))
 	content     = s.Of(s.Width(s.Fill), s.Gap(16), s.Padding(4, 0))
@@ -46,7 +46,7 @@ var (
 	javaOn      = s.Of(s.Background(theme.Strip))
 	infoBox     = s.Of(s.Width(s.Fill), s.Padding(14, 16), s.Radius(12), s.Background(theme.MetaStrip))
 	emptyBox    = s.Of(s.Width(s.Fill), s.Padding(18, 16), s.Radius(14), s.Background(theme.MetaStrip))
-	errBox      = s.Of(s.Width(s.Fill), s.Padding(12, 14), s.Radius(12), s.Gap(10), s.Align(s.Start), s.Background(s.Palette.Danger.Alpha(0.12)))
+	errBox      = s.Of(s.Width(s.Fill), s.Padding(12, 14), s.Radius(12), s.Gap(10), s.Align(s.Start), s.Background(theme.DangerTint))
 	errSt       = s.Of(s.FontSize(13), s.TextColor(s.Palette.Danger))
 	mutedSt     = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 )
@@ -130,7 +130,7 @@ func indicatorRow(cur int) {
 					}
 					ui.Box().Style(dotSt).Children(func() {
 						if doneCopy {
-							ui.Icon(assets.Icon("circle-check")).Style(s.Width(18), s.Height(18), s.TextColor(s.Palette.Accent))
+							ui.Icon(assets.Icon("circle-check")).Style(s.Width(18), s.Height(18), s.TextColor(theme.AccentForeground))
 						} else if activeCopy {
 							ui.Text(itoa(numCopy)).Style(s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(s.Palette.AccentText))
 						} else {
@@ -198,7 +198,7 @@ func javaStep(a *appmodel.App) {
 								ui.Text(jp).Style(s.Font(theme.FontMono), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 							})
 							ui.Show(func() bool { return a.Setup.Get().SelectedJava == jp }, func() {
-								ui.Icon(assets.Icon("check")).Style(s.Width(18), s.Height(18), s.TextColor(s.Palette.Accent))
+								ui.Icon(assets.Icon("check")).Style(s.Width(18), s.Height(18), s.TextColor(theme.AccentForeground))
 							})
 						}).Style(javaRow, s.Dynamic(func() s.Attr {
 							if a.Setup.Get().SelectedJava == jp {
@@ -256,7 +256,7 @@ func accountStep(a *appmodel.App) {
 						})
 						ui.Text(subLabel).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 						ui.Show(func() bool { return a.Setup.Get().AccountType == id }, func() {
-							ui.Icon(assets.Icon("check")).Style(s.Width(14), s.Height(14), s.TextColor(s.Palette.Accent))
+							ui.Icon(assets.Icon("check")).Style(s.Width(14), s.Height(14), s.TextColor(theme.AccentForeground))
 						})
 					})
 				}).Style(tile, s.Dynamic(func() s.Attr {
@@ -367,8 +367,8 @@ func accountStep(a *appmodel.App) {
 
 func readyStep(a *appmodel.App) {
 	ui.Column().Style(s.Gap(18), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
-		ui.Box().Style(s.Width(84), s.Height(84), s.Radius(999), s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.Accent.Alpha(0.14))).Children(func() {
-			ui.Icon(assets.Icon("circle-check")).Style(s.Width(44), s.Height(44), s.TextColor(s.Palette.Accent))
+		ui.Box().Style(s.Width(84), s.Height(84), s.Radius(999), s.Align(s.Center), s.Justify(s.Center), s.Background(theme.AccentTint)).Children(func() {
+			ui.Icon(assets.Icon("circle-check")).Style(s.Width(44), s.Height(44), s.TextColor(theme.AccentForeground))
 		})
 		ui.Column().Style(centered).Children(func() {
 			ui.Text("Ready").Style(heading)

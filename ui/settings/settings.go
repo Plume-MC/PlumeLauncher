@@ -425,7 +425,7 @@ func aboutTab(a *appmodel.App) {
 			ui.Image(assets.PlumeMark()).Style(s.Width(56), s.Height(56), s.Radius(12))
 			ui.Column().Style(s.Gap(4)).Children(func() {
 				ui.Text("Plume Launcher").Style(s.FontSize(20), s.FontWeight(s.Bold))
-				ui.Text("v1.2.0").Style(s.Font(theme.FontMono), s.FontSize(13), s.TextColor(s.Palette.Accent))
+				ui.Text("v1.2.0").Style(s.Font(theme.FontMono), s.FontSize(13), s.TextColor(theme.AccentForeground))
 				ui.Text("Install, repair, launch. Isolated instances.").Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
 			})
 		})
@@ -844,7 +844,7 @@ func downloadProgressRow(a *appmodel.App, major int) {
 				ui.Text("Java "+itoa(major)).Style(s.FontSize(16), s.FontWeight(s.Bold))
 				ui.Text(func() string { return downloadStatusLabel(status()) }).Style(smallMuted)
 			})
-			ui.Text(func() string { return downloadPercentText(progress.Get()) }).Style(s.FontSize(22), s.FontWeight(s.Bold), s.TextColor(s.Palette.Accent))
+			ui.Text(func() string { return downloadPercentText(progress.Get()) }).Style(s.FontSize(22), s.FontWeight(s.Bold), s.TextColor(theme.AccentForeground))
 		})
 		ui.ProgressBar(func() float64 { return downloadFraction(progress.Get()) }).Label("Java "+itoa(major)+" download").Style(s.Height(8), s.Radius(4))
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12), s.Wrap(true)).Children(func() {

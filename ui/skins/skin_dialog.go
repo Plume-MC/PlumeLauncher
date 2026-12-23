@@ -321,7 +321,7 @@ func modelTileUI(a *appmodel.App, st appmodel.SkinState, id, title, sub string) 
 				ui.Text(sub).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			})
 			ui.Show(func() bool { return st.Model == id }, func() {
-				ui.Icon(assets.Icon("check")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.Accent))
+				ui.Icon(assets.Icon("check")).Style(s.Width(16), s.Height(16), s.TextColor(theme.AccentForeground))
 			})
 		})
 	}).Style(tileSt).OnClick(func() { a.SetSkinModel(id) })
@@ -419,10 +419,10 @@ func capeTileUI(a *appmodel.App, st appmodel.SkinState, item capeItem, equipped 
 				}
 				ui.Text(item.label).Style(labelStyle, s.MaxLines(1))
 				if selected && a.Skin.Peek().PreviewCapeID() != item.id {
-					ui.Icon(assets.Icon("check")).Style(s.Width(12), s.Height(12), s.TextColor(s.Palette.Accent))
+					ui.Icon(assets.Icon("check")).Style(s.Width(12), s.Height(12), s.TextColor(theme.AccentForeground))
 				}
 				if a.Skin.Peek().PreviewCapeID() == item.id && selected {
-					ui.Text("Worn").Style(s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Accent))
+					ui.Text("Worn").Style(s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(theme.AccentForeground))
 				} else if a.Skin.Peek().PreviewCapeID() == item.id {
 					ui.Text("Trying on").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 				}

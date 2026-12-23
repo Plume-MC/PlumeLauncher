@@ -29,7 +29,18 @@ var (
 	// MetaStrip sits below Card so the meta row reads as an inset.
 	CardHover = s.LightDark(s.Hex("#F3E7DC"), s.Hex("#2E2128"))
 	Strip     = s.LightDark(s.Hex("#F3E7DC"), s.Hex("#2A1D24"))
-	MetaStrip = s.LightDark(s.Hex("#EADBC9"), s.Hex("#1D1419"))
+	MetaStrip = s.LightDark(s.Hex("#F7EDE2"), s.Hex("#1D1419"))
+	// AccentForeground is the accent used for text, icons and selection
+	// indicators: Ember Deep in light (coral is forbidden as light text),
+	// Ember Coral in dark.
+	AccentForeground = s.LightDark(s.Hex("#B92B14"), s.Hex("#FF4D2E"))
+	// Semantic chip/badge tints keep the pinned foregrounds readable in
+	// both modes (light tints stay light so 12px labels clear 4.5:1).
+	AccentTint  = s.Hex("#FF4D2E").Alpha(0.10)
+	SuccessTint = s.LightDark(s.Hex("#15803D").Alpha(0.06), s.Hex("#4ADE80").Alpha(0.15))
+	WarningTint = s.LightDark(s.Hex("#B45309").Alpha(0.06), s.Hex("#FFB627").Alpha(0.15))
+	DangerTint  = s.LightDark(s.Hex("#C81E3A").Alpha(0.06), s.Hex("#FB4D6D").Alpha(0.08))
+	InfoTint    = s.LightDark(s.Hex("#0369A1").Alpha(0.06), s.Hex("#7DD3FC").Alpha(0.15))
 	// BannerScrim darkens the text corner of a scene banner so bone
 	// text stays readable on bright art; it never covers the scene.
 	BannerScrim = s.RGBA(23, 16, 22, 0.72)
@@ -60,7 +71,7 @@ func Light() *ui.Theme {
 	return &ui.Theme{
 		Background:      s.Hex("#FFF6EC"),
 		Surface:         s.Hex("#FFFFFF"),
-		SurfaceHover:    s.Hex("#F3E7DC"),
+		SurfaceHover:    s.Hex("#EADBC9"),
 		SurfacePressed:  s.Hex("#E5D5C8"),
 		Border:          s.Hex("#E5D5C8"),
 		Text:            s.Hex("#171016"),

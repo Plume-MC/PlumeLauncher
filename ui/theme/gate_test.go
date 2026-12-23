@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	s "github.com/egoist/mygo/style"
 )
 
 var hexColor = regexp.MustCompile("#[0-9A-Fa-f]{6}")
@@ -92,6 +94,84 @@ func TestContrastPins(t *testing.T) {
 		}
 		if r := ratio(c.bg, c.text); r < 7 {
 			t.Errorf("%s: body text on background = %.2f, want >= 7", c.name, r)
+		}
+	}
+}
+
+func modeSide(c s.Color, dark bool) s.Color {
+	if l, d, ok := c.Pair(); ok {
+		if dark {
+			return d
+		}
+		return l
+	}
+	return c
+}
+
+func colorRGB(c s.Color) [3]uint8 { return [3]uint8{c.R, c.G, c.B} }
+
+func compositeRGB(fg, bg s.Color) [3]uint8 {
+	a := float32(fg.A) / 255
+	return [3]uint8{
+		uint8(float32(fg.R)*a + float32(bg.R)*(1-a) + 0.5),
+		uint8(float32(fg.G)*a + float32(bg.G)*(1-a) + 0.5),
+		uint8(float32(fg.B)*a + float32(bg.B)*(1-a) + 0.5),
+	}
+}
+
+func TestAccentForegroundContrast(t *testing.T) {
+	light, dark := Light(), Dark()
+	for _, c := range []struct {
+		name string
+		fg   [3]uint8
+		bg   [3]uint8
+	}{
+		{"light/card", colorRGB(modeSide(AccentForeground, false)), colorRGB(light.Surface)},
+		{"light/background", colorRGB(modeSide(AccentForeground, false)), colorRGB(light.Background)},
+		{"light/sidebar", colorRGB(modeSide(AccentForeground, false)), [3]uint8{0xFA, 0xF1, 0xE8}},
+		{"light/strip", colorRGB(modeSide(AccentForeground, false)), colorRGB(modeSide(Strip, false))},
+		{"light/meta", colorRGB(modeSide(AccentForeground, false)), colorRGB(modeSide(MetaStrip, false))},
+		{"dark/card", colorRGB(modeSide(AccentForeground, true)), colorRGB(dark.Surface)},
+		{"dark/background", colorRGB(modeSide(AccentForeground, true)), colorRGB(dark.Background)},
+		{"dark/meta", colorRGB(modeSide(AccentForeground, true)), colorRGB(modeSide(MetaStrip, true))},
+	} {
+		if r := ratio(c.fg, c.bg); r < 4.5 {
+			t.Errorf("%s: %.2f:1, want >= 4.5", c.name, r)
+		}
+	}
+}
+
+func TestLightHoverAndMutedContrast(t *testing.T) {
+	light := Light()
+	if light.SurfaceHover == modeSide(Strip, false) {
+		t.Fatal("light SurfaceHover equals Strip: default controls have no hover fill")
+	}
+	if r := ratio(colorRGB(light.TextMuted), colorRGB(light.SurfaceHover)); r < 4.5 {
+		t.Errorf("light muted on SurfaceHover: %.2f:1, want >= 4.5", r)
+	}
+}
+
+func TestSemanticChipContrast(t *testing.T) {
+	light, dark := Light(), Dark()
+	cases := []struct {
+		name            string
+		lightFG, darkFG s.Color
+		tint            s.Color
+	}{
+		{"accent", AccentForeground, AccentForeground, AccentTint},
+		{"success", light.Success, dark.Success, SuccessTint},
+		{"warning", light.Warning, dark.Warning, WarningTint},
+		{"danger", light.Danger, dark.Danger, DangerTint},
+		{"info", modeSide(Info, false), modeSide(Info, true), InfoTint},
+	}
+	for _, c := range cases {
+		lightBG := compositeRGB(modeSide(c.tint, false), light.Surface)
+		if r := ratio(colorRGB(modeSide(c.lightFG, false)), lightBG); r < 4.5 {
+			t.Errorf("light %s chip: %.2f:1, want >= 4.5", c.name, r)
+		}
+		darkBG := compositeRGB(modeSide(c.tint, true), dark.Surface)
+		if r := ratio(colorRGB(modeSide(c.darkFG, true)), darkBG); r < 4.5 {
+			t.Errorf("dark %s chip: %.2f:1, want >= 4.5", c.name, r)
 		}
 	}
 }

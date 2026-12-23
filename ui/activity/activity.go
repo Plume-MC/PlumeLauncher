@@ -25,7 +25,7 @@ var (
 	tabRow    = s.Of(s.Width(s.Fill), s.Padding(2, 18, 12, 18), s.Gap(8), s.Align(s.Center))
 	tabGroup  = s.Of(s.Gap(4), s.Padding(4), s.Radius(12), s.Background(theme.MetaStrip))
 	tabSize   = s.Of(s.Height(36), s.Gap(6))
-	tabCount  = s.Of(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(s.Palette.Accent))
+	tabCount  = s.Of(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(theme.AccentForeground))
 	body      = s.Of(s.Grow(1), s.Height(0), s.Width(s.Fill), s.Padding(0, 16, 16, 16))
 	card      = s.Of(s.Width(s.Fill), s.Padding(14, 16), s.Gap(10), s.Radius(14), s.Background(theme.MetaStrip))
 	cardTitle = s.Of(s.FontSize(15), s.FontWeight(s.Semibold))
@@ -383,7 +383,7 @@ func javaCard(a *appmodel.App, major int) {
 				st := status()
 				return activeJava(st) || st == "paused"
 			}, func() {
-				ui.Text(func() string { return javaPercentText(jpOf()) }).Style(s.FontSize(18), s.FontWeight(s.Bold), s.TextColor(s.Palette.Accent))
+				ui.Text(func() string { return javaPercentText(jpOf()) }).Style(s.FontSize(18), s.FontWeight(s.Bold), s.TextColor(theme.AccentForeground))
 			})
 		})
 		ui.Show(func() bool {
