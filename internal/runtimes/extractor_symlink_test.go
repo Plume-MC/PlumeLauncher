@@ -56,7 +56,7 @@ func TestExtractTarGz_CreatesRelativeSymlinkInsideRoot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if target != "../ja_JP.UTF-8" {
+	if filepath.ToSlash(target) != "../ja_JP.UTF-8" {
 		t.Fatalf("link target = %q", target)
 	}
 }
