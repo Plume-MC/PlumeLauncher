@@ -91,9 +91,11 @@ func (s *SkinService) GetProfileAppearance(accountUUID string) (*Appearance, err
 	}
 	return &Appearance{Profile: profile, LocalSkins: local}, nil
 }
-// UploadSkin validates and normalizes the PNG, saves it to the closet, then
-// posts it to Mojang. The closet save happens first so a Mojang failure does
-// not lose the user's work (the Modrinth pattern).
+
+// UploadSkin validates and normalizes the PNG, saves it to the closet once,
+// then posts it to Mojang. The closet save stays first so a Mojang failure
+// does not lose the user's work; callers that stage a preview save ahead of
+// Apply hit the same content key and never create a duplicate entry.
 func (s *SkinService) UploadSkin(accountUUID string, pngData []byte, variant skins.SkinVariant) (*Appearance, error) {
 	if err := s.requireMicrosoft(accountUUID); err != nil {
 		return nil, err

@@ -54,13 +54,13 @@ func appearanceTestPNG(t *testing.T) []byte {
 
 // fakeMojang records requests and answers with a canned profile.
 type fakeMojang struct {
-	server          *httptest.Server
-	uploadCount     int
-	fetchCount      int
-	resetCount      int
-	equipCapeCount  int
-	hideCapeCount   int
-	uploadVariant   string
+	server            *httptest.Server
+	uploadCount       int
+	fetchCount        int
+	resetCount        int
+	equipCapeCount    int
+	hideCapeCount     int
+	uploadVariant     string
 	uploadContentType string
 }
 
@@ -297,5 +297,32 @@ func TestClosetRoundTrip(t *testing.T) {
 	}
 	if _, err := svc.LoadLocalSkinPNG(key); err == nil {
 		t.Error("deleted skin still loads")
+	}
+}
+
+func TestClosetResaveSameBytesUpdatesVariantOnly(t *testing.T) {
+	root := t.TempDir()
+	svc := &SkinService{DataRoot: root}
+	pngData := appearanceTestPNG(t)
+	k1, err := svc.SaveLocalSkin(pngData, skins.VariantClassic)
+	if err != nil {
+		t.Fatal(err)
+	}
+	k2, err := svc.SaveLocalSkin(pngData, skins.VariantSlim)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k1 != k2 {
+		t.Fatalf("same bytes must keep one key: %q vs %q", k1, k2)
+	}
+	list, err := svc.ListLocalSkins()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 {
+		t.Fatalf("entries=%d, want deduped 1", len(list))
+	}
+	if list[0].Variant != "slim" {
+		t.Fatalf("variant=%q, want slim after resave", list[0].Variant)
 	}
 }

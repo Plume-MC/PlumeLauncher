@@ -72,7 +72,8 @@ func (m *Model) ProjectedQuads(pose Pose, o Options) []Quad {
 			var pts [4]pt
 			for i, cn := range f.corners {
 				rel := vec3{cn.x - piv.x, cn.y - piv.y, cn.z - piv.z}
-				r := rotEuler(rel, pose.Cape, 0, 0)
+				yOff := cn.y - piv.y
+				r := rotEuler(rel, pose.Cape*(1+yOff*0.04), 0, 0)
 				wv := vec3{r.x + piv.x, r.y + piv.y - pose.BodyY, r.z + piv.z}
 				pts[i] = rotate(wv)
 			}

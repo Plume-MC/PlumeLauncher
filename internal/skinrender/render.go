@@ -43,16 +43,19 @@ func Walker(t, speed float64) Pose {
 	}
 }
 
-// Idle is the standing pose with a breathing sway.
+// Idle is the standing pose: a soft breath, a small head drift, relaxed
+// arms with a gentle swing, and a cape that lags behind the body.
 func Idle(t float64) Pose {
-	breath := float32(0.025 * math.Sin(t*1.4))
+	breath := float32(0.035 * math.Sin(t*1.4))
+	turn := float32(math.Sin(t * 0.45))
+	swing := float32(0.07 * math.Sin(t*1.1+0.6))
 	return Pose{
-		Head:     [3]float32{breath, 0.10 * float32(math.Sin(t*0.45)), 0},
-		Body:     [3]float32{breath * 0.5, 0, 0},
-		RightArm: [3]float32{0, 0, 0.05},
-		LeftArm:  [3]float32{0, 0, -0.05},
-		BodyY:    float32(0.04 * (0.5 - 0.5*math.Cos(t*1.4))),
-		Cape:     float32(0.04 * math.Sin(t*1.1)),
+		Head:     [3]float32{breath, 0.12 * turn, 0.03 * float32(math.Sin(t*0.8))},
+		Body:     [3]float32{breath * 0.6, 0.04 * turn, 0.02 * float32(math.Sin(t*0.9))},
+		RightArm: [3]float32{swing, 0, 0.06 + 0.02*float32(math.Sin(t*1.3))},
+		LeftArm:  [3]float32{-swing * 0.8, 0, -0.06 - 0.02*float32(math.Sin(t*1.3))},
+		BodyY:    float32(0.06 * (0.5 - 0.5*math.Cos(t*1.4))),
+		Cape:     float32(0.05*math.Sin(t*1.1-0.8) + 0.03*math.Sin(t*2.3)),
 	}
 }
 
@@ -185,29 +188,50 @@ func facesOf(p partDef) [6]faceDef {
 	return [6]faceDef{front, back, right, left, top, bottom}
 }
 
+// capeSegments is the vertical band count for the hanging cape. Each band
+// steps outward a little, so the cloth reads as one curved surface instead
+// of a flat sheet stapled to the back.
+const capeSegments = 5
+
 func (m *Model) capeFaces() []faceDef {
 	if m.Cape == nil {
 		return nil
 	}
 	fw := m.figureWidth()
 	x0, x1 := fw/2-5, fw/2+5
-	y0, y1 := float32(8), float32(24)
-	zBack := float32(-2.55)
-	zFront := zBack + 0.12
-	quad := [4][2]float32{{0, 0}, {1, 0}, {1, 1}, {0, 1}}
-	back := faceDef{
-		corners: [4]vec3{{x1, y0, zBack}, {x0, y0, zBack}, {x0, y1, zBack}, {x1, y1, zBack}},
-		uv:      quad, su: 1, sv: 0, sw: 10, sh: 16,
+	yTop := float32(7.6)
+	yBot := float32(25.2)
+	// Drape: hugs the back at the shoulders, falls away toward the hem.
+	drape := func(y float32) float32 {
+		t := (y - yTop) / (yBot - yTop)
+		return -2.45 - 1.5*t*t
 	}
-	front := faceDef{
-		corners: [4]vec3{{x0, y0, zFront}, {x1, y0, zFront}, {x1, y1, zFront}, {x0, y1, zFront}},
-		uv:      quad, su: 1, sv: 0, sw: 10, sh: 16,
+	var out []faceDef
+	for i := 0; i < capeSegments; i++ {
+		ya := yTop + (yBot-yTop)*float32(i)/float32(capeSegments)
+		yb := yTop + (yBot-yTop)*float32(i+1)/float32(capeSegments)
+		v0 := float32(i) / float32(capeSegments)
+		v1 := float32(i+1) / float32(capeSegments)
+		zaBack, zbBack := drape(ya), drape(yb)
+		zaFront, zbFront := zaBack+0.12, zbBack+0.12
+		backUV := [4][2]float32{{1, v0}, {0, v0}, {0, v1}, {1, v1}}
+		frontUV := [4][2]float32{{0, v0}, {1, v0}, {1, v1}, {0, v1}}
+		out = append(out,
+			faceDef{
+				corners: [4]vec3{{x1, ya, zaBack}, {x0, ya, zaBack}, {x0, yb, zbBack}, {x1, yb, zbBack}},
+				uv:      backUV, su: 1, sv: 0, sw: 10, sh: 16,
+			},
+			faceDef{
+				corners: [4]vec3{{x0, ya, zaFront}, {x1, ya, zaFront}, {x1, yb, zbFront}, {x0, yb, zbFront}},
+				uv:      frontUV, su: 1, sv: 0, sw: 10, sh: 16,
+			},
+		)
 	}
-	return []faceDef{back, front}
+	return out
 }
 
 func capePivot(m *Model) vec3 {
-	return vec3{m.figureWidth() / 2, 8, -2.55}
+	return vec3{m.figureWidth() / 2, 7.6, -2.45}
 }
 
 func poseOf(p Pose, part Part) [3]float32 {
@@ -412,7 +436,11 @@ func (m *Model) Render(w, h int, pose Pose, o Options) *image.RGBA {
 			for ci := range cape[fi].corners {
 				v := cape[fi].corners[ci]
 				rel := vec3{v.x - piv.x, v.y - piv.y, v.z - piv.z}
-				r := rotEuler(rel, pose.Cape, 0, 0)
+				// Lower bands lag a touch more than the top, so the cloth
+				// ripples instead of swinging as one rigid card.
+				yOff := cape[fi].corners[ci].y - piv.y
+				angle := pose.Cape * (1 + yOff*0.04)
+				r := rotEuler(rel, angle, 0, 0)
 				cape[fi].corners[ci] = vec3{r.x + piv.x, r.y + piv.y - pose.BodyY, r.z + piv.z}
 			}
 		}

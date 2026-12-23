@@ -41,7 +41,7 @@ func waitSkinIdle(t *testing.T, a *App) {
 	}
 }
 
-func TestImportSkinFileStagesInClosetOnly(t *testing.T) {
+func TestImportSkinFileStagesPreviewOnly(t *testing.T) {
 	root := t.TempDir()
 	svc := services.NewSkinService(root)
 	a := NewApp()
@@ -56,14 +56,17 @@ func TestImportSkinFileStagesInClosetOnly(t *testing.T) {
 	a.UploadSkinFile(path)
 	waitSkinIdle(t, a)
 	st := a.Skin.Peek()
-	if !st.Draft || st.DraftKey == "" {
+	if !st.Draft {
 		t.Fatalf("import must stage preview: draft=%v key=%q", st.Draft, st.DraftKey)
+	}
+	if st.DraftKey != "" {
+		t.Fatalf("import must not save to the closet before Apply, key=%q", st.DraftKey)
 	}
 	if st.Error != "" {
 		t.Fatalf("import must not attempt a profile write, err=%q", st.Error)
 	}
-	if st.Appearance == nil || len(st.Appearance.LocalSkins) != 1 {
-		t.Fatalf("import must save to closet, got %+v", st.Appearance)
+	if st.Appearance != nil && len(st.Appearance.LocalSkins) != 0 {
+		t.Fatalf("import must not save to closet before Apply, got %+v", st.Appearance.LocalSkins)
 	}
 	if st.SkinModel == nil || st.Preview == nil {
 		t.Fatal("import must build the preview model")
@@ -93,7 +96,7 @@ func TestBackupSkinAndApplyBackupBeforeWrite(t *testing.T) {
 	if st.BackupKey == "" || len(st.Appearance.LocalSkins) != 1 {
 		t.Fatalf("manual backup missing: key=%q local=%d", st.BackupKey, len(st.Appearance.LocalSkins))
 	}
-	if st.Toast != "Active skin backed up to Saved Skins." {
+	if st.Toast != "Current skin backed up." {
 		t.Fatalf("backup toast = %q", st.Toast)
 	}
 

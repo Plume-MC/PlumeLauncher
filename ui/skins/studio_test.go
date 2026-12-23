@@ -60,7 +60,7 @@ func TestPreviewLocalSkinStagesWithoutUpload(t *testing.T) {
 	}
 	tt := ui.NewTester(func() { Dialog(a) }, 1280, 900)
 	tt.Frame()
-	for _, want := range []string{"Preview only", "Discard", "Apply changes"} {
+	for _, want := range []string{"Just a preview", "Discard", "Apply changes"} {
 		if !tt.HasText(want) {
 			t.Errorf("staged UI missing %q, texts %q", want, tt.Texts())
 		}
@@ -85,7 +85,7 @@ func TestDiscardSkinDraftRestoresProfile(t *testing.T) {
 	}
 }
 
-func TestCapeTileEquipsAndShowsInPreview(t *testing.T) {
+func TestCapeTilePreviewsAndShowsInPreview(t *testing.T) {
 	a := appmodel.NewApp()
 	skin := skinrender.NewModel(solidSkinRGBA(), false)
 	a.Skin.Set(appmodel.SkinState{
@@ -100,9 +100,9 @@ func TestCapeTileEquipsAndShowsInPreview(t *testing.T) {
 		CapeImages: map[string]*ui.Bitmap{"c1": testBitmap(t)},
 		CapePixels: map[string]*image.RGBA{"c1": solidCapeRGBA()},
 	})
-	a.SetSkinModel("classic")
+	a.PreviewCape("c1")
 	if got := a.Skin.Peek().SkinModel; got == nil || got.Cape == nil {
-		t.Fatal("active cape must attach to the preview model")
+		t.Fatal("staged cape must attach to the preview model")
 	}
 	a.SkinOpen.Set(true)
 	tt := ui.NewTester(func() { Dialog(a) }, 1280, 900)

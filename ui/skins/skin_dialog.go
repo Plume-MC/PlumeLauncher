@@ -184,6 +184,7 @@ func Dialog(a *appmodel.App) {
 
 func skinSignature(a *appmodel.App) string {
 	st := a.Skin.Get()
+	_ = st.PreviewCapeID()
 	sig := fmt.Sprintf("%s|%s|%s|%v|%s|%s|%d|%d|%d|%s|%s|%s", st.Busy, st.Model, st.View, st.Draft, st.DraftKey, st.BackupKey, st.PreviewVer, st.ModelVer, st.LocalVer, st.Error, st.LoadError, st.Toast)
 	if st.Appearance != nil && st.Appearance.Profile != nil {
 		sig += "|"
@@ -320,7 +321,7 @@ func modelSection(a *appmodel.App, st appmodel.SkinState) {
 			modelTileUI(a, st, "classic", "Classic", "Wide arms")
 			modelTileUI(a, st, "slim", "Slim", "Slim arms")
 		})
-		ui.Text("Applies to the preview and your next skin upload.").Style(noteSt)
+		ui.Text("Changes how the figure looks now, and how the next skin you apply will fit.").Style(noteSt)
 	})
 }
 
@@ -357,7 +358,7 @@ func importSection(a *appmodel.App, st appmodel.SkinState) {
 					return "Select File"
 				})
 			})
-			ui.Text("PNG, 64x64 (or legacy 64x32). Saved to your skins; it is not applied until you press Apply changes.").Style(noteSt, s.Grow(1), s.MinWidth(0))
+			ui.Text("PNG skin, 64×64 or legacy 64×32. Picking a file only shows a preview — nothing is saved or changed until you apply.").Style(noteSt, s.Grow(1), s.MinWidth(0))
 		})
 	})
 }
@@ -381,7 +382,7 @@ func capesSection(a *appmodel.App, st appmodel.SkinState) {
 		ui.Text("Capes").Style(sectionTtl)
 		if st.Appearance == nil || st.Appearance.Profile == nil || len(st.Appearance.Profile.Capes) == 0 {
 			ui.Box().Style(emptyBox).Children(func() {
-				ui.Text("No capes owned yet.").Style(noteSt)
+				ui.Text("No capes yet. Capes you own from Minecraft will appear here.").Style(noteSt)
 			})
 			return
 		}
@@ -409,18 +410,20 @@ type capeItem struct {
 }
 
 func capeTileUI(a *appmodel.App, st appmodel.SkinState, item capeItem, equipped string) {
-	tileSt := capeTile
+	cur := a.Skin.Peek()
+	staged := cur.PreviewCapeID() == item.id
 	selected := equipped == item.id
-	if selected {
+	tileSt := capeTile
+	if staged || selected {
 		tileSt = s.Of(capeTile, capeOn)
 	}
 	ui.ButtonBase().Label(item.label).Style(tileSt).Disabled(func() bool {
 		return a.Skin.Get().WriteBusy()
 	}).OnClick(func() {
 		if item.id == "" {
-			a.HideCapeNF()
+			a.PreviewNoCape()
 		} else {
-			a.EquipCapeNF(item.id)
+			a.PreviewCape(item.id)
 		}
 	}).Children(func() {
 		ui.Column().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
@@ -435,12 +438,17 @@ func capeTileUI(a *appmodel.App, st appmodel.SkinState, item capeItem, equipped 
 			}
 			ui.Row().Style(s.Gap(4), s.Align(s.Center)).Children(func() {
 				labelStyle := capeMuted
-				if selected {
+				if a.Skin.Peek().PreviewCapeID() == item.id || selected {
 					labelStyle = capeLabel
 				}
 				ui.Text(item.label).Style(labelStyle, s.MaxLines(1))
-				if selected {
+				if selected && a.Skin.Peek().PreviewCapeID() != item.id {
 					ui.Icon(assets.Icon("check")).Style(s.Width(12), s.Height(12), s.TextColor(s.Palette.Accent))
+				}
+				if a.Skin.Peek().PreviewCapeID() == item.id && selected {
+					ui.Text("Worn").Style(s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Accent))
+				} else if a.Skin.Peek().PreviewCapeID() == item.id {
+					ui.Text("Trying on").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 				}
 			})
 		})
@@ -464,7 +472,7 @@ func savedSection(a *appmodel.App, st appmodel.SkinState) {
 		})
 		if st.Appearance == nil || len(st.Appearance.LocalSkins) == 0 {
 			ui.Box().Style(emptyBox).Children(func() {
-				ui.Text("Uploaded skins are saved here for reuse.").Style(noteSt)
+				ui.Text("Skins you choose to keep will live here. Previews are never saved automatically.").Style(noteSt)
 			})
 			return
 		}
@@ -485,10 +493,10 @@ func savedSection(a *appmodel.App, st appmodel.SkinState) {
 						ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
 							ui.Text(e.Variant).Style(s.FontSize(14), s.FontWeight(s.Semibold))
 							if st.BackupKey == e.TextureKey {
-								ui.Text("Backup").Style(badgeSt)
+								ui.Text("Backed up").Style(badgeSt)
 							}
 							if st.DraftKey == e.TextureKey {
-								ui.Text("Preview").Style(badgeSt)
+								ui.Text("Trying it on").Style(badgeSt)
 							}
 						})
 						ui.Text(e.SavedAt.Format("2006-01-02")).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
@@ -521,14 +529,21 @@ func actionBarUI(a *appmodel.App, st appmodel.SkinState) {
 			ui.Column().Style(s.Gap(2), s.Grow(1), s.MinWidth(0)).Children(func() {
 				ui.Text(func() string {
 					cur := a.Skin.Get()
-					if cur.Draft {
-						return "Preview only — not applied yet."
+					if cur.PendingChanges() {
+						switch {
+						case cur.Draft && cur.PreviewCapeStaged():
+							return "Just a preview — your skin and cape are still unchanged."
+						case cur.Draft:
+							return "Just a preview — your current skin is still on."
+						default:
+							return "Just a preview — your current cape is still on."
+						}
 					}
-					return "Profile skin is active."
+					return "This is what everyone sees in Minecraft right now."
 				}).Style(s.FontSize(14), s.FontWeight(s.Medium))
 			})
 			ui.Row().Style(s.Gap(10), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				ui.Show(func() bool { return a.Skin.Get().Draft }, func() {
+				ui.Show(func() bool { return a.Skin.Get().PendingChanges() }, func() {
 					ui.ButtonBase().Label("Discard preview").Style(ghostBtn).Disabled(func() bool {
 						return a.Skin.Get().WriteBusy()
 					}).OnClick(func() { a.DiscardSkinDraft() }).Children(func() {
@@ -537,11 +552,11 @@ func actionBarUI(a *appmodel.App, st appmodel.SkinState) {
 				})
 				ui.ButtonBase().Label("Apply changes").Style(primaryBtn).Disabled(func() bool {
 					cur := a.Skin.Get()
-					return !cur.Draft || cur.DraftKey == "" || cur.WriteBusy()
+					return !cur.PendingChanges() || cur.WriteBusy()
 				}).OnClick(func() { a.ApplyDraftSkin() }).Children(func() {
 					ui.Text(func() string {
 						if a.Skin.Get().Busy == "apply" {
-							return "Applying..."
+							return "Applying…"
 						}
 						return "Apply changes"
 					})
