@@ -98,7 +98,7 @@ func (s SkinState) EquippedCapeID() string { return equippedCapeID(s) }
 // currentCapeID returns the cape the preview is showing: a staged cape if
 // the user has picked one, otherwise the equipped one.
 func currentCapeID(s SkinState) string {
-	if s.DraftCapeID == profileCapeIDPlaceholder {
+	if s.DraftCapeID == profileCapeIDPlaceholder || (s.DraftCapeID == "" && !s.CapeDirty) {
 		return equippedCapeID(s)
 	}
 	return s.DraftCapeID
@@ -139,7 +139,7 @@ func skinErrorMessage(err error) string {
 
 // OpenSkinCape opens the editor for a Microsoft account and loads its profile.
 func (a *App) OpenSkinCape(uuid, name string) {
-	state := SkinState{Open: true, UUID: uuid, Name: name, Model: "classic", View: "front", Pitch: 0.12, Busy: "load"}
+	state := SkinState{Open: true, UUID: uuid, Name: name, Model: "classic", View: "front", Pitch: 0.12, Busy: "load", DraftCapeID: profileCapeIDPlaceholder}
 	// Reopening the same account keeps the preview state from last
 	// time (model choice, view angle, loaded images) instead of
 	// resetting to the profile defaults. The refresh below still
@@ -159,6 +159,8 @@ func (a *App) OpenSkinCape(uuid, name string) {
 		state.CapePixels = prev.CapePixels
 		state.LocalImages = prev.LocalImages
 		state.LocalVer = prev.LocalVer
+		state.DraftCapeID = profileCapeIDPlaceholder
+		state.CapeDirty = false
 		state.Busy = ""
 	}
 	a.Skin.Set(state)
@@ -248,6 +250,9 @@ func (s *SkinState) applyCape() {
 		return
 	}
 	id := currentCapeID(*s)
+	if id == "" && !s.CapeDirty {
+		id = equippedCapeID(*s)
+	}
 	var cape *image.RGBA
 	if id != "" {
 		cape = s.CapePixels[id]

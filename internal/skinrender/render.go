@@ -212,17 +212,23 @@ func (m *Model) capeFaces() []faceDef {
 		yb := yTop + (yBot-yTop)*float32(i+1)/float32(capeSegments)
 		v0 := float32(i) / float32(capeSegments)
 		v1 := float32(i+1) / float32(capeSegments)
-		zaBack, zbBack := drape(ya), drape(yb)
+		// Overlap bands by a hair so transparent edges between segments
+		// never leave a seam on the painted surface.
+		ybDraw := yb
+		if i < capeSegments-1 {
+			ybDraw += 0.06
+		}
+		zaBack, zbBack := drape(ya), drape(ybDraw)
 		zaFront, zbFront := zaBack+0.12, zbBack+0.12
 		backUV := [4][2]float32{{1, v0}, {0, v0}, {0, v1}, {1, v1}}
 		frontUV := [4][2]float32{{0, v0}, {1, v0}, {1, v1}, {0, v1}}
 		out = append(out,
 			faceDef{
-				corners: [4]vec3{{x1, ya, zaBack}, {x0, ya, zaBack}, {x0, yb, zbBack}, {x1, yb, zbBack}},
+				corners: [4]vec3{{x1, ya, zaBack}, {x0, ya, zaBack}, {x0, ybDraw, zbBack}, {x1, ybDraw, zbBack}},
 				uv:      backUV, su: 1, sv: 0, sw: 10, sh: 16,
 			},
 			faceDef{
-				corners: [4]vec3{{x0, ya, zaFront}, {x1, ya, zaFront}, {x1, yb, zbFront}, {x0, yb, zbFront}},
+				corners: [4]vec3{{x0, ya, zaFront}, {x1, ya, zaFront}, {x1, ybDraw, zbFront}, {x0, ybDraw, zbFront}},
 				uv:      frontUV, su: 1, sv: 0, sw: 10, sh: 16,
 			},
 		)
