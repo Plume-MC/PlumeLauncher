@@ -67,8 +67,11 @@ jobs:
             build/linux-amd64/*.deb
             build/linux-amd64/*.rpm
             build/linux-amd64/PKGBUILD
+            build/linux-amd64/plume-launcher-256x256.png
+            build/linux-amd64/plume-launcher-512x512.png
             build/linux-amd64/*.AppImage
             build/linux-amd64/*.tar.gz
+            build/linux-amd64/*.pkg.tar.zst
             build/linux-amd64/SHA256SUMS
             build/SHA256SUMS
 
