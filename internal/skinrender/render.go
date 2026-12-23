@@ -188,48 +188,124 @@ func facesOf(p partDef) [6]faceDef {
 	return [6]faceDef{front, back, right, left, top, bottom}
 }
 
-// capeSegments is the vertical band count for the hanging cape. Each band
-// steps outward a little, so the cloth reads as one curved surface instead
-// of a flat sheet stapled to the back.
-const capeSegments = 5
-
 func (m *Model) capeFaces() []faceDef {
 	if m.Cape == nil {
 		return nil
 	}
 	fw := m.figureWidth()
-	x0, x1 := fw/2-5, fw/2+5
-	yTop := float32(7.6)
-	yBot := float32(25.2)
-	// Drape: hugs the back at the shoulders, falls away toward the hem.
-	drape := func(y float32) float32 {
-		t := (y - yTop) / (yBot - yTop)
-		return -2.45 - 1.5*t*t
+	const (
+		cols = 7
+		rows = 8
+	)
+	cx := fw / 2
+	yTop, yBot := float32(7.4), float32(25.6)
+	// A curved drape: the cloth hugs the shoulders, then rolls outward into
+	// a soft flare at the hem so shading changes smoothly across the fall.
+	drape := func(t float32) float32 { return -2.35 - 0.55*t - 2.55*t*t }
+	halfAt := func(t float32) float32 { return 5 + 0.9*t*t }
+	// The cross-section is a soft arc that opens a little toward the hem.
+	wrap := func(u, t float32) float32 {
+		sx := (u - 0.5) * 2
+		return (0.78 + 0.22*t) * sx * sx
+	}
+	thick := float32(0.55)
+	pos := func(x, y, u, t float32, front bool) vec3 {
+		z := drape(t) + wrap(u, t)
+		if front {
+			z += thick
+		}
+		return vec3{x, y, z}
 	}
 	var out []faceDef
-	for i := 0; i < capeSegments; i++ {
-		ya := yTop + (yBot-yTop)*float32(i)/float32(capeSegments)
-		yb := yTop + (yBot-yTop)*float32(i+1)/float32(capeSegments)
-		v0 := float32(i) / float32(capeSegments)
-		v1 := float32(i+1) / float32(capeSegments)
-		// Overlap bands by a hair so transparent edges between segments
-		// never leave a seam on the painted surface.
-		ybDraw := yb
-		if i < capeSegments-1 {
-			ybDraw += 0.06
+	for row := 0; row < rows; row++ {
+		t0 := float32(row) / rows
+		t1 := float32(row+1) / rows
+		ya := yTop + (yBot-yTop)*t0
+		yb := yTop + (yBot-yTop)*t1
+		ybDraw, t1Draw := yb, t1
+		if row < rows-1 {
+			ybDraw += 0.12
+			t1Draw = (ybDraw - yTop) / (yBot - yTop)
 		}
-		zaBack, zbBack := drape(ya), drape(ybDraw)
-		zaFront, zbFront := zaBack+0.12, zbBack+0.12
-		backUV := [4][2]float32{{1, v0}, {0, v0}, {0, v1}, {1, v1}}
-		frontUV := [4][2]float32{{0, v0}, {1, v0}, {1, v1}, {0, v1}}
+		for col := 0; col < cols; col++ {
+			u0 := float32(col) / cols
+			u1 := float32(col+1) / cols
+			ha, hb := halfAt(t0), halfAt(t1Draw)
+			xa := cx - ha + 2*ha*u0
+			xb := cx - ha + 2*ha*u1
+			xaBot := cx - hb + 2*hb*u0
+			xbTop := cx - hb + 2*hb*u1
+			xa -= 0.055
+			xb += 0.055
+			xaBot -= 0.055
+			xbTop += 0.055
+			backUV := [4][2]float32{{u1, t0}, {u0, t0}, {u0, t1}, {u1, t1}}
+			frontUV := [4][2]float32{{u0, t0}, {u1, t0}, {u1, t1}, {u0, t1}}
+			out = append(out,
+				faceDef{
+					corners: [4]vec3{
+						pos(xb, ya, u1, t0, false), pos(xa, ya, u0, t0, false),
+						pos(xaBot, ybDraw, u0, t1Draw, false), pos(xbTop, ybDraw, u1, t1Draw, false),
+					},
+					uv: backUV, su: 1, sv: 0, sw: 10, sh: 16,
+				},
+				faceDef{
+					corners: [4]vec3{
+						pos(xa, ya, u0, t0, true), pos(xb, ya, u1, t0, true),
+						pos(xbTop, ybDraw, u1, t1Draw, true), pos(xaBot, ybDraw, u0, t1Draw, true),
+					},
+					uv: frontUV, su: 1, sv: 0, sw: 10, sh: 16,
+				},
+			)
+		}
+		// Left and right thickness edges for this band, both windings so
+		// either side shows when the model turns.
+		for _, col := range []int{0, cols - 1} {
+			u := float32(col) / cols
+			ha, hb := halfAt(t0), halfAt(t1Draw)
+			xTop := cx - ha + 2*ha*u
+			xBot := cx - hb + 2*hb*u
+			uvEdge := [4][2]float32{{0, t0}, {1, t0}, {1, t1}, {0, t1}}
+			out = append(out,
+				faceDef{
+					corners: [4]vec3{
+						pos(xTop, ya, u, t0, false), pos(xTop, ya, u, t0, true),
+						pos(xBot, ybDraw, u, t1Draw, true), pos(xBot, ybDraw, u, t1Draw, false),
+					},
+					uv: uvEdge, su: 1, sv: 0, sw: 10, sh: 16,
+				},
+				faceDef{
+					corners: [4]vec3{
+						pos(xTop, ya, u, t0, true), pos(xTop, ya, u, t0, false),
+						pos(xBot, ybDraw, u, t1Draw, false), pos(xBot, ybDraw, u, t1Draw, true),
+					},
+					uv: uvEdge, su: 1, sv: 0, sw: 10, sh: 16,
+				},
+			)
+		}
+	}
+	// Bottom hem thickness strip.
+	bh := halfAt(1)
+	for col := 0; col < cols; col++ {
+		u0 := float32(col) / cols
+		u1 := float32(col+1) / cols
+		xa := cx - bh + 2*bh*u0
+		xb := cx - bh + 2*bh*u1
+		uvHem := [4][2]float32{{u0, 0.98}, {u1, 0.98}, {u1, 1}, {u0, 1}}
 		out = append(out,
 			faceDef{
-				corners: [4]vec3{{x1, ya, zaBack}, {x0, ya, zaBack}, {x0, ybDraw, zbBack}, {x1, ybDraw, zbBack}},
-				uv:      backUV, su: 1, sv: 0, sw: 10, sh: 16,
+				corners: [4]vec3{
+					pos(xa, yBot, u0, 1, false), pos(xb, yBot, u1, 1, false),
+					pos(xb, yBot, u1, 1, true), pos(xa, yBot, u0, 1, true),
+				},
+				uv: uvHem, su: 1, sv: 0, sw: 10, sh: 16,
 			},
 			faceDef{
-				corners: [4]vec3{{x0, ya, zaFront}, {x1, ya, zaFront}, {x1, ybDraw, zbFront}, {x0, ybDraw, zbFront}},
-				uv:      frontUV, su: 1, sv: 0, sw: 10, sh: 16,
+				corners: [4]vec3{
+					pos(xa, yBot, u0, 1, true), pos(xb, yBot, u1, 1, true),
+					pos(xb, yBot, u1, 1, false), pos(xa, yBot, u0, 1, false),
+				},
+				uv: uvHem, su: 1, sv: 0, sw: 10, sh: 16,
 			},
 		)
 	}

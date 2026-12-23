@@ -96,7 +96,7 @@ func drawSkin3DGPU(p *ui.Painter, r ui.Rect, model *skinrender.Model, atlas *ui.
 			if q.Area2 <= 0 || q.Cape != cape {
 				continue
 			}
-			b := float32(math.Round(float64(q.Shade*20)) / 20)
+			b := float32(math.Round(float64(q.Shade*40)) / 40)
 			if bucket >= 0 && b != bucket {
 				flush()
 			}
