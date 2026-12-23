@@ -34,14 +34,9 @@ var (
 	metaIconSt  = s.Of(s.Width(15), s.Height(15), s.TextColor(s.Palette.TextMuted))
 	metaTextSt  = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 	emptyBox    = s.Of(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Padding(24), s.Gap(10), s.Radius(14), s.Background(theme.Card))
-	createBtn   = s.Of(s.Height(40), s.Padding(8, 16), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), s.FontSize(14), s.FontWeight(s.Bold), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.AccentHover), s.Y(-1), s.Scale(1.02), s.Shadow(s.BoxShadow{Y: 6, Blur: 18, Color: s.Palette.Accent.Alpha(0.30)})),
-		s.Pressed(s.Y(0), s.Scale(0.97)))
-	selectSt  = s.Of(s.Height(40), s.Padding(8, 12), s.Radius(10), s.FontSize(13), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Background(theme.Strip), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)))
-	allInstSt = s.Of(s.FontSize(18), s.FontWeight(s.Bold))
-	searchSt  = s.Of(s.Width(s.Fill), s.Height(40), s.FontSize(13))
-	popupSt   = s.Of(s.Padding(6), s.Gap(2), s.Radius(10), s.MaxHeight(300), s.Overflow(s.Scroll), s.Background(theme.Popover))
-	itemSt    = s.Of(s.Padding(8, 10), s.Radius(8), s.FontSize(13), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)))
+	createSize  = s.Of(s.Height(40), s.Padding(8, 16), s.Radius(10), s.FontSize(14))
+	allInstSt   = s.Of(s.FontSize(18), s.FontWeight(s.Bold))
+	searchSt    = s.Of(s.Width(s.Fill), s.Height(40), s.FontSize(13))
 )
 
 var loaderChoices = []string{"", "vanilla", "fabric", "quilt"}
@@ -90,10 +85,10 @@ func header(a *appmodel.App) {
 				ui.Text(func() string { return appmodel.LiveStatus(a.Store.Get()) }).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(theme.Info))
 			})
 		})
-		ui.ButtonBase().Label("New Instance").Style(createBtn).OnClick(func() { a.OpenCreate() }).Children(func() {
+		primitives.ButtonContent("New Instance", primitives.ButtonPrimary, func() {
 			ui.Icon(assets.Icon("plus")).Style(s.Width(16), s.Height(16))
 			ui.Text("New Instance")
-		})
+		}).Style(createSize).OnClick(func() { a.OpenCreate() })
 	})
 }
 
@@ -112,19 +107,16 @@ func filters(a *appmodel.App) {
 }
 
 func selectControl(sel *ui.Signal[string], choices []string, label func(string) string, accessible string, width float32) {
-	parts := ui.SelectBase(sel)
-	parts.Trigger.Label(accessible).Style(selectSt, s.Width(width)).Children(func() {
-		ui.Text(func() string { return label(sel.Get()) })
-		ui.Icon(assets.Icon("chevron-down")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
-	})
-	parts.Popup(func(panel ui.Element) {
-		panel.Style(popupSt)
-		for _, c := range choices {
-			parts.Item(c).Label(label(c)).Style(itemSt).Children(func() {
-				ui.Text(label(c))
-			})
-		}
-	})
+	parts := primitives.Select(sel, accessible, primitives.SelectSmall,
+		func() string { return label(sel.Get()) },
+		func() []primitives.SelectOption[string] {
+			out := make([]primitives.SelectOption[string], 0, len(choices))
+			for _, c := range choices {
+				out = append(out, primitives.SelectOption[string]{Value: c, Label: label(c)})
+			}
+			return out
+		})
+	parts.Trigger.Style(s.Width(width))
 }
 
 func body(a *appmodel.App) {

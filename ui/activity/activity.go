@@ -21,12 +21,10 @@ var (
 	panel     = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Background(theme.Card), s.Direction(s.Vertical))
 	headerRow = s.Of(s.Width(s.Fill), s.Padding(14, 18), s.Align(s.Center), s.Justify(s.SpaceBetween))
 	titleSt   = s.Of(s.FontSize(18), s.FontWeight(s.Bold))
-	iconBtn   = s.Of(s.Width(38), s.Height(38), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.94)))
+	iconSize  = s.Of(s.Width(38), s.Height(38), s.Radius(10))
 	tabRow    = s.Of(s.Width(s.Fill), s.Padding(2, 18, 12, 18), s.Gap(8), s.Align(s.Center))
 	tabGroup  = s.Of(s.Gap(4), s.Padding(4), s.Radius(12), s.Background(theme.MetaStrip))
-	tabBtn    = s.Of(s.Height(36), s.Padding(8, 16), s.Radius(9), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)), s.Pressed(s.Scale(0.97)))
-	tabOn     = s.Of(s.Background(theme.Strip), s.TextColor(s.Palette.Text), s.FontWeight(s.Semibold))
+	tabSize   = s.Of(s.Height(36), s.Gap(6))
 	tabCount  = s.Of(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(s.Palette.Accent))
 	body      = s.Of(s.Grow(1), s.Height(0), s.Width(s.Fill), s.Padding(0, 16, 16, 16))
 	card      = s.Of(s.Width(s.Fill), s.Padding(14, 16), s.Gap(10), s.Radius(14), s.Background(theme.MetaStrip))
@@ -35,13 +33,10 @@ var (
 	dimSt     = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 	monoSt    = s.Of(s.Font(theme.FontMono), s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 	errSt     = s.Of(s.FontSize(13), s.TextColor(s.Palette.Danger))
-	actionBtn = s.Of(s.Height(36), s.Padding(6, 12), s.Radius(9), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.Background(theme.Strip), s.TextColor(s.Palette.Text), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
-	dangerBtn = s.Of(s.Height(36), s.Padding(6, 12), s.Radius(9), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.Background(s.Palette.Danger.Alpha(0.14)), s.TextColor(s.Palette.Danger), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.Danger.Alpha(0.24)), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
-	logBox   = s.Of(s.Grow(1), s.Height(0), s.Width(s.Fill), s.Radius(12), s.Background(theme.MetaStrip))
-	logRow   = s.Of(s.Font(theme.FontMono), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Padding(2, 12))
-	emptyBox = s.Of(s.Grow(1), s.Height(0), s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.Padding(24))
+	actSize   = s.Of(s.Height(36), s.Padding(6, 12), s.Radius(9), s.FontSize(13), s.Gap(6))
+	logBox    = s.Of(s.Grow(1), s.Height(0), s.Width(s.Fill), s.Radius(12), s.Background(theme.MetaStrip))
+	logRow    = s.Of(s.Font(theme.FontMono), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Padding(2, 12))
+	emptyBox  = s.Of(s.Grow(1), s.Height(0), s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.Padding(24))
 )
 
 // View renders the panel body; the shell places it as an overlay when
@@ -54,11 +49,9 @@ func View(a *appmodel.App) {
 				ui.Icon(assets.Icon("terminal-2")).Style(s.Width(20), s.Height(20), s.TextColor(s.Palette.TextMuted))
 				ui.Text("Activity").Style(titleSt)
 			})
-			ui.ButtonBase().Label("Close activity panel").Style(iconBtn).OnClick(func() {
-				a.CloseActivityPanel()
-			}).Children(func() {
+			primitives.IconButton("Close activity panel", func() {
 				ui.Icon(assets.Icon("x")).Style(s.Width(18), s.Height(18))
-			})
+			}).Style(iconSize).OnClick(func() { a.CloseActivityPanel() })
 		})
 		ui.Row().Style(tabRow).Children(func() {
 			ui.Row().Style(tabGroup).Children(func() {
@@ -67,14 +60,14 @@ func View(a *appmodel.App) {
 			})
 			ui.Spacer()
 			ui.Show(func() bool { return act.Get().Tab == 0 }, func() {
-				ui.ButtonBase().Label("Copy console").Style(iconBtn).OnClick(func() { copyLogs(a) }).Children(func() {
+				primitives.IconButton("Copy console", func() {
 					ui.Icon(assets.Icon("copy")).Style(s.Width(16), s.Height(16))
-				})
-				ui.ButtonBase().Label("Clear console").Style(iconBtn).Disabled(func() bool {
-					return len(a.Store.Get().Logs) == 0
-				}).OnClick(func() { a.ClearLogs() }).Children(func() {
+				}).Style(iconSize).OnClick(func() { copyLogs(a) })
+				primitives.IconButton("Clear console", func() {
 					ui.Icon(assets.Icon("trash")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
-				})
+				}).Style(iconSize).Disabled(func() bool {
+					return len(a.Store.Get().Logs) == 0
+				}).OnClick(func() { a.ClearLogs() })
 			})
 		})
 		ui.Box().Style(body).Children(func() {
@@ -84,19 +77,16 @@ func View(a *appmodel.App) {
 }
 
 func tabButton(a *appmodel.App, act *ui.Signal[appmodel.Activity], label string, tab int) {
-	ui.ButtonBase().Label(label).Style(tabBtn, s.Dynamic(func() s.Attr {
-		if act.Get().Tab == tab {
-			return tabOn
-		}
-		return s.Attr{}
-	})).OnClick(func() { a.SetActivity(func(v *appmodel.Activity) { v.Tab = tab }) }).Children(func() {
+	primitives.SegmentContent(label, func() bool { return act.Get().Tab == tab }, func() {
+		a.SetActivity(func(v *appmodel.Activity) { v.Tab = tab })
+	}, func() {
 		ui.Text(label)
 		if tab == 1 {
 			ui.Show(func() bool { return a.ActivityCount() > 0 }, func() {
 				ui.Text(func() string { return itoa(a.ActivityCount()) }).Style(tabCount)
 			})
 		}
-	})
+	}).Style(tabSize)
 }
 
 func downloadsBody(a *appmodel.App) {
@@ -215,12 +205,10 @@ func downloadCard(a *appmodel.App) {
 				d := dOf()
 				return d != nil && (d.Status == "downloading" || d.Status == "repairing")
 			}, func() {
-				ui.ButtonBase().Label("Cancel download").Style(dangerBtn).OnClick(func() {
+				primitives.Button("Cancel download", primitives.ButtonDanger).Style(actSize).OnClick(func() {
 					if d := dOf(); d != nil {
 						runAction(a, d.InstanceID, appmodel.ActionCancel)
 					}
-				}).Children(func() {
-					ui.Text("Cancel")
 				})
 			})
 		})
@@ -324,12 +312,10 @@ func launchCard(a *appmodel.App) {
 				l := lOf()
 				return l != nil && l.State == "running"
 			}, func() {
-				ui.ButtonBase().Label("Stop Minecraft").Style(dangerBtn).OnClick(func() {
+				primitives.Button("Stop Minecraft", primitives.ButtonDanger).Style(actSize).OnClick(func() {
 					if l := lOf(); l != nil {
 						runAction(a, l.InstanceID, appmodel.ActionStop)
 					}
-				}).Children(func() {
-					ui.Text("Stop")
 				})
 			})
 		})
@@ -409,27 +395,27 @@ func javaCard(a *appmodel.App, major int) {
 				ui.Text(func() string { return javaBytesText(jpOf()) }).Style(monoSt)
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 					ui.Show(func() bool { return status() == "downloading" }, func() {
-						ui.ButtonBase().Label("Pause Java " + itoa(major)).Style(actionBtn).OnClick(func() {
-							a.PauseJavaDownload(major)
-						}).Children(func() {
+						primitives.ButtonContent("Pause Java "+itoa(major), primitives.ButtonDefault, func() {
 							ui.Icon(assets.Icon("player-pause")).Style(s.Width(14), s.Height(14))
 							ui.Text("Pause")
+						}).Style(actSize).OnClick(func() {
+							a.PauseJavaDownload(major)
 						})
 					})
 					ui.Show(func() bool { return status() == "paused" }, func() {
-						ui.ButtonBase().Label("Resume Java " + itoa(major)).Style(actionBtn).OnClick(func() {
-							a.ResumeJavaDownload(major)
-						}).Children(func() {
+						primitives.ButtonContent("Resume Java "+itoa(major), primitives.ButtonDefault, func() {
 							ui.Icon(assets.Icon("player-play")).Style(s.Width(14), s.Height(14))
 							ui.Text("Resume")
+						}).Style(actSize).OnClick(func() {
+							a.ResumeJavaDownload(major)
 						})
 					})
 					ui.Show(func() bool { return activeJava(status()) || status() == "paused" }, func() {
-						ui.ButtonBase().Label("Cancel Java " + itoa(major)).Style(dangerBtn).OnClick(func() {
-							a.CancelJavaDownload(major)
-						}).Children(func() {
+						primitives.ButtonContent("Cancel Java "+itoa(major), primitives.ButtonDanger, func() {
 							ui.Icon(assets.Icon("x")).Style(s.Width(14), s.Height(14))
 							ui.Text("Cancel")
+						}).Style(actSize).OnClick(func() {
+							a.CancelJavaDownload(major)
 						})
 					})
 				})

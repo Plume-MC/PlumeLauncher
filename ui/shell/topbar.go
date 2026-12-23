@@ -13,17 +13,13 @@ import (
 )
 
 var (
-	topBar    = s.Of(s.Width(s.Fill), s.Height(60), s.Padding(8, 20), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Background(theme.Sidebar))
-	brandRow  = s.Of(s.Gap(12), s.Align(s.Center))
-	brandText = s.Of(s.FontSize(16), s.FontWeight(s.Bold))
-	actionRow = s.Of(s.Gap(8), s.Align(s.Center))
-	ghostBtn  = s.Of(s.Width(40), s.Height(40), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Scale(1.04)),
-		s.Pressed(s.Scale(0.94)))
-	accBtn = s.Of(s.Height(44), s.Padding(4, 12), s.Radius(10), s.Gap(10), s.Align(s.Center), s.Background(theme.Strip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)),
-		s.Pressed(s.Y(0), s.Scale(0.97)))
-	signInAv = s.Of(s.Width(38), s.Height(38), s.Radius(19), s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.SurfacePressed))
+	topBar     = s.Of(s.Width(s.Fill), s.Height(60), s.Padding(8, 20), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Background(theme.Sidebar))
+	brandRow   = s.Of(s.Gap(12), s.Align(s.Center))
+	brandText  = s.Of(s.FontSize(16), s.FontWeight(s.Bold))
+	actionRow  = s.Of(s.Gap(8), s.Align(s.Center))
+	topIconBtn = s.Of(s.Width(40), s.Height(40))
+	accLayout  = s.Of(s.Height(44), s.Padding(4, 12), s.Radius(10), s.Gap(10))
+	signInAv   = s.Of(s.Width(38), s.Height(38), s.Radius(19), s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.SurfacePressed))
 )
 
 // TopBar recreates the Wails top bar: brand mark + name on the left,
@@ -37,17 +33,15 @@ func TopBar(a *appmodel.App) {
 		})
 		ui.Row().Style(actionRow).Children(func() {
 			accButton(a)
-			ui.ButtonBase().Label("Toggle activity panel").Style(ghostBtn).OnClick(func() {
-				a.ToggleActivityPanel()
-			}).Children(func() {
+			primitives.IconButton("Toggle activity panel", func() {
 				ui.Icon(assets.Icon("layout-sidebar-right")).Style(s.Width(18), s.Height(18))
 				ui.Show(func() bool { return activityCount(a) > 0 }, func() {
 					ui.Textf("%d", ui.NewMemoFunc(func() int { return activityCount(a) }, func(x, y int) bool { return x == y })).Style(s.FontSize(10), s.FontWeight(s.Bold), s.TextColor(s.Palette.Accent))
 				})
-			})
-			ui.ButtonBase().Label("Open settings").Style(ghostBtn).OnClick(func() { a.OpenSettings() }).Children(func() {
+			}).Style(topIconBtn).OnClick(func() { a.ToggleActivityPanel() })
+			primitives.IconButton("Open settings", func() {
 				ui.Icon(assets.Icon("settings")).Style(s.Width(18), s.Height(18))
-			})
+			}).Style(topIconBtn).OnClick(func() { a.OpenSettings() })
 		})
 	})
 }
@@ -69,7 +63,7 @@ func accButton(a *appmodel.App) {
 		return ""
 	}, func(uuid string) {
 		if uuid == "" {
-			ui.ButtonBase().Label("Sign in").Style(accBtn).OnClick(func() { a.OpenAccounts() }).Children(func() {
+			primitives.ButtonContent("Sign in", primitives.ButtonDefault, func() {
 				ui.Box().Style(signInAv).Children(func() {
 					ui.Icon(assets.Icon("user")).Style(s.Width(20), s.Height(20))
 				})
@@ -78,7 +72,7 @@ func accButton(a *appmodel.App) {
 					ui.Text("Add account").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 				})
 				ui.Icon(assets.Icon("chevron-down")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
-			})
+			}).Style(accLayout).OnClick(func() { a.OpenAccounts() })
 			return
 		}
 		var acc services.Account
@@ -88,14 +82,14 @@ func accButton(a *appmodel.App) {
 				break
 			}
 		}
-		ui.ButtonBase().Label("Accounts, signed in as " + displayName(acc)).Style(accBtn).OnClick(func() { a.OpenAccounts() }).Children(func() {
+		primitives.ButtonContent("Accounts, signed in as "+displayName(acc), primitives.ButtonDefault, func() {
 			accounts.Avatar(a, acc, 30)
 			ui.Column().Style(s.Gap(0), s.MinWidth(0)).Children(func() {
 				ui.Text(displayName(acc)).Style(s.FontSize(13), s.FontWeight(s.Bold))
 				ui.Text(typeLabel(acc.Type)).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 			})
 			ui.Icon(assets.Icon("chevron-down")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
-		})
+		}).Style(accLayout).OnClick(func() { a.OpenAccounts() })
 	})
 }
 

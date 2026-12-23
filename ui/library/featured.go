@@ -19,9 +19,7 @@ var (
 	// patterns). With no featured instance it collapses to height
 	// 0 (clipped, borderless) and its controls disable.
 	heroDeckSt = s.Of(s.Width(s.Fill), s.Background(theme.Card), s.Padding(18, 22), s.Gap(14))
-	heroGearSt = s.Of(s.Width(44), s.Height(44), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), s.Background(theme.Strip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Scale(1.04)),
-		s.Pressed(s.Scale(0.94)))
+	heroGearSt = s.Of(s.Width(44), s.Height(44), s.Background(theme.Strip))
 	heroActBox = s.Of(s.Grow(1), s.MinWidth(208), s.MaxWidth(280))
 )
 
@@ -81,15 +79,15 @@ func featured(a *appmodel.App) {
 						})
 					})
 				})
-				ui.ButtonBase().Label("Instance settings").Style(heroGearSt).Disabled(func() bool {
+				primitives.IconButton("Instance settings", func() {
+					ui.Icon(assets.Icon("settings")).Style(s.Width(20), s.Height(20))
+				}).Style(heroGearSt).Disabled(func() bool {
 					_, ok := a.Featured()
 					return !ok
 				}).OnClick(func() {
 					if inst, ok := featuredPeek(a); ok {
 						a.OpenDetail(inst)
 					}
-				}).Children(func() {
-					ui.Icon(assets.Icon("settings")).Style(s.Width(20), s.Height(20))
 				})
 				ui.Box().Style(heroActBox).Children(func() {
 					heroActionButton(a)
@@ -183,17 +181,27 @@ func heroActionButton(a *appmodel.App) {
 		inst, _ := a.Featured()
 		return effectiveState(a, inst)
 	}
-	ui.ButtonBase().Label(func() string {
+	primitives.ButtonContent(func() string {
 		inst, ok := a.Featured()
 		if !ok {
 			return "Play"
 		}
 		return heroActionLabel(stOf()) + " " + inst.Name
-	}).Style(s.Of(actBtn, s.Height(46), s.Radius(12), s.FontSize(15), s.Dynamic(func() s.Attr {
+	}, primitives.ButtonDefault, func() {
+		ui.Image(func() ui.ImageSource {
+			return assets.Icon(heroActionIcon(stOf()))
+		}).Style(s.Width(18), s.Height(18), s.Dynamic(func() s.Attr {
+			if heroPlayable(stOf()) {
+				return s.TextColor(s.Palette.AccentText)
+			}
+			return s.TextColor(s.Palette.Text)
+		}))
+		ui.Text(func() string { return heroActionLabel(stOf()) })
+	}).Style(s.Of(actSize, s.Height(46), s.Radius(12), s.FontSize(15), s.Dynamic(func() s.Attr {
 		if heroPlayable(stOf()) {
-			return s.Of(actPrimary, s.Height(46), s.Radius(12), s.FontSize(15))
+			return primitives.ButtonLook(primitives.ButtonPrimary)
 		}
-		return s.Of(actBtn, s.Height(46), s.Radius(12), s.FontSize(15))
+		return primitives.ButtonLook(primitives.ButtonDefault)
 	}))).Disabled(func() bool {
 		inst, ok := a.Featured()
 		if !ok {
@@ -221,15 +229,5 @@ func heroActionButton(a *appmodel.App) {
 		case instances.StatePlanning, instances.StateDownloading, instances.StateVerifying:
 			runAction(a, inst.ID, appmodel.ActionCancel)
 		}
-	}).Children(func() {
-		ui.Image(func() ui.ImageSource {
-			return assets.Icon(heroActionIcon(stOf()))
-		}).Style(s.Width(18), s.Height(18), s.Dynamic(func() s.Attr {
-			if heroPlayable(stOf()) {
-				return s.TextColor(s.Palette.AccentText)
-			}
-			return s.TextColor(s.Palette.Text)
-		}))
-		ui.Text(func() string { return heroActionLabel(stOf()) })
 	})
 }

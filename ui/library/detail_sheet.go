@@ -27,30 +27,20 @@ import (
 var (
 	studioBackdrop = s.Of(s.Position(s.Absolute), s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center))
 	// Shared field styles (also used by the create dialog).
-	fieldLabel   = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
-	errText      = s.Of(s.FontSize(12), s.TextColor(s.Palette.Danger))
-	iconBtn      = s.Of(s.Width(32), s.Height(32), s.Radius(16), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.94)))
-	selectTr     = s.Of(s.Width(s.Fill), s.Height(42), s.Padding(8, 12), s.Radius(10), s.FontSize(14), s.Background(theme.MetaStrip), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)))
-	popupPanel   = s.Of(s.Padding(6), s.Gap(2), s.Radius(12), s.MaxHeight(320), s.Overflow(s.Scroll), s.Background(theme.Popover), primitives.PanelAnimate, s.Enter(s.Opacity(0), s.Y(6)), s.Exit(s.Opacity(0), s.Y(4)))
-	popupItem    = s.Of(s.Padding(8, 10), s.Radius(8), s.FontSize(13), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)))
+	fieldLabel = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
+	errText    = s.Of(s.FontSize(12), s.TextColor(s.Palette.Danger))
+
 	studioPanel  = s.Of(s.Width(920), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(90)), s.Radius(16), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}))
 	studioBanner = s.Of(s.Width(s.Fill), s.Height(176), s.Position(s.Relative), s.Overflow(s.Clip))
 	studioBody   = s.Of(s.Width(s.Fill), s.Padding(16, 20))
 	studioFoot   = s.Of(s.Width(s.Fill), s.Padding(14, 22), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12))
 	// Shared field styles. Create has its own 2-suffixed variants.
-	sectionTitle = s.Of(s.FontSize(14), s.FontWeight(s.Bold))
-	fieldStack   = s.Of(s.Gap(6))
-	draftInputSt = s.Of(s.Width(s.Fill), s.Height(42), s.Padding(8, 12), s.Radius(10), s.FontSize(14), s.Background(theme.MetaStrip))
-	chipPresetSt = s.Of(s.Height(32), s.Padding(6, 12), s.Radius(16), s.Align(s.Center), s.Justify(s.Center), s.FontSize(12), s.FontWeight(s.Semibold), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Scale(0.96)))
-	chipPresetOn = s.Of(s.Background(theme.Strip), s.TextColor(s.Palette.Text))
-	btnGhostSt   = s.Of(s.Height(38), s.Padding(8, 14), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
-	btnSaveSt = s.Of(s.Height(38), s.Padding(8, 20), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Bold), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.AccentHover), s.Y(-1), s.Scale(1.02), s.Shadow(s.BoxShadow{Y: 6, Blur: 16, Color: s.Palette.Accent.Alpha(0.30)})),
-		s.Pressed(s.Y(0), s.Scale(0.97)))
-	btnDangerSt = s.Of(s.Height(38), s.Padding(8, 14), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Danger), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.Danger.Alpha(0.12)), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
+	sectionTitle  = s.Of(s.FontSize(14), s.FontWeight(s.Bold))
+	fieldStack    = s.Of(s.Gap(6))
+	fieldInput    = s.Of(s.Width(s.Fill), s.Height(42), s.Padding(8, 12), s.Radius(10), s.FontSize(14))
+	ghostSize     = s.Of(s.Height(38), s.Padding(8, 14), s.Radius(10), s.FontSize(13))
+	saveSize      = s.Of(s.Height(38), s.Padding(8, 20), s.Radius(10), s.FontSize(13))
+	chipPreset    = s.Of(s.Height(32), s.Padding(6, 12), s.Radius(16), s.FontSize(12), s.FontWeight(s.Semibold))
 	studioCloseSt = s.Of(s.Position(s.Absolute), s.Top(12), s.Right(12), s.Width(36), s.Height(36), s.Radius(18), s.Align(s.Center), s.Justify(s.Center), s.Background(s.RGBA(23, 16, 22, 0.55)), s.TextColor(theme.OnBanner), primitives.LuxeAnimate,
 		s.Hover(s.Background(s.RGBA(23, 16, 22, 0.78)), s.Scale(1.04)),
 		s.Pressed(s.Scale(0.94)))
@@ -151,14 +141,14 @@ func detailBanner(a *appmodel.App) {
 				}).Style(bannerMetaSt)
 			})
 		})
-		ui.ButtonBase().Label("Close instance details").Style(studioCloseSt).OnClick(func() {
+		primitives.IconButton("Close instance details", func() {
+			ui.Icon(assets.Icon("x")).Style(s.Width(16), s.Height(16))
+		}).Style(studioCloseSt).OnClick(func() {
 			if appmodel.DetailDirty(a.Detail.Peek()) {
 				a.AskDiscard()
 				return
 			}
 			a.CloseDetail()
-		}).Children(func() {
-			ui.Icon(assets.Icon("x")).Style(s.Width(16), s.Height(16))
 		})
 	})
 }
@@ -185,15 +175,13 @@ func identitySection(a *appmodel.App) {
 								rn.Set(v)
 							}
 						})
-						el := ui.TextInputBase(rn)
-						el.Element.Style(s.Width(s.Fill), s.Height(42), s.Padding(8, 12), s.Radius(10), s.FontSize(14), s.Background(theme.MetaStrip))
+						el := primitives.Input(rn)
+						el.Element.Style(fieldInput)
 						el.Label("Instance name").Placeholder("Instance name")
-						ui.ButtonBase().Label("Rename instance").Style(btnGhostSt).Disabled(func() bool {
+						primitives.ButtonContent("Rename instance", primitives.ButtonSoft, nil).Style(ghostSize).Disabled(func() bool {
 							d := a.Detail.Get()
 							return d.RenameBusy || strings.TrimSpace(d.RenameDraft) == ""
-						}).OnClick(func() { a.RenameDetail() }).Children(func() {
-							ui.Text("Rename")
-						})
+						}).OnClick(func() { a.RenameDetail() })
 					})
 					ui.Show(func() bool { return a.Detail.Get().RenameError != "" }, func() {
 						ui.Text(func() string { return a.Detail.Get().RenameError }).Style(errText)
@@ -203,17 +191,15 @@ func identitySection(a *appmodel.App) {
 			ui.Column().Style(fieldStack).Children(func() {
 				ui.Text("Instance icon").Style(fieldLabel)
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-					ui.ButtonBase().Label("Upload icon").Style(btnGhostSt).Disabled(func() bool {
-						return a.Detail.Get().IconBusy
-					}).OnClick(func() { pickIcon(a) }).Children(func() {
+					primitives.ButtonContent("Upload icon", primitives.ButtonSoft, func() {
 						ui.Icon(assets.Icon("upload")).Style(s.Width(15), s.Height(15))
 						ui.Text("Upload")
-					})
-					ui.ButtonBase().Label("Clear icon").Style(btnGhostSt).Disabled(func() bool {
+					}).Style(ghostSize).Disabled(func() bool {
 						return a.Detail.Get().IconBusy
-					}).OnClick(func() { a.ClearIcon(a.Detail.Peek().ID) }).Children(func() {
-						ui.Text("Clear")
-					})
+					}).OnClick(func() { pickIcon(a) })
+					primitives.ButtonContent("Clear icon", primitives.ButtonSoft, nil).Style(ghostSize).Disabled(func() bool {
+						return a.Detail.Get().IconBusy
+					}).OnClick(func() { a.ClearIcon(a.Detail.Peek().ID) })
 				})
 			})
 		})
@@ -383,17 +369,12 @@ func ramPresets(a *appmodel.App) {
 				cur, _ := ramStandin(a, "maxRamMB")
 				return cur == mb
 			}
-			ui.ButtonBase().Label(label).Style(chipPresetSt, s.Dynamic(func() s.Attr {
+			primitives.ToggleChip(label, func() bool {
 				_ = a.Detail.Get()
-				if isOn() {
-					return chipPresetOn
-				}
-				return s.Attr{}
-			})).OnClick(func() {
+				return isOn()
+			}, func() {
 				a.UpdateDetailDraft(func(d *appmodel.SettingsDraft) { d.MaxRamMB = fmt.Sprintf("%d", mb) })
-			}).Children(func() {
-				ui.Text(label)
-			})
+			}).Style(chipPreset)
 		}
 		ui.Text("Sets max only. Min stays as entered.").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 	})
@@ -413,20 +394,20 @@ func launchJavaSection(a *appmodel.App) {
 					ui.Watch(func() string { return sig.Get() }, func(v string, _ string) {
 						a.SetJavaCustomDraft(v)
 					})
-					el := ui.TextInputBase(sig)
-					el.Element.Style(s.Grow(1), s.Width(0), draftInputSt)
+					el := primitives.Input(sig)
+					el.Element.Style(fieldInput, s.Grow(1), s.Width(0))
 					el.Label("Custom Java path").Placeholder("/path/to/java")
 					el.OnSubmit(func() { a.VerifyJavaPath() })
-					ui.ButtonBase().Label("Verify").Style(btnGhostSt).Disabled(func() bool {
-						return a.Detail.Get().JavaVerifying
-					}).OnClick(func() { a.VerifyJavaPath() }).Children(func() {
+					primitives.ButtonContent("Verify", primitives.ButtonSoft, func() {
 						ui.Text(func() string {
 							if a.Detail.Get().JavaVerifying {
 								return "Checking..."
 							}
 							return "Verify"
 						})
-					})
+					}).Style(ghostSize).Disabled(func() bool {
+						return a.Detail.Get().JavaVerifying
+					}).OnClick(func() { a.VerifyJavaPath() })
 				})
 				ui.Show(func() bool { return a.Detail.Get().JavaVerifyErr != "" }, func() {
 					ui.Text(func() string { return a.Detail.Get().JavaVerifyErr }).Style(errText)
@@ -493,24 +474,22 @@ func javaSelect(a *appmodel.App) {
 			sig.Set(v)
 		}
 	})
-	parts := ui.SelectBase(sig)
-	parts.Trigger.Label("Java runtime").Style(selectTr).Children(func() {
-		ui.Text(func() string { return javaSelectLabel(a, sig.Get()) })
-		ui.Icon(assets.Icon("chevron-down")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
-	})
-	parts.Popup(func(panel ui.Element) {
-		panel.Style(popupPanel)
-		// Popup items are rebuilt when options load: read via Peek so
-		// the panel lists whatever is currently known.
-		for _, o := range a.Detail.Peek().JavaOptions {
-			v, label := o.Value, o.Label
-			parts.Item(v).Label(label).Style(popupItem).Children(func() { ui.Text(label) })
-		}
-		if len(a.Detail.Peek().JavaOptions) == 0 {
-			parts.Item("").Label("Default (auto)").Style(popupItem).Children(func() { ui.Text("Default (auto)") })
-			parts.Item("__custom__").Label("Custom path...").Style(popupItem).Children(func() { ui.Text("Custom path...") })
-		}
-	})
+	primitives.Select(sig, "Java runtime", primitives.SelectMedium,
+		func() string { return javaSelectLabel(a, sig.Get()) },
+		func() []primitives.SelectOption[string] {
+			// Options load after mount, so read the current list when the
+			// popup opens.
+			var out []primitives.SelectOption[string]
+			for _, o := range a.Detail.Peek().JavaOptions {
+				out = append(out, primitives.SelectOption[string]{Value: o.Value, Label: o.Label})
+			}
+			if len(out) == 0 {
+				out = append(out,
+					primitives.SelectOption[string]{Value: "", Label: "Default (auto)"},
+					primitives.SelectOption[string]{Value: "__custom__", Label: "Custom path..."})
+			}
+			return out
+		})
 }
 
 func displayLaunchSection(a *appmodel.App) {
@@ -566,8 +545,8 @@ func draftField(a *appmodel.App, label, key, placeholder string) {
 				sig.Set(v)
 			}
 		})
-		el := ui.TextInputBase(sig)
-		el.Element.Style(draftInputSt)
+		el := primitives.Input(sig)
+		el.Element.Style(fieldInput)
 		el.Label(label).Placeholder(placeholder)
 		el.OnSubmit(func() {
 			st := a.Detail.Peek()
@@ -588,34 +567,30 @@ func draftSelect(a *appmodel.App, key string, choices []string, label func(strin
 			sig.Set(v)
 		}
 	})
-	parts := ui.SelectBase(sig)
-	parts.Trigger.Label(key).Style(selectTr).Children(func() {
-		ui.Text(func() string { return label(sig.Get()) })
-		ui.Icon(assets.Icon("chevron-down")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
-	})
-	parts.Popup(func(panel ui.Element) {
-		panel.Style(popupPanel)
-		for _, c := range choices {
-			parts.Item(c).Label(label(c)).Style(popupItem).Children(func() { ui.Text(label(c)) })
-		}
-	})
+	primitives.Select(sig, key, primitives.SelectMedium,
+		func() string { return label(sig.Get()) },
+		func() []primitives.SelectOption[string] {
+			out := make([]primitives.SelectOption[string], 0, len(choices))
+			for _, c := range choices {
+				out = append(out, primitives.SelectOption[string]{Value: c, Label: label(c)})
+			}
+			return out
+		})
 }
 
 func detailFoot(a *appmodel.App) {
 	ui.Row().Style(studioFoot).Children(func() {
 		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.ButtonBase().Label("Open folder").Style(btnGhostSt).OnClick(func() {
-				a.OpenInstanceFolder(a.Detail.Peek().ID)
-			}).Children(func() {
+			primitives.ButtonContent("Open folder", primitives.ButtonSoft, func() {
 				ui.Icon(assets.Icon("folder-open")).Style(s.Width(15), s.Height(15))
 				ui.Text("Open folder")
+			}).Style(ghostSize).OnClick(func() {
+				a.OpenInstanceFolder(a.Detail.Peek().ID)
 			})
-			ui.ButtonBase().Label("Delete instance").Style(btnDangerSt).OnClick(func() {
+			primitives.ButtonContent("Delete instance", primitives.ButtonDangerGhost, nil).Style(ghostSize).OnClick(func() {
 				d := a.Detail.Peek()
 				a.CloseDetail()
 				a.RequestDelete(d.ID, d.Name)
-			}).Children(func() {
-				ui.Text("Delete")
 			})
 		})
 		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
@@ -627,25 +602,23 @@ func detailFoot(a *appmodel.App) {
 					}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				})
 			})
-			ui.ButtonBase().Label("Revert changes").Style(btnGhostSt).Disabled(func() bool {
+			primitives.ButtonContent("Revert changes", primitives.ButtonSoft, nil).Style(ghostSize).Disabled(func() bool {
 				d := a.Detail.Get()
 				return !appmodel.DetailDirty(d) || d.Busy != ""
 			}).OnClick(func() {
 				a.Detail.Update(func(d appmodel.DetailState) appmodel.DetailState { d.Draft = d.Saved; return d })
-			}).Children(func() {
-				ui.Text("Revert")
 			})
-			ui.ButtonBase().Label("Save settings").Style(btnSaveSt).Disabled(func() bool {
-				d := a.Detail.Get()
-				return !appmodel.DetailDirty(d) || d.Busy != ""
-			}).OnClick(func() { a.SaveDetail() }).Children(func() {
+			primitives.ButtonContent("Save settings", primitives.ButtonPrimary, func() {
 				ui.Text(func() string {
 					if a.Detail.Get().Busy == "save" {
 						return "Saving..."
 					}
 					return "Save"
 				})
-			})
+			}).Style(saveSize).Disabled(func() bool {
+				d := a.Detail.Get()
+				return !appmodel.DetailDirty(d) || d.Busy != ""
+			}).OnClick(func() { a.SaveDetail() })
 		})
 	})
 }

@@ -20,61 +20,39 @@ import (
 )
 
 var (
-	panel   = s.Of(s.Width(1120), s.MaxWidth(s.Percent(94)), s.Height(s.Percent(90)), s.MaxHeight(900), s.Radius(18), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}))
-	header  = s.Of(s.Width(s.Fill), s.Padding(18, 28), s.Align(s.Center), s.Justify(s.SpaceBetween))
-	bodyRow = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0))
-	navCol  = s.Of(s.Width(228), s.Height(s.Fill), s.Padding(16), s.Gap(6), s.Background(theme.Sidebar))
-	navBtn  = s.Of(s.Width(s.Fill), s.Height(46), s.Padding(10, 14), s.Radius(12), s.Gap(12), s.Align(s.Center), s.Justify(s.Start), s.FontSize(15), s.FontWeight(s.Semibold), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
-		s.Pressed(s.Scale(0.98)))
-	navOn       = s.Of(s.Background(theme.Strip), s.TextColor(s.Palette.Text))
-	navOff      = s.Of(s.TextColor(s.Palette.TextMuted))
+	panel       = s.Of(s.Width(1120), s.MaxWidth(s.Percent(94)), s.Height(s.Percent(90)), s.MaxHeight(900), s.Radius(18), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}))
+	header      = s.Of(s.Width(s.Fill), s.Padding(18, 28), s.Align(s.Center), s.Justify(s.SpaceBetween))
+	bodyRow     = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0))
+	navCol      = s.Of(s.Width(228), s.Height(s.Fill), s.Padding(16), s.Gap(6), s.Background(theme.Sidebar))
+	navSize     = s.Of(s.Width(s.Fill), s.Height(46), s.Padding(10, 14), s.Radius(12), s.Gap(12), s.Justify(s.Start), s.FontSize(15), s.FontWeight(s.Semibold))
 	contentCol  = s.Of(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Padding(24, 28))
 	footer      = s.Of(s.Width(s.Fill), s.Padding(16, 28), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12))
 	sectionTtl  = s.Of(s.FontSize(18), s.FontWeight(s.Bold))
 	sectionHelp = s.Of(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
 	fieldStack  = s.Of(s.Gap(8))
 	fieldLabel  = s.Of(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
-	inputSt     = s.Of(s.Width(s.Fill), s.Height(48), s.Padding(10, 14), s.Radius(12), s.FontSize(15), s.Background(theme.MetaStrip))
 	segRow      = s.Of(s.Gap(4), s.Padding(4), s.Radius(12), s.Background(theme.MetaStrip))
-	segBtn      = s.Of(s.Height(38), s.Padding(8, 16), s.Radius(9), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
-		s.Pressed(s.Scale(0.97)))
-	segBtnOn  = s.Of(s.Background(theme.Strip), s.TextColor(s.Palette.Text), s.FontWeight(s.Semibold))
-	selectSt  = s.Of(s.Width(s.Fill), s.Height(48), s.Padding(10, 14), s.Radius(12), s.FontSize(15), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8), s.Background(theme.MetaStrip), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)))
-	selectTxt = s.Of(s.FontSize(15), s.Grow(1), s.TextAlign(s.Start))
-	popupSt   = s.Of(s.Padding(8), s.Gap(4), s.Radius(14), s.MaxHeight(340), s.Overflow(s.Scroll), s.Background(theme.Popover), primitives.PanelAnimate, s.Enter(s.Opacity(0), s.Y(6)), s.Exit(s.Opacity(0), s.Y(4)))
-	itemSt    = s.Of(s.Padding(10, 12), s.Radius(9), s.FontSize(14), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)))
-	ghostBtn  = s.Of(s.Height(42), s.Padding(10, 18), s.Radius(11), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text), s.Y(-1)),
-		s.Pressed(s.Y(0), s.Scale(0.97)))
-	smallBtn = s.Of(s.Height(40), s.Padding(8, 14), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
-	primaryBtn = s.Of(s.Height(44), s.Padding(10, 24), s.Radius(11), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Bold), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.AccentHover), s.Y(-1), s.Scale(1.02), s.Shadow(s.BoxShadow{Y: 6, Blur: 16, Color: s.Palette.Accent.Alpha(0.30)})),
-		s.Pressed(s.Y(0), s.Scale(0.97)))
-	iconBtn    = s.Of(s.Width(40), s.Height(40), s.Radius(20), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.94)))
-	smallMuted = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-	errSt      = s.Of(s.FontSize(13), s.TextColor(s.Palette.Danger))
-	noticeSt   = s.Of(s.FontSize(13), s.TextColor(s.Palette.Success))
-	warnSt     = s.Of(s.FontSize(13), s.TextColor(s.Palette.Warning))
-	toggleRow  = s.Of(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(16))
-	javaRow    = s.Of(s.Width(s.Fill), s.Padding(12, 14), s.Gap(12), s.Align(s.Center), s.Radius(12), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
+	ghostSize   = s.Of(s.Height(42), s.Padding(10, 18), s.Radius(11), s.FontSize(14))
+	smallSize   = s.Of(s.Height(40), s.Padding(8, 14), s.Radius(10), s.FontSize(13))
+	primarySize = s.Of(s.Height(44), s.Padding(10, 24), s.Radius(11), s.FontSize(14))
+	iconSize    = s.Of(s.Width(40), s.Height(40), s.Radius(20))
+	smallMuted  = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	errSt       = s.Of(s.FontSize(13), s.TextColor(s.Palette.Danger))
+	noticeSt    = s.Of(s.FontSize(13), s.TextColor(s.Palette.Success))
+	warnSt      = s.Of(s.FontSize(13), s.TextColor(s.Palette.Warning))
+	toggleRow   = s.Of(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(16))
+	javaRow     = s.Of(s.Width(s.Fill), s.Padding(12, 14), s.Gap(12), s.Align(s.Center), s.Radius(12), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
 		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)),
 		s.Pressed(s.Scale(0.99)))
 	javaRowOn = s.Of(s.Background(theme.Strip))
-	badgeSt   = s.Of(s.Padding(3, 9), s.Radius(11), s.FontSize(12), s.FontWeight(s.Medium), s.Background(theme.Strip), s.TextColor(s.Palette.TextMuted))
-	badgeSel  = s.Of(s.Padding(3, 9), s.Radius(11), s.FontSize(12), s.FontWeight(s.Semibold), s.Background(s.Palette.Accent.Alpha(0.18)), s.TextColor(s.Palette.Accent))
-	monoSt    = s.Of(s.Font(theme.FontMono), s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-	dlCard    = s.Of(s.Width(s.Fill), s.Padding(16), s.Gap(12), s.Radius(14), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
+
+	monoSt = s.Of(s.Font(theme.FontMono), s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+	dlCard = s.Of(s.Width(s.Fill), s.Padding(16), s.Gap(12), s.Radius(14), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
 		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Scale(0.99)))
-	progressRow  = s.Of(s.Width(s.Fill), s.Padding(16), s.Gap(10), s.Radius(14), s.Background(theme.MetaStrip))
-	factCard     = s.Of(s.Grow(1), s.Padding(16), s.Gap(6), s.Radius(14), s.Background(theme.MetaStrip))
-	chipPresetSt = s.Of(s.Height(36), s.Padding(8, 14), s.Radius(18), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Scale(0.96)))
-	chipPresetOn = s.Of(s.Background(theme.Strip), s.TextColor(s.Palette.Text))
-	card         = s.Of(s.Width(s.Fill), s.Padding(18), s.Gap(12), s.Radius(14), s.Background(theme.Card))
-	groupCard    = s.Of(s.Width(s.Fill), s.Padding(18), s.Gap(16), s.Radius(14), s.Background(theme.MetaStrip))
+	progressRow = s.Of(s.Width(s.Fill), s.Padding(16), s.Gap(10), s.Radius(14), s.Background(theme.MetaStrip))
+	factCard    = s.Of(s.Grow(1), s.Padding(16), s.Gap(6), s.Radius(14), s.Background(theme.MetaStrip))
+	card        = s.Of(s.Width(s.Fill), s.Padding(18), s.Gap(12), s.Radius(14), s.Background(theme.Card))
+	groupCard   = s.Of(s.Width(s.Fill), s.Padding(18), s.Gap(16), s.Radius(14), s.Background(theme.MetaStrip))
 )
 
 var navItems = []struct {
@@ -111,29 +89,24 @@ func Sheet(a *appmodel.App) {
 						ui.Box().Style(s.Width(8), s.Height(8), s.Radius(4), s.Background(s.Palette.Accent), primitives.FadeAnimate, primitives.FadeEnter, primitives.FadeExit)
 					})
 				})
-				ui.ButtonBase().Label("Close settings").Style(iconBtn).OnClick(func() {
+				primitives.IconButton("Close settings", func() {
+					ui.Icon(assets.Icon("x")).Style(s.Width(18), s.Height(18))
+				}).Style(iconSize).OnClick(func() {
 					if appmodel.SettingsDirty(a.Settings.Peek()) {
 						a.AskSettingsDiscard()
 						return
 					}
 					a.CloseSettings()
-				}).Children(func() {
-					ui.Icon(assets.Icon("x")).Style(s.Width(18), s.Height(18))
 				})
 			})
 			ui.Row().Style(bodyRow).Children(func() {
 				ui.Column().Style(navCol).Children(func() {
 					for _, item := range navItems {
 						tab := item.tab
-						ui.ButtonBase().Label(item.label).Style(navBtn, s.Dynamic(func() s.Attr {
-							if a.Settings.Get().Tab == tab {
-								return navOn
-							}
-							return navOff
-						})).OnClick(func() { a.SetSettingsTab(tab) }).Children(func() {
+						primitives.SegmentContent(item.label, func() bool { return a.Settings.Get().Tab == tab }, func() { a.SetSettingsTab(tab) }, func() {
 							ui.Icon(assets.Icon(item.icon)).Style(s.Width(20), s.Height(20))
 							ui.Text(item.label)
-						})
+						}).Style(navSize)
 					}
 				})
 				ui.ScrollView().Style(contentCol).Children(func() {
@@ -158,26 +131,26 @@ func Sheet(a *appmodel.App) {
 					return ""
 				}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 				ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
-					ui.ButtonBase().Label("Close settings").Style(ghostBtn).OnClick(func() {
+					primitives.ButtonContent("Close settings", primitives.ButtonGhost, func() {
+						ui.Text("Close")
+					}).Style(ghostSize).OnClick(func() {
 						if appmodel.SettingsDirty(a.Settings.Peek()) {
 							a.AskSettingsDiscard()
 							return
 						}
 						a.CloseSettings()
-					}).Children(func() {
-						ui.Text("Close")
 					})
-					ui.ButtonBase().Label("Save settings").Style(primaryBtn).Disabled(func() bool {
-						s := a.Settings.Get()
-						return !appmodel.SettingsDirty(s) || s.Busy != ""
-					}).OnClick(func() { a.SaveSettings() }).Children(func() {
+					primitives.ButtonContent("Save settings", primitives.ButtonPrimary, func() {
 						ui.Text(func() string {
 							if a.Settings.Get().Busy == "save" {
 								return "Saving..."
 							}
 							return "Save settings"
 						})
-					})
+					}).Style(primarySize).Disabled(func() bool {
+						s := a.Settings.Get()
+						return !appmodel.SettingsDirty(s) || s.Busy != ""
+					}).OnClick(func() { a.SaveSettings() })
 				})
 			})
 		})
@@ -262,15 +235,10 @@ func choiceRow(a *appmodel.App, label, help string, choices []string, display fu
 		ui.Row().Style(segRow).Children(func() {
 			for _, c := range choices {
 				v := c
-				ui.ButtonBase().Label(display(v)).Style(segBtn, s.Dynamic(func() s.Attr {
+				primitives.SegmentButton(display(v), func() bool {
 					_ = a.Settings.Get()
-					if get() == v {
-						return segBtnOn
-					}
-					return s.Attr{}
-				})).OnClick(func() { set(v) }).Children(func() {
-					ui.Text(display(v))
-				})
+					return get() == v
+				}, func() { set(v) })
 			}
 		})
 	})
@@ -414,8 +382,7 @@ func dataTab(a *appmodel.App) {
 					path.Set(v)
 				}
 			})
-			el := ui.TextInputBase(path)
-			el.Element.Style(inputSt)
+			el := primitives.Input(path)
 			el.Label("Path")
 			el.OnSubmit(func() {
 				st := a.Settings.Peek()
@@ -424,12 +391,10 @@ func dataTab(a *appmodel.App) {
 				}
 			})
 		})
-		ui.ButtonBase().Label("Save (applies after restart)").Style(smallBtn).Disabled(func() bool {
+		primitives.ButtonContent("Save (applies after restart)", primitives.ButtonSoft, nil).Style(smallSize).Disabled(func() bool {
 			s := a.Settings.Get()
 			return s.DataRoot == "" || s.Busy != ""
-		}).OnClick(func() { a.SaveDataRoot() }).Children(func() {
-			ui.Text("Save (applies after restart)")
-		})
+		}).OnClick(func() { a.SaveDataRoot() })
 		ui.Text("Folders").Style(sectionTtl)
 		ui.Row().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
 			folderCard(a, "Data folder", func() string { return a.Settings.Get().DataRoot }, "Open", func() { a.OpenGameRoot() })
@@ -449,9 +414,7 @@ func folderCard(a *appmodel.App, title string, sub func() string, action string,
 				ui.Text(title).Style(s.FontSize(15), s.FontWeight(s.Semibold))
 				ui.Text(func() string { return sub() }).Style(monoSt)
 			})
-			ui.ButtonBase().Label(action).Style(smallBtn).OnClick(onClick).Children(func() {
-				ui.Text(action)
-			})
+			primitives.ButtonContent(action, primitives.ButtonSoft, nil).Style(smallSize).OnClick(onClick)
 		})
 	})
 }
@@ -654,16 +617,11 @@ func ramPresets(a *appmodel.App) {
 				cur, _ := ramStandin(a, "maxRamMB")
 				return cur == mb
 			}
-			ui.ButtonBase().Label(label).Style(chipPresetSt, s.Dynamic(func() s.Attr {
+			primitives.ToggleChip(label, func() bool {
 				_ = a.Settings.Get()
-				if isOn() {
-					return chipPresetOn
-				}
-				return s.Attr{}
-			})).OnClick(func() {
+				return isOn()
+			}, func() {
 				a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultMaxRamMB = fmt.Sprintf("%d", mb) })
-			}).Children(func() {
-				ui.Text(label)
 			})
 		}
 		ui.Text("Sets max only. Min stays as entered.").Style(smallMuted)
@@ -686,9 +644,7 @@ func javaTab(a *appmodel.App) {
 					ui.Text("Java runtimes").Style(sectionTtl)
 					ui.Text("The system default comes from the current PATH.").Style(sectionHelp)
 				})
-				ui.ButtonBase().Label("Rescan").Style(smallBtn).Disabled(func() bool { return a.Settings.Get().JavaScanning }).OnClick(func() {
-					a.RefreshJava()
-				}).Children(func() {
+				primitives.ButtonContent("Rescan", primitives.ButtonSoft, func() {
 					ui.Icon(assets.Icon("refresh")).Style(s.Width(14), s.Height(14))
 					ui.Text(func() string {
 						if a.Settings.Get().JavaScanning {
@@ -696,6 +652,8 @@ func javaTab(a *appmodel.App) {
 						}
 						return "Rescan"
 					})
+				}).Style(smallSize).Disabled(func() bool { return a.Settings.Get().JavaScanning }).OnClick(func() {
+					a.RefreshJava()
 				})
 			})
 			ui.Show(func() bool { return len(a.Settings.Get().JavaList) == 0 && !a.Settings.Get().JavaScanning }, func() {
@@ -719,21 +677,21 @@ func javaTab(a *appmodel.App) {
 									ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
 										ui.Text("Java "+ver).Style(s.FontSize(15), s.FontWeight(s.Bold))
 										ui.Show(func() bool { return src != "" }, func() {
-											ui.Text(src).Style(badgeSt)
+											primitives.Badge(src, primitives.BadgeNeutral)
 										})
 										ui.Show(func() bool { return a.Settings.Get().Draft.DefaultJavaPath == jp }, func() {
-											ui.Text("Selected").Style(badgeSel)
+											primitives.Badge("Selected", primitives.BadgeAccent)
 										})
 									})
 									ui.Text(appmodel.JavaRangeLabel(major)).Style(s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted)))
 									ui.Text(jp).Style(monoSt)
 								})
-								ui.ButtonBase().Label("Use " + ver + " as default").Style(smallBtn).Disabled(func() bool {
+								primitives.ButtonContent("Use "+ver+" as default", primitives.ButtonSoft, func() {
+									ui.Text("Use as default")
+								}).Style(smallSize).Disabled(func() bool {
 									return a.Settings.Get().Draft.DefaultJavaPath == jp
 								}).OnClick(func() {
 									a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultJavaPath = jp })
-								}).Children(func() {
-									ui.Text("Use as default")
 								})
 							})
 						}
@@ -748,8 +706,8 @@ func javaTab(a *appmodel.App) {
 						custom.Set(v)
 					}
 				})
-				el := ui.TextInputBase(custom)
-				el.Element.Style(inputSt, s.Grow(1), s.Width(0))
+				el := primitives.Input(custom)
+				el.Element.Style(s.Grow(1), s.Width(0))
 				el.Label("Custom Java executable path").Placeholder("Custom Java executable path")
 				el.OnSubmit(func() {
 					st := a.Settings.Peek()
@@ -757,11 +715,9 @@ func javaTab(a *appmodel.App) {
 						a.AddCustomJava()
 					}
 				})
-				ui.ButtonBase().Label("Add").Style(smallBtn).Disabled(func() bool {
+				primitives.Button("Add", primitives.ButtonSoft).Style(smallSize).Disabled(func() bool {
 					return strings.TrimSpace(a.Settings.Get().CustomJavaPath) == "" || a.Settings.Get().JavaScanning
-				}).OnClick(func() { a.AddCustomJava() }).Children(func() {
-					ui.Text("Add")
-				})
+				}).OnClick(func() { a.AddCustomJava() })
 			})
 			ui.Show(func() bool { return a.Settings.Get().JavaNotice != "" }, func() {
 				ui.Text(func() string { return a.Settings.Get().JavaNotice }).Style(noticeSt)
@@ -816,7 +772,7 @@ func downloadCard(a *appmodel.App, major int) {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
 			ui.Text("Java "+itoa(major)).Style(s.FontSize(16), s.FontWeight(s.Bold))
 			if major == 21 {
-				ui.Text("Recommended").Style(badgeSel)
+				primitives.Badge("Recommended", primitives.BadgeAccent)
 			}
 		})
 		ui.Text(appmodel.JavaRangeLabel(major)).Style(s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted)))
@@ -825,18 +781,18 @@ func downloadCard(a *appmodel.App, major int) {
 				st := status()
 				return st == "idle" || st == "failed"
 			}, func() {
-				ui.ButtonBase().Label("Download Java " + itoa(major)).Style(smallBtn).OnClick(func() { a.DownloadJava(major) }).Children(func() {
+				primitives.ButtonContent("Download Java "+itoa(major), primitives.ButtonSoft, func() {
 					ui.Icon(assets.Icon("download")).Style(s.Width(14), s.Height(14))
 					ui.Text("Download").Style(s.NoWrap(true))
-				})
+				}).Style(smallSize).OnClick(func() { a.DownloadJava(major) })
 			})
 			ui.Show(func() bool { return activeDownloadStatus(status()) }, func() {
 				ui.Text(func() string { return downloadStatusLabel(status()) }).Style(smallMuted)
 			})
 			ui.Show(func() bool { return status() == "completed" && installed() }, func() {
-				ui.ButtonBase().Label("Remove Java " + itoa(major)).Style(smallBtn).OnClick(func() { a.RequestDeleteManagedJava(major) }).Children(func() {
+				primitives.ButtonContent("Remove Java "+itoa(major), primitives.ButtonSoft, func() {
 					ui.Icon(assets.Icon("trash")).Style(s.Width(14), s.Height(14))
-				})
+				}).Style(smallSize).OnClick(func() { a.RequestDeleteManagedJava(major) })
 			})
 		})
 		ui.Show(func() bool { return status() == "failed" }, func() {
@@ -895,27 +851,27 @@ func downloadProgressRow(a *appmodel.App, major int) {
 			ui.Text(func() string { return downloadBytesText(progress.Get()) }).Style(monoSt)
 			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 				ui.Show(func() bool { return status() == "downloading" }, func() {
-					ui.ButtonBase().Label("Pause Java "+itoa(major)).Style(smallBtn, s.NoShrink(true)).OnClick(func() {
-						a.PauseJavaDownload(major)
-					}).Children(func() {
+					primitives.ButtonContent("Pause Java "+itoa(major), primitives.ButtonSoft, func() {
 						ui.Icon(assets.Icon("player-pause")).Style(s.Width(14), s.Height(14))
 						ui.Text("Pause").Style(s.NoWrap(true))
+					}).Style(smallSize, s.NoShrink(true)).OnClick(func() {
+						a.PauseJavaDownload(major)
 					})
 				})
 				ui.Show(func() bool { return status() == "paused" }, func() {
-					ui.ButtonBase().Label("Resume Java "+itoa(major)).Style(smallBtn, s.NoShrink(true)).OnClick(func() {
-						a.ResumeJavaDownload(major)
-					}).Children(func() {
+					primitives.ButtonContent("Resume Java "+itoa(major), primitives.ButtonSoft, func() {
 						ui.Icon(assets.Icon("player-play")).Style(s.Width(14), s.Height(14))
 						ui.Text("Resume").Style(s.NoWrap(true))
+					}).Style(smallSize, s.NoShrink(true)).OnClick(func() {
+						a.ResumeJavaDownload(major)
 					})
 				})
 				ui.Show(func() bool { return activeDownloadStatus(status()) }, func() {
-					ui.ButtonBase().Label("Cancel Java " + itoa(major)).Style(s.Of(smallBtn, s.NoShrink(true), s.TextColor(s.Palette.Danger))).OnClick(func() {
-						a.CancelJavaDownload(major)
-					}).Children(func() {
+					primitives.ButtonContent("Cancel Java "+itoa(major), primitives.ButtonDangerGhost, func() {
 						ui.Icon(assets.Icon("x")).Style(s.Width(14), s.Height(14))
 						ui.Text("Cancel").Style(s.NoWrap(true))
+					}).Style(s.Of(smallSize, s.NoShrink(true))).OnClick(func() {
+						a.CancelJavaDownload(major)
 					})
 				})
 			})
@@ -995,8 +951,7 @@ func textField(a *appmodel.App, label string, get func() string, set func(string
 		ui.Text(label).Style(fieldLabel)
 		sig := ui.NewSignal("")
 		syncField(sig, get, set)
-		el := ui.TextInputBase(sig)
-		el.Element.Style(inputSt)
+		el := primitives.Input(sig)
 		el.Label(label).Placeholder("Default")
 		el.OnSubmit(func() {
 			st := a.Settings.Peek()
@@ -1012,23 +967,21 @@ func selectField(label string, choices []string, display func(string) string, ge
 		ui.Text(label).Style(fieldLabel)
 		sig := ui.NewSignal("")
 		syncField(sig, get, set)
-		parts := ui.SelectBase(sig)
-		parts.Trigger.Label(label).Style(selectSt).Children(func() {
-			ui.Text(func() string {
+		primitives.Select(sig, label, primitives.SelectLarge,
+			func() string {
 				v := sig.Get()
 				if v == "" {
 					v = get()
 				}
 				return display(v)
-			}).Style(selectTxt)
-			ui.Icon(assets.Icon("chevron-down")).Style(s.Width(14), s.Height(14), s.TextColor(s.Palette.TextMuted))
-		})
-		parts.Popup(func(p ui.Element) {
-			p.Style(popupSt)
-			for _, c := range choices {
-				parts.Item(c).Label(display(c)).Style(itemSt).Children(func() { ui.Text(display(c)) })
-			}
-		})
+			},
+			func() []primitives.SelectOption[string] {
+				out := make([]primitives.SelectOption[string], 0, len(choices))
+				for _, c := range choices {
+					out = append(out, primitives.SelectOption[string]{Value: c, Label: display(c)})
+				}
+				return out
+			})
 	})
 }
 
@@ -1053,21 +1006,7 @@ func toggleRowOf(label, help string, get func() bool, set func(bool), disabled f
 				ui.Text(help).Style(sectionHelp)
 			}
 		})
-		switchBase(sig).Label(label).Disabled(disabled)
-	})
-}
-
-// switchBase is a Plume switch: kit behavior (role, keys, checked state)
-// with a drawn track and knob, since SwitchBase itself has no look.
-func switchBase(on *ui.Signal[bool]) ui.Element {
-	return ui.SwitchBase(on).Style(s.Width(46), s.Height(28), s.Padding(3), s.Radius(999), s.Direction(s.Horizontal), s.Align(s.Center), primitives.LuxeAnimate,
-		s.Dynamic(func() s.Attr {
-			if on.Get() {
-				return s.Of(s.Background(s.Palette.Accent), s.Justify(s.End))
-			}
-			return s.Of(s.Background(theme.Strip), s.Justify(s.Start))
-		})).Children(func() {
-		ui.Box().Style(s.Width(18), s.Height(18), s.Radius(999), s.Background(theme.SwitchKnob), s.Shadow(s.BoxShadow{Y: 1, Blur: 4, Color: s.RGBA(0, 0, 0, 0.30)}))
+		primitives.Switch(sig, label).Disabled(disabled)
 	})
 }
 

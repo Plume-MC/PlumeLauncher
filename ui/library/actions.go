@@ -12,18 +12,9 @@ import (
 )
 
 var (
-	actBtn = s.Of(s.Width(s.Fill), s.Height(36), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.Background(theme.Strip), s.TextColor(s.Palette.Text), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfacePressed), s.Y(-1), s.Scale(1.01)),
-		s.Pressed(s.Y(0), s.Scale(0.97)))
-	actPrimary = s.Of(s.Width(s.Fill), s.Height(36), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Bold), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.AccentHover), s.Y(-1), s.Scale(1.02), s.Shadow(s.BoxShadow{Y: 6, Blur: 16, Color: s.Palette.Accent.Alpha(0.30)})),
-		s.Pressed(s.Y(0), s.Scale(0.97)))
-	actGhost = s.Of(s.Height(36), s.Padding(8, 10), s.Radius(10), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text), s.Y(-1)),
-		s.Pressed(s.Y(0), s.Scale(0.97)))
-	actGear = s.Of(s.Width(36), s.Height(36), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Scale(1.04)),
-		s.Pressed(s.Scale(0.94)))
+	actSize  = s.Of(s.Width(s.Fill), s.Height(36), s.Radius(10), s.FontSize(13))
+	actGhost = s.Of(s.Height(36), s.Padding(8, 10), s.FontSize(13))
+	actGear  = s.Of(s.Width(36), s.Height(36), s.Background(theme.MetaStrip))
 )
 
 // runAction runs a card action off the UI thread and posts its outcome.
@@ -88,28 +79,7 @@ func cardActions(a *appmodel.App, i instances.Instance) {
 	busy := func() bool { return a.Activity.Get().BusyID == i.ID }
 	stOf := func() instances.InstanceState { return instances.InstanceState(state.Get()) }
 	ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-		ui.ButtonBase().Label(func() string { return cardActionLabel(stOf(), i.Name) }).
-			Style(s.Height(36), s.Radius(10), s.Gap(8), s.Dynamic(func() s.Attr {
-				if cardActionPrimary(stOf()) {
-					return actPrimary
-				}
-				return actBtn
-			}), s.Grow(1), s.Width(s.Auto)).
-			Disabled(busy).
-			OnClick(func() {
-				switch stOf() {
-				case instances.StateReady, instances.StateStopped, instances.StateCrashed:
-					runAction(a, i.ID, appmodel.ActionPlay)
-				case instances.StateNotInstalled:
-					runAction(a, i.ID, appmodel.ActionInstall)
-				case instances.StateRunning:
-					runAction(a, i.ID, appmodel.ActionStop)
-				case instances.StateFailed:
-					runAction(a, i.ID, appmodel.ActionRetry)
-				case instances.StatePlanning, instances.StateDownloading, instances.StateVerifying:
-					runAction(a, i.ID, appmodel.ActionCancel)
-				}
-			}).Children(func() {
+		primitives.ButtonContent(func() string { return cardActionLabel(stOf(), i.Name) }, primitives.ButtonDefault, func() {
 			ui.Image(func() ui.ImageSource { return assets.Icon(cardActionIcon(stOf())) }).Style(s.Width(16), s.Height(16), s.Dynamic(func() s.Attr {
 				if cardActionPrimary(stOf()) {
 					return s.TextColor(s.Palette.AccentText)
@@ -117,28 +87,44 @@ func cardActions(a *appmodel.App, i instances.Instance) {
 				return s.TextColor(s.Palette.Text)
 			}))
 			ui.Text(func() string { return cardActionText(stOf()) })
+		}).Style(actSize, s.Dynamic(func() s.Attr {
+			if cardActionPrimary(stOf()) {
+				return primitives.ButtonLook(primitives.ButtonPrimary)
+			}
+			return primitives.ButtonLook(primitives.ButtonDefault)
+		}), s.Grow(1), s.Width(s.Auto)).Disabled(busy).OnClick(func() {
+			switch stOf() {
+			case instances.StateReady, instances.StateStopped, instances.StateCrashed:
+				runAction(a, i.ID, appmodel.ActionPlay)
+			case instances.StateNotInstalled:
+				runAction(a, i.ID, appmodel.ActionInstall)
+			case instances.StateRunning:
+				runAction(a, i.ID, appmodel.ActionStop)
+			case instances.StateFailed:
+				runAction(a, i.ID, appmodel.ActionRetry)
+			case instances.StatePlanning, instances.StateDownloading, instances.StateVerifying:
+				runAction(a, i.ID, appmodel.ActionCancel)
+			}
 		})
 		ui.Show(func() bool {
 			st := stOf()
 			return st == instances.StateFailed || st == instances.StateCrashed
 		}, func() {
-			ui.ButtonBase().Label("Repair " + i.Name).Style(actGhost).Disabled(busy).OnClick(func() {
-				runAction(a, i.ID, appmodel.ActionRepair)
-			}).Children(func() {
+			primitives.ButtonContent("Repair "+i.Name, primitives.ButtonGhost, func() {
 				ui.Icon(assets.Icon("download")).Style(s.Width(15), s.Height(15))
 				ui.Text("Repair")
+			}).Style(actGhost).Disabled(busy).OnClick(func() {
+				runAction(a, i.ID, appmodel.ActionRepair)
 			})
 		})
 		ui.Show(func() bool { return stOf() == instances.StateCrashed }, func() {
-			ui.ButtonBase().Label("Logs " + i.Name).Style(actGhost).OnClick(func() {
+			primitives.ButtonContent("Logs "+i.Name, primitives.ButtonGhost, nil).Style(actGhost).OnClick(func() {
 				a.SetActivity(func(v *appmodel.Activity) { v.PanelOpen = true })
-			}).Children(func() {
-				ui.Text("Logs")
 			})
 		})
-		ui.ButtonBase().Label("Open details for " + i.Name).Style(actGear).OnClick(func() { a.OpenDetail(i) }).Children(func() {
+		primitives.IconButton("Open details for "+i.Name, func() {
 			ui.Icon(assets.Icon("settings")).Style(s.Width(17), s.Height(17))
-		})
+		}).Style(actGear).OnClick(func() { a.OpenDetail(i) })
 	})
 }
 

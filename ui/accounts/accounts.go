@@ -32,40 +32,29 @@ var (
 	sectionTtl     = s.Of(s.FontSize(18), s.FontWeight(s.Bold))
 	rowCard        = s.Of(s.Width(s.Fill), s.Padding(12, 14), s.Gap(12), s.Align(s.Center), s.Radius(14), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
 		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.995)))
-	rowActive = s.Of(s.Background(theme.Strip))
-	markerOn  = s.Of(s.Width(4), s.Height(36), s.Radius(2), s.Background(s.Palette.Accent))
-	nameSt    = s.Of(s.FontSize(15), s.FontWeight(s.Semibold))
-	metaSt    = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-	activeSt  = s.Of(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Accent))
-	addTile   = s.Of(s.Width(s.Fill), s.Height(56), s.Radius(14), s.Align(s.Center), s.Justify(s.Center), s.Gap(10), s.Background(theme.Strip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.99)))
-	skinBtn = s.Of(s.Width(s.Fill), s.Height(44), s.Padding(10, 16), s.Radius(12), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Semibold), s.Background(theme.Strip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.98)))
-	segRow = s.Of(s.Gap(4), s.Padding(4), s.Radius(12), s.Background(theme.MetaStrip))
-	segBtn = s.Of(s.Height(38), s.Padding(8, 16), s.Radius(9), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)), s.Pressed(s.Scale(0.97)))
-	segBtnOn   = s.Of(s.Background(theme.Strip), s.TextColor(s.Palette.Text), s.FontWeight(s.Semibold))
-	segOff     = s.Of(s.TextColor(s.Palette.TextMuted))
-	inputSt    = s.Of(s.Width(s.Fill), s.Height(48), s.Padding(10, 14), s.Radius(12), s.FontSize(15), s.Background(theme.MetaStrip))
-	fieldStack = s.Of(s.Gap(8))
-	fieldLabel = s.Of(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
-	noteSt     = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-	errSt      = s.Of(s.FontSize(13), s.TextColor(s.Palette.Danger))
-	ghostBtn   = s.Of(s.Height(42), s.Padding(10, 18), s.Radius(11), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
-	primaryBtn = s.Of(s.Height(44), s.Padding(10, 22), s.Radius(11), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Bold), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.AccentHover), s.Y(-1), s.Scale(1.02), s.Shadow(s.BoxShadow{Y: 6, Blur: 16, Color: s.Palette.Accent.Alpha(0.30)})), s.Pressed(s.Y(0), s.Scale(0.97)))
-	smallBtn = s.Of(s.Height(40), s.Padding(8, 16), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Semibold), s.Background(theme.Strip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
-	iconBtn    = s.Of(s.Width(40), s.Height(40), s.Radius(20), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.94)))
-	removeBtn  = s.Of(s.Width(40), s.Height(40), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.94)))
-	codeBox    = s.Of(s.Width(s.Fill), s.Padding(20), s.Radius(14), s.Background(theme.MetaStrip))
-	waitCard   = s.Of(s.Width(s.Fill), s.Padding(20), s.Radius(14), s.Background(theme.MetaStrip))
-	eyeBtn     = s.Of(s.Width(48), s.Height(48), s.Radius(12), s.Align(s.Center), s.Justify(s.Center), s.Background(theme.MetaStrip), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.96)))
-	codeStyle  = s.Of(s.Font(theme.FontMono), s.FontSize(34), s.FontWeight(s.Bold), s.TextColor(s.Palette.Text))
-	uriStyle   = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-	emptyBox   = s.Of(s.Width(s.Fill), s.Padding(34, 24), s.Radius(14), s.Background(theme.MetaStrip), s.Align(s.Center), s.Justify(s.Center))
-	countBadge = s.Of(s.Padding(3, 9), s.Radius(11), s.FontSize(12), s.FontWeight(s.Semibold), s.Background(theme.Strip), s.TextColor(s.Palette.TextMuted))
+	rowActive   = s.Of(s.Background(theme.Strip))
+	markerOn    = s.Of(s.Width(4), s.Height(36), s.Radius(2), s.Background(s.Palette.Accent))
+	nameSt      = s.Of(s.FontSize(15), s.FontWeight(s.Semibold))
+	metaSt      = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	activeSt    = s.Of(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Accent))
+	addTile     = s.Of(s.Width(s.Fill), s.Height(56), s.Radius(14), s.Gap(10))
+	skinBtn     = s.Of(s.Width(s.Fill), s.Height(44), s.Padding(10, 16), s.Radius(12), s.FontSize(14))
+	segRow      = s.Of(s.Gap(4), s.Padding(4), s.Radius(12), s.Background(theme.MetaStrip))
+	fieldStack  = s.Of(s.Gap(8))
+	fieldLabel  = s.Of(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
+	noteSt      = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	errSt       = s.Of(s.FontSize(13), s.TextColor(s.Palette.Danger))
+	ghostSize   = s.Of(s.Height(42), s.Padding(10, 18), s.Radius(11), s.FontSize(14))
+	primarySize = s.Of(s.Height(44), s.Padding(10, 22), s.Radius(11), s.FontSize(14))
+	smallSize   = s.Of(s.Height(40), s.Padding(8, 16), s.Radius(10), s.FontSize(14))
+	iconSize    = s.Of(s.Width(40), s.Height(40), s.Radius(20))
+	removeSize  = s.Of(s.Width(40), s.Height(40), s.Radius(10))
+	codeBox     = s.Of(s.Width(s.Fill), s.Padding(20), s.Radius(14), s.Background(theme.MetaStrip))
+	waitCard    = s.Of(s.Width(s.Fill), s.Padding(20), s.Radius(14), s.Background(theme.MetaStrip))
+	eyeSize     = s.Of(s.Width(48), s.Height(48), s.Radius(12), s.Background(theme.MetaStrip))
+	codeStyle   = s.Of(s.Font(theme.FontMono), s.FontSize(34), s.FontWeight(s.Bold), s.TextColor(s.Palette.Text))
+	uriStyle    = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	emptyBox    = s.Of(s.Width(s.Fill), s.Padding(34, 24), s.Radius(14), s.Background(theme.MetaStrip), s.Align(s.Center), s.Justify(s.Center))
 )
 
 // Avatar returns the skin-head bitmap for an account, or the initial-letter
@@ -159,11 +148,11 @@ func Dialog(a *appmodel.App) {
 			ui.Row().Style(header).Children(func() {
 				ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
 					ui.Text("Accounts").Style(s.FontSize(22), s.FontWeight(s.Bold))
-					ui.Textf("%d", a.AccountsCount()).Style(countBadge)
+					primitives.Badge(func() string { return itoa(a.AccountsCount()) }, primitives.BadgeNeutral)
 				})
-				ui.ButtonBase().Label("Close accounts").Style(iconBtn).OnClick(func() { a.CloseAccounts() }).Children(func() {
+				primitives.IconButton("Close accounts", func() {
 					ui.Icon(assets.Icon("x")).Style(s.Width(18), s.Height(18))
-				})
+				}).Style(iconSize).OnClick(func() { a.CloseAccounts() })
 			})
 			ui.Row().Style(bodyRow).Children(func() {
 				ui.Show(func() bool { return activeAccountKey(a) != "" }, func() {
@@ -276,15 +265,13 @@ func passportBody(a *appmodel.App) {
 				ui.Text("Active").Style(activeSt)
 			})
 			if acc.Type == "microsoft" {
-				ui.ButtonBase().Label("Skin & Cape").Style(skinBtn).OnClick(func() {
+				primitives.Button("Skin & Cape", primitives.ButtonDefault).Style(skinBtn).OnClick(func() {
 					name := acc.Username
 					if acc.DisplayName != "" {
 						name = acc.DisplayName
 					}
 					a.CloseAccounts()
 					a.OpenSkinCape(acc.UUID, name)
-				}).Children(func() {
-					ui.Text("Skin & Cape")
 				})
 			}
 		})
@@ -310,10 +297,10 @@ func rosterPane(a *appmodel.App) {
 				})
 			})
 		})
-		ui.ButtonBase().Label("Add account").Style(addTile).OnClick(func() { a.OpenAddBand() }).Children(func() {
+		primitives.ButtonContent("Add account", primitives.ButtonDefault, func() {
 			ui.Icon(assets.Icon("plus")).Style(s.Width(18), s.Height(18), s.TextColor(s.Palette.TextMuted))
 			ui.Text("Add account").Style(s.FontSize(14), s.FontWeight(s.Semibold))
-		})
+		}).Style(addTile).OnClick(func() { a.OpenAddBand() })
 	})
 }
 
@@ -337,17 +324,17 @@ func accountRow(a *appmodel.App, acc services.Account) {
 				ui.Text("Active").Style(activeSt)
 			})
 		}, func() {
-			ui.ButtonBase().Label("Use " + displayName(acc)).Style(smallBtn).Disabled(func() bool {
-				return a.AccountsState.Get().Busy
-			}).OnClick(func() { a.SelectAccountByUUID(acc.UUID) }).Children(func() {
+			primitives.ButtonContent("Use "+displayName(acc), primitives.ButtonDefault, func() {
 				ui.Text("Use")
-			})
+			}).Style(smallSize).Disabled(func() bool {
+				return a.AccountsState.Get().Busy
+			}).OnClick(func() { a.SelectAccountByUUID(acc.UUID) })
 		})
-		ui.ButtonBase().Label("Remove " + displayName(acc)).Style(removeBtn).Disabled(func() bool {
-			return a.AccountsState.Get().Busy || len(a.AccountListPeek()) <= 1
-		}).OnClick(func() { a.RequestRemove(acc) }).Children(func() {
+		primitives.IconButton("Remove "+displayName(acc), func() {
 			ui.Icon(assets.Icon("trash")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
-		})
+		}).Style(removeSize).Disabled(func() bool {
+			return a.AccountsState.Get().Busy || len(a.AccountListPeek()) <= 1
+		}).OnClick(func() { a.RequestRemove(acc) })
 	})
 }
 
@@ -355,9 +342,9 @@ func addPane(a *appmodel.App) {
 	ui.Column().Style(paneAnim).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12)).Children(func() {
 			ui.Text("Add account").Style(sectionTtl)
-			ui.ButtonBase().Label("Hide add account").Style(iconBtn).OnClick(func() { a.HideAddBand() }).Children(func() {
+			primitives.IconButton("Hide add account", func() {
 				ui.Icon(assets.Icon("x")).Style(s.Width(18), s.Height(18))
-			})
+			}).Style(iconSize).OnClick(func() { a.HideAddBand() })
 		})
 		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.Height(0)).Children(func() {
 			ui.Column().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
@@ -416,13 +403,7 @@ func providerGroup(a *appmodel.App, active string) {
 }
 
 func segButton(label string, active bool, fn func()) {
-	st := s.Of(segBtn, segOff)
-	if active {
-		st = s.Of(segBtn, segBtnOn)
-	}
-	ui.ButtonBase().Label(label).Style(st).OnClick(fn).Children(func() {
-		ui.Text(label)
-	})
+	primitives.SegmentButton(label, func() bool { return active }, fn)
 }
 
 func providerFormBody(a *appmodel.App, st appmodel.AccountState) {
@@ -461,11 +442,11 @@ func providerFormBody(a *appmodel.App, st appmodel.AccountState) {
 
 func submitRow(a *appmodel.App, st appmodel.AccountState) {
 	ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(10)).Children(func() {
-		ui.ButtonBase().Label(st.SubmitLabel()).Style(primaryBtn).Disabled(func() bool {
-			return a.AccountsState.Get().SubmitDisabled()
-		}).OnClick(func() { a.SubmitAccount() }).Children(func() {
+		primitives.ButtonContent(st.SubmitLabel(), primitives.ButtonPrimary, func() {
 			ui.Text(func() string { return a.AccountsState.Get().SubmitLabel() })
-		})
+		}).Style(primarySize).Disabled(func() bool {
+			return a.AccountsState.Get().SubmitDisabled()
+		}).OnClick(func() { a.SubmitAccount() })
 	})
 }
 
@@ -483,28 +464,27 @@ func field(a *appmodel.App, label, initial string, password bool, set func(strin
 		if password {
 			show := ui.NewSignal(false)
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-				el := ui.TextInputBase(sig)
-				el.Element.Style(inputSt, s.Grow(1), s.Width(0))
+				el := primitives.Input(sig)
+				el.Element.Style(s.Grow(1), s.Width(0))
 				el.Label(label)
 				el.OnSubmit(func() { a.SubmitAccount() })
 				el.Password(func() bool { return !show.Get() })
-				ui.ButtonBase().Label(func() string {
+				primitives.IconButton(func() string {
 					if show.Get() {
 						return "Hide password"
 					}
 					return "Show password"
-				}).Style(eyeBtn).OnClick(func() { show.Set(!show.Peek()) }).Children(func() {
+				}, func() {
 					ui.Show(func() bool { return show.Get() }, func() {
 						ui.Icon(assets.Icon("eye-off")).Style(s.Width(18), s.Height(18))
 					}, func() {
 						ui.Icon(assets.Icon("eye")).Style(s.Width(18), s.Height(18))
 					})
-				})
+				}).Style(eyeSize).OnClick(func() { show.Set(!show.Peek()) })
 			})
 			return
 		}
-		el := ui.TextInputBase(sig)
-		el.Element.Style(inputSt)
+		el := primitives.Input(sig)
 		el.Label(label)
 		el.OnSubmit(func() { a.SubmitAccount() })
 		el.Placeholder("Player")
@@ -518,9 +498,7 @@ func browserWaitPanel(a *appmodel.App) {
 		})
 		ui.ProgressBar(-1.0).Label("Microsoft browser sign-in").Style(s.Height(8), s.Radius(4))
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Start), s.Gap(10)).Children(func() {
-			ui.ButtonBase().Label("Cancel").Style(ghostBtn).OnClick(func() { a.CancelWaiting() }).Children(func() {
-				ui.Text("Cancel")
-			})
+			primitives.Button("Cancel", primitives.ButtonGhost).Style(ghostSize).OnClick(func() { a.CancelWaiting() })
 		})
 	})
 }
@@ -540,17 +518,17 @@ func devicePanel(a *appmodel.App) {
 					ui.Text(func() string { return a.AccountsState.Get().UserCode }).Style(codeStyle)
 					ui.Text(func() string { return a.AccountsState.Get().URI }).Style(uriStyle)
 				})
-				ui.ButtonBase().Label("Copy code").Style(iconBtn).OnClick(func() {
-					if c := ui.Current(); c != nil {
-						c.WriteClipboard(a.AccountsState.Peek().UserCode)
-					}
-					a.CopyUserCode()
-				}).Children(func() {
+				primitives.IconButton("Copy code", func() {
 					ui.Show(func() bool { return a.AccountsState.Get().Copied }, func() {
 						ui.Icon(assets.Icon("check")).Style(s.Width(18), s.Height(18), s.TextColor(s.Palette.Accent))
 					}, func() {
 						ui.Icon(assets.Icon("copy")).Style(s.Width(18), s.Height(18))
 					})
+				}).Style(iconSize).OnClick(func() {
+					if c := ui.Current(); c != nil {
+						c.WriteClipboard(a.AccountsState.Peek().UserCode)
+					}
+					a.CopyUserCode()
 				})
 			})
 		})
@@ -579,17 +557,11 @@ func devicePanel(a *appmodel.App) {
 			return "Open the page manually. Waiting for approval on Ely.by."
 		}).Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(10), s.Wrap(true)).Children(func() {
-			ui.ButtonBase().Label("Cancel").Style(ghostBtn).OnClick(func() { a.CancelWaiting() }).Children(func() {
-				ui.Text("Cancel")
-			})
+			primitives.Button("Cancel", primitives.ButtonGhost).Style(ghostSize).OnClick(func() { a.CancelWaiting() })
 			ui.Row().Style(s.Gap(10), s.Align(s.Center), s.Wrap(true)).Children(func() {
-				ui.ButtonBase().Label("Open page again").Style(primaryBtn).OnClick(func() { a.OpenDevicePage() }).Children(func() {
-					ui.Text("Open page again")
-				})
+				primitives.ButtonContent("Open page again", primitives.ButtonPrimary, nil).Style(primarySize).OnClick(func() { a.OpenDevicePage() })
 				ui.Show(func() bool { return a.AccountsState.Get().DeviceSource == "ely.by" }, func() {
-					ui.ButtonBase().Label("Use password instead").Style(ghostBtn).OnClick(func() { a.UsePasswordInstead() }).Children(func() {
-						ui.Text("Use password instead")
-					})
+					primitives.Button("Use password instead", primitives.ButtonGhost).Style(ghostSize).OnClick(func() { a.UsePasswordInstead() })
 				})
 			})
 		})

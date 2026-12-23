@@ -25,26 +25,12 @@ var (
 	createClose  = s.Of(s.Position(s.Absolute), s.Top(12), s.Right(12), s.Width(36), s.Height(36), s.Radius(18), s.Align(s.Center), s.Justify(s.Center), s.Background(s.RGBA(23, 16, 22, 0.55)), s.TextColor(theme.OnBanner), primitives.LuxeAnimate,
 		s.Hover(s.Background(s.RGBA(23, 16, 22, 0.78)), s.Scale(1.04)),
 		s.Pressed(s.Scale(0.94)))
-	createBody = s.Of(s.Width(s.Fill), s.Padding(18, 22), s.Gap(14))
-	createFoot = s.Of(s.Width(s.Fill), s.Padding(14, 22), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12))
-	// NameField is the big title input inside the form body.
-	nameFieldSt = s.Of(s.Height(44), s.Padding(10, 12), s.Radius(10), s.FontSize(15), s.Background(theme.MetaStrip))
-	// CreatePrimary is the wide Create button.
-	createPrimarySt = s.Of(s.Height(42), s.Padding(8, 22), s.Radius(12), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Bold), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.AccentHover), s.Y(-1), s.Scale(1.02), s.Shadow(s.BoxShadow{Y: 6, Blur: 18, Color: s.Palette.Accent.Alpha(0.30)})),
-		s.Pressed(s.Y(0), s.Scale(0.97)))
-	createGhostSt = s.Of(s.Height(42), s.Padding(8, 18), s.Radius(12), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text), s.Y(-1)),
-		s.Pressed(s.Y(0), s.Scale(0.97)))
-	loaderSegSt = s.Of(s.Height(42), s.Padding(8, 12), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
-		s.Pressed(s.Scale(0.97)))
-	loaderSegOnSt = s.Of(s.Background(theme.Strip), s.TextColor(s.Palette.Text))
-	selectTr2     = s.Of(s.Width(s.Fill), s.Height(42), s.Padding(8, 12), s.Radius(10), s.FontSize(14), s.Background(theme.MetaStrip), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)))
-	popupPanel2   = s.Of(s.Padding(6), s.Gap(2), s.Radius(12), s.MaxHeight(320), s.Overflow(s.Scroll), s.Background(theme.Popover), primitives.PanelAnimate, s.Enter(s.Opacity(0), s.Y(6)), s.Exit(s.Opacity(0), s.Y(4)))
-	popupItem2    = s.Of(s.Padding(8, 10), s.Radius(8), s.FontSize(13), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)))
-	createIconBtn = s.Of(s.Width(32), s.Height(32), s.Radius(16), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.94)))
+	createBody  = s.Of(s.Width(s.Fill), s.Padding(18, 22), s.Gap(14))
+	createFoot  = s.Of(s.Width(s.Fill), s.Padding(14, 22), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12))
+	nameFieldSt = s.Of(s.Height(44), s.Padding(10, 12), s.Radius(10), s.FontSize(15))
+	createP     = s.Of(s.Height(42), s.Padding(8, 22), s.Radius(12), s.FontSize(14))
+	createG     = s.Of(s.Height(42), s.Padding(8, 18), s.Radius(12), s.FontSize(14))
+	loaderSegSt = s.Of(s.Height(42), s.Padding(8, 12), s.Radius(10), s.FontSize(13), s.FontWeight(s.Bold), s.Grow(1))
 )
 
 var loaders = []struct {
@@ -68,7 +54,7 @@ func CreateDialog(a *appmodel.App) {
 				ui.Column().Style(s.Gap(6)).Children(func() {
 					ui.Text("Name").Style(fieldLabel)
 					func() {
-						el := ui.TextInputBase(name)
+						el := primitives.Input(name)
 						el.Element.Style(nameFieldSt)
 						el.MaxLength(48)
 						el.Placeholder("e.g. Survival 1.21")
@@ -85,15 +71,15 @@ func CreateDialog(a *appmodel.App) {
 					ui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
 						for _, l := range loaders {
 							id, label := l.id, l.label
-							ui.ButtonBase().Label(label).Style(loaderSegSt, s.Grow(1), s.Dynamic(func() s.Attr {
-								if a.Create.Get().Loader == id {
-									return loaderSegOnSt
-								}
-								return s.Attr{}
-							})).OnClick(func() { a.SetCreateLoader(id) }).Children(func() {
+							primitives.SegmentContent(label, func() bool { return a.Create.Get().Loader == id }, func() { a.SetCreateLoader(id) }, func() {
 								ui.Image(assets.LoaderIcon(id)).Style(s.Width(24), s.Height(24), s.Radius(6))
 								ui.Text(label).Style(s.FontSize(13), s.FontWeight(s.Bold))
-							})
+							}).Style(loaderSegSt, s.Dynamic(func() s.Attr {
+								if a.Create.Get().Loader == id {
+									return s.Background(theme.Strip)
+								}
+								return s.Background(theme.MetaStrip)
+							}))
 						}
 					})
 				})
@@ -121,12 +107,8 @@ func CreateDialog(a *appmodel.App) {
 			ui.Row().Style(createFoot).Children(func() {
 				ui.Text(func() string { _ = a.Create.Get(); return createHint(a) }).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-					ui.ButtonBase().Label("Cancel").Style(createGhostSt).OnClick(func() { a.CloseCreate() }).Children(func() {
-						ui.Text("Cancel")
-					})
-					ui.ButtonBase().Label("Create").Style(createPrimarySt).Disabled(func() bool {
-						return !appmodel.CreateCanSubmit(a.Create.Get())
-					}).OnClick(func() { a.SubmitCreate() }).Children(func() {
+					primitives.Button("Cancel", primitives.ButtonGhost).Style(createG).OnClick(func() { a.CloseCreate() })
+					primitives.ButtonContent("Create", primitives.ButtonPrimary, func() {
 						ui.Icon(assets.Icon("plus")).Style(s.Width(16), s.Height(16))
 						ui.Text(func() string {
 							if a.Create.Get().Creating {
@@ -134,7 +116,9 @@ func CreateDialog(a *appmodel.App) {
 							}
 							return "Create"
 						})
-					})
+					}).Style(createP).Disabled(func() bool {
+						return !appmodel.CreateCanSubmit(a.Create.Get())
+					}).OnClick(func() { a.SubmitCreate() })
 				})
 			})
 		})
@@ -205,9 +189,9 @@ func createBannerView(a *appmodel.App) {
 				}).Style(bannerMetaSt)
 			})
 		})
-		ui.ButtonBase().Label("Close").Style(createClose).OnClick(func() { a.CloseCreate() }).Children(func() {
+		primitives.IconButton("Close", func() {
 			ui.Icon(assets.Icon("x")).Style(s.Width(16), s.Height(16))
-		})
+		}).Style(createClose).OnClick(func() { a.CloseCreate() })
 	})
 }
 
@@ -223,26 +207,23 @@ func versionSelect2(a *appmodel.App) {
 			sig.Set(v)
 		}
 	})
-	parts := ui.SelectBase(sig)
-	parts.Trigger.Label("Minecraft version").Style(selectTr2).Children(func() {
-		ui.Text(func() string {
+	primitives.Select(sig, "Minecraft version", primitives.SelectMedium,
+		func() string {
 			if a.Create.Get().LoadingVersions {
 				return "Loading versions..."
 			}
-			v := sig.Get()
-			if v == "" {
-				return "Pick a version"
+			if v := sig.Get(); v != "" {
+				return v
 			}
-			return v
+			return "Pick a version"
+		},
+		func() []primitives.SelectOption[string] {
+			var out []primitives.SelectOption[string]
+			for _, v := range a.Create.Peek().Versions {
+				out = append(out, primitives.SelectOption[string]{Value: v, Label: v})
+			}
+			return out
 		})
-		ui.Icon(assets.Icon("chevron-down")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
-	})
-	parts.Popup(func(panel ui.Element) {
-		panel.Style(popupPanel2)
-		for _, v := range a.Create.Peek().Versions {
-			parts.Item(v).Label(v).Style(popupItem2).Children(func() { ui.Text(v) })
-		}
-	})
 }
 
 func loaderVersionSelect2(a *appmodel.App) {
@@ -260,24 +241,21 @@ func loaderVersionSelect2(a *appmodel.App) {
 			sig.Set(v)
 		}
 	})
-	parts := ui.SelectBase(sig)
-	parts.Trigger.Label("Loader version").Style(selectTr2).Children(func() {
-		ui.Text(func() string {
+	primitives.Select(sig, "Loader version", primitives.SelectMedium,
+		func() string {
 			if a.Create.Get().LoadingLoaders {
 				return "Loading loader versions..."
 			}
-			v := sig.Get()
-			if v == "" {
-				return "No loader version"
+			if v := sig.Get(); v != "" {
+				return v
 			}
-			return v
+			return "No loader version"
+		},
+		func() []primitives.SelectOption[string] {
+			var out []primitives.SelectOption[string]
+			for _, v := range a.Create.Peek().LoaderVersions {
+				out = append(out, primitives.SelectOption[string]{Value: v, Label: v})
+			}
+			return out
 		})
-		ui.Icon(assets.Icon("chevron-down")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
-	})
-	parts.Popup(func(panel ui.Element) {
-		panel.Style(popupPanel2)
-		for _, v := range a.Create.Peek().LoaderVersions {
-			parts.Item(v).Label(v).Style(popupItem2).Children(func() { ui.Text(v) })
-		}
-	})
 }

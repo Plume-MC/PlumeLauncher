@@ -33,29 +33,22 @@ var (
 	centered    = s.Of(s.Align(s.Center), s.Gap(8), s.Width(s.Fill))
 	heading     = s.Of(s.FontSize(24), s.FontWeight(s.Bold), s.TextAlign(s.Center))
 	sub         = s.Of(s.FontSize(14), s.TextColor(s.Palette.TextMuted), s.TextAlign(s.Center))
-	primary     = s.Of(s.Height(46), s.Padding(10, 24), s.Radius(11), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(15), s.FontWeight(s.Bold), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.AccentHover), s.Y(-1), s.Scale(1.02), s.Shadow(s.BoxShadow{Y: 6, Blur: 16, Color: s.Palette.Accent.Alpha(0.30)})), s.Pressed(s.Y(0), s.Scale(0.97)))
-	ghost = s.Of(s.Height(46), s.Padding(10, 20), s.Radius(11), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Semibold), s.Background(theme.MetaStrip), s.TextColor(s.Palette.Text), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
-	smallBtn = s.Of(s.Height(40), s.Padding(8, 14), s.Radius(10), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.Background(theme.MetaStrip), s.TextColor(s.Palette.Text), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
-	rowBtns    = s.Of(s.Width(s.Fill), s.Gap(10), s.Align(s.Center))
-	inputSt    = s.Of(s.Width(s.Fill), s.Height(48), s.Padding(10, 14), s.Radius(12), s.FontSize(15), s.Background(theme.MetaStrip))
-	fieldLabel = s.Of(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
-	fieldStack = s.Of(s.Gap(8))
-	eyeBtn     = s.Of(s.Width(48), s.Height(48), s.Radius(12), s.Align(s.Center), s.Justify(s.Center), s.Background(theme.MetaStrip), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.96)))
-	tile       = s.Of(s.Grow(1), s.Padding(14, 12), s.Gap(6), s.Radius(14), s.Align(s.Center), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.98)))
-	tileOn  = s.Of(s.Background(theme.Strip))
-	javaRow = s.Of(s.Width(s.Fill), s.Padding(12, 14), s.Gap(12), s.Align(s.Center), s.Radius(14), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.995)))
-	javaOn   = s.Of(s.Background(theme.Strip))
-	infoBox  = s.Of(s.Width(s.Fill), s.Padding(14, 16), s.Radius(12), s.Background(theme.MetaStrip))
-	emptyBox = s.Of(s.Width(s.Fill), s.Padding(18, 16), s.Radius(14), s.Background(theme.MetaStrip))
-	errBox   = s.Of(s.Width(s.Fill), s.Padding(12, 14), s.Radius(12), s.Gap(10), s.Align(s.Start), s.Background(s.Palette.Danger.Alpha(0.12)))
-	errSt    = s.Of(s.FontSize(13), s.TextColor(s.Palette.Danger))
-	mutedSt  = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-	badgeSt  = s.Of(s.Padding(2, 8), s.Radius(10), s.FontSize(12), s.FontWeight(s.Semibold), s.Background(s.Palette.Accent.Alpha(0.16)), s.TextColor(s.Palette.Accent))
+	primarySize = s.Of(s.Height(46), s.Padding(10, 24), s.Radius(11), s.FontSize(15))
+	ghostSize   = s.Of(s.Height(46), s.Padding(10, 20), s.Radius(11), s.FontSize(14))
+	smallSize   = s.Of(s.Height(40), s.Padding(8, 14), s.Radius(10), s.FontSize(13))
+	rowBtns     = s.Of(s.Width(s.Fill), s.Gap(10), s.Align(s.Center))
+	fieldLabel  = s.Of(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
+	fieldStack  = s.Of(s.Gap(8))
+	eyeSize     = s.Of(s.Width(48), s.Height(48), s.Radius(12), s.Background(theme.MetaStrip))
+	tile        = s.Of(s.Grow(1), s.Padding(14, 12), s.Gap(6), s.Radius(14))
+	tileOn      = s.Of(s.Background(theme.Strip))
+	javaRow     = s.Of(s.Width(s.Fill), s.Padding(12, 14), s.Gap(12), s.Radius(14))
+	javaOn      = s.Of(s.Background(theme.Strip))
+	infoBox     = s.Of(s.Width(s.Fill), s.Padding(14, 16), s.Radius(12), s.Background(theme.MetaStrip))
+	emptyBox    = s.Of(s.Width(s.Fill), s.Padding(18, 16), s.Radius(14), s.Background(theme.MetaStrip))
+	errBox      = s.Of(s.Width(s.Fill), s.Padding(12, 14), s.Radius(12), s.Gap(10), s.Align(s.Start), s.Background(s.Palette.Danger.Alpha(0.12)))
+	errSt       = s.Of(s.FontSize(13), s.TextColor(s.Palette.Danger))
+	mutedSt     = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 )
 
 var stepLabels = []string{"Welcome", "Java", "Account", "Ready"}
@@ -162,9 +155,7 @@ func welcomeStep(a *appmodel.App) {
 			ui.Text("Set up once. Launch clean.").Style(heading)
 			ui.Text("Configure Java and an account. Everything else lives under one data root.").Style(sub)
 		})
-		ui.ButtonBase().Label("Continue").Style(primary, s.Width(s.Fill)).OnClick(func() { a.SetupNext() }).Children(func() {
-			ui.Text("Continue")
-		})
+		primitives.Button("Continue", primitives.ButtonPrimary).Style(primarySize, s.Width(s.Fill)).OnClick(func() { a.SetupNext() })
 	})
 }
 
@@ -176,10 +167,10 @@ func javaStep(a *appmodel.App) {
 		})
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center), s.Gap(12)).Children(func() {
 			ui.Text("Detected on this machine").Style(s.Of(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted)))
-			ui.ButtonBase().Label("Rescan").Style(smallBtn).OnClick(func() { a.ScanSetupJava() }).Children(func() {
+			primitives.ButtonContent("Rescan", primitives.ButtonSoft, func() {
 				ui.Icon(assets.Icon("refresh")).Style(s.Width(14), s.Height(14))
 				ui.Text("Rescan")
-			})
+			}).Style(smallSize).OnClick(func() { a.ScanSetupJava() })
 		})
 		ui.Show(func() bool { return a.Setup.Get().LoadingJava }, func() {
 			ui.Column().Style(s.Gap(10)).Children(func() {
@@ -196,17 +187,12 @@ func javaStep(a *appmodel.App) {
 					for _, j := range a.Setup.Peek().JavaList {
 						jp := j.Path
 						ver := j.Version
-						ui.ButtonBase().Label("Java "+ver+" "+jp).Style(javaRow, s.Dynamic(func() s.Attr {
-							if a.Setup.Get().SelectedJava == jp {
-								return javaOn
-							}
-							return s.Attr{}
-						})).OnClick(func() { a.SetupSetSelectedJava(jp) }).Children(func() {
+						primitives.ButtonContent("Java "+ver+" "+jp, primitives.ButtonSoft, func() {
 							ui.Column().Style(s.Gap(3), s.Grow(1), s.MinWidth(0)).Children(func() {
 								ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 									ui.Text("Java "+ver).Style(s.FontSize(15), s.FontWeight(s.Bold))
 									ui.Show(func() bool { return a.Setup.Get().SelectedJava == jp }, func() {
-										ui.Text("Selected").Style(badgeSt)
+										primitives.Badge("Selected", primitives.BadgeAccent)
 									})
 								})
 								ui.Text(jp).Style(s.Font(theme.FontMono), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
@@ -214,7 +200,12 @@ func javaStep(a *appmodel.App) {
 							ui.Show(func() bool { return a.Setup.Get().SelectedJava == jp }, func() {
 								ui.Icon(assets.Icon("check")).Style(s.Width(18), s.Height(18), s.TextColor(s.Palette.Accent))
 							})
-						})
+						}).Style(javaRow, s.Dynamic(func() s.Attr {
+							if a.Setup.Get().SelectedJava == jp {
+								return javaOn
+							}
+							return s.Attr{}
+						})).OnClick(func() { a.SetupSetSelectedJava(jp) })
 					}
 				})
 			})
@@ -223,12 +214,8 @@ func javaStep(a *appmodel.App) {
 			errorBanner(func() string { return a.Setup.Get().Error })
 		})
 		ui.Row().Style(rowBtns).Children(func() {
-			ui.ButtonBase().Label("Back").Style(ghost).OnClick(func() { a.SetupBack() }).Children(func() {
-				ui.Text("Back")
-			})
-			ui.ButtonBase().Label("Continue").Style(primary, s.Grow(1)).OnClick(func() { a.SetupSaveJava() }).Children(func() {
-				ui.Text("Continue")
-			})
+			primitives.Button("Back", primitives.ButtonSoft).Style(ghostSize).OnClick(func() { a.SetupBack() })
+			primitives.Button("Continue", primitives.ButtonPrimary).Style(primarySize, s.Grow(1)).OnClick(func() { a.SetupSaveJava() })
 		})
 	})
 }
@@ -261,12 +248,7 @@ func accountStep(a *appmodel.App) {
 				{"microsoft", "Microsoft", "Online session", "device-desktop"},
 			} {
 				id, title, subLabel, icon := c.id, c.title, c.subLabel, c.icon
-				ui.ButtonBase().Label(title).Style(tile, s.Dynamic(func() s.Attr {
-					if a.Setup.Get().AccountType == id {
-						return tileOn
-					}
-					return s.Attr{}
-				})).OnClick(func() { a.SetupSetAccountType(id) }).Children(func() {
+				primitives.ButtonContent(title, primitives.ButtonSoft, func() {
 					ui.Column().Style(s.Align(s.Center), s.Gap(4)).Children(func() {
 						ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 							ui.Icon(assets.Icon(icon)).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
@@ -277,7 +259,12 @@ func accountStep(a *appmodel.App) {
 							ui.Icon(assets.Icon("check")).Style(s.Width(14), s.Height(14), s.TextColor(s.Palette.Accent))
 						})
 					})
-				})
+				}).Style(tile, s.Dynamic(func() s.Attr {
+					if a.Setup.Get().AccountType == id {
+						return tileOn
+					}
+					return s.Attr{}
+				})).OnClick(func() { a.SetupSetAccountType(id) })
 			}
 		})
 		ui.Show(func() bool { return a.Setup.Get().AccountType == "microsoft" }, func() {
@@ -298,8 +285,7 @@ func accountStep(a *appmodel.App) {
 							un.Set(v)
 						}
 					})
-					el := ui.TextInputBase(un)
-					el.Element.Style(inputSt)
+					el := primitives.Input(un)
 					el.Label("Username")
 					el.OnSubmit(submitOnEnter)
 				})
@@ -310,23 +296,23 @@ func accountStep(a *appmodel.App) {
 						show := ui.NewSignal(false)
 						ui.Watch(func() string { return pw.Get() }, func(v string, _ string) { a.SetupSetPassword(v) })
 						ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-							el := ui.TextInputBase(pw)
-							el.Element.Style(inputSt, s.Grow(1), s.Width(0))
+							el := primitives.Input(pw)
+							el.Element.Style(s.Grow(1), s.Width(0))
 							el.Password(func() bool { return !show.Get() })
 							el.Label("Password")
 							el.OnSubmit(submitOnEnter)
-							ui.ButtonBase().Label(func() string {
+							primitives.IconButton(func() string {
 								if show.Get() {
 									return "Hide password"
 								}
 								return "Show password"
-							}).Style(eyeBtn).OnClick(func() { show.Set(!show.Peek()) }).Children(func() {
+							}, func() {
 								ui.Show(func() bool { return show.Get() }, func() {
 									ui.Icon(assets.Icon("eye-off")).Style(s.Width(18), s.Height(18))
 								}, func() {
 									ui.Icon(assets.Icon("eye")).Style(s.Width(18), s.Height(18))
 								})
-							})
+							}).Style(eyeSize).OnClick(func() { show.Set(!show.Peek()) })
 						})
 					})
 				})
@@ -354,10 +340,15 @@ func accountStep(a *appmodel.App) {
 			errorBanner(func() string { return a.Setup.Get().Error })
 		})
 		ui.Row().Style(rowBtns).Children(func() {
-			ui.ButtonBase().Label("Back").Style(ghost).OnClick(func() { a.SetupBack() }).Children(func() {
-				ui.Text("Back")
-			})
-			ui.ButtonBase().Label("Create account").Style(primary, s.Grow(1)).Disabled(func() bool {
+			primitives.Button("Back", primitives.ButtonSoft).Style(ghostSize).OnClick(func() { a.SetupBack() })
+			primitives.ButtonContent("Create account", primitives.ButtonPrimary, func() {
+				ui.Text(func() string {
+					if a.Setup.Get().Saving {
+						return "Working…"
+					}
+					return "Create account"
+				})
+			}).Style(primarySize, s.Grow(1)).Disabled(func() bool {
 				st := a.Setup.Get()
 				if st.Saving {
 					return true
@@ -369,14 +360,7 @@ func accountStep(a *appmodel.App) {
 					return true
 				}
 				return st.AccountType == "ely.by" && st.Password == ""
-			}).OnClick(func() { a.SetupCreateAccount() }).Children(func() {
-				ui.Text(func() string {
-					if a.Setup.Get().Saving {
-						return "Working…"
-					}
-					return "Create account"
-				})
-			})
+			}).OnClick(func() { a.SetupCreateAccount() })
 		})
 	})
 }
@@ -390,9 +374,7 @@ func readyStep(a *appmodel.App) {
 			ui.Text("Ready").Style(heading)
 			ui.Text("Opening the instance library.").Style(sub)
 		})
-		ui.ButtonBase().Label("Continue").Style(primary, s.Width(240)).OnClick(func() { a.SetupComplete() }).Children(func() {
-			ui.Text("Continue")
-		})
+		primitives.Button("Continue", primitives.ButtonPrimary).Style(primarySize, s.Width(240)).OnClick(func() { a.SetupComplete() })
 	})
 }
 

@@ -18,46 +18,36 @@ import (
 )
 
 var (
-	panel      = s.Of(s.Width(1160), s.MaxWidth(s.Percent(94)), s.Height(s.Percent(90)), s.MaxHeight(840), s.Radius(18), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}))
-	header     = s.Of(s.Width(s.Fill), s.Padding(18, 28), s.Align(s.Center), s.Justify(s.SpaceBetween))
-	headerSub  = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-	bodyRow    = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0))
-	stageCol   = s.Of(s.Width(432), s.Height(s.Fill), s.Padding(22), s.Gap(12), s.Background(theme.Sidebar))
-	stageMeta  = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-	rightCol   = s.Of(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Padding(22, 28), s.Gap(14))
-	scrollBody = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0))
-	content    = s.Of(s.Width(s.Fill), s.Gap(20))
-	section    = s.Of(s.Width(s.Fill), s.Gap(10))
-	sectionTtl = s.Of(s.FontSize(16), s.FontWeight(s.Bold))
-	noteSt     = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-	errSt      = s.Of(s.FontSize(13), s.TextColor(s.Palette.Danger))
-	okSt       = s.Of(s.FontSize(13), s.TextColor(s.Palette.Success))
-	iconBtn    = s.Of(s.Width(40), s.Height(40), s.Radius(20), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.94)))
-	iconBtnSm  = s.Of(s.Width(36), s.Height(36), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.94)))
-	ghostBtn   = s.Of(s.Height(42), s.Padding(10, 18), s.Radius(11), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
-	secondaryBtn = s.Of(s.Height(44), s.Padding(10, 18), s.Radius(11), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Semibold), s.Background(theme.Strip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
-	primaryBtn = s.Of(s.Height(44), s.Padding(10, 22), s.Radius(11), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Bold), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.AccentHover), s.Y(-1), s.Scale(1.02), s.Shadow(s.BoxShadow{Y: 6, Blur: 16, Color: s.Palette.Accent.Alpha(0.30)})), s.Pressed(s.Y(0), s.Scale(0.97)))
-	smallBtn = s.Of(s.Height(36), s.Padding(6, 14), s.Radius(9), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.Background(theme.Strip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
-	segRow = s.Of(s.Width(s.Fill), s.Gap(4), s.Padding(4), s.Radius(12), s.Background(theme.MetaStrip))
-	segBtn = s.Of(s.Grow(1), s.Height(38), s.Padding(8, 12), s.Radius(9), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)), s.Pressed(s.Scale(0.97)))
-	segOn     = s.Of(s.Background(theme.Strip), s.TextColor(s.Palette.Text), s.FontWeight(s.Semibold))
-	modelTile = s.Of(s.Grow(1), s.Padding(14, 16), s.Radius(14), s.Gap(8), s.Align(s.Center), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.99)))
-	modelOn  = s.Of(s.Background(theme.Strip))
-	capeTile = s.Of(s.Width(96), s.Height(116), s.Padding(10), s.Gap(6), s.Radius(14), s.Align(s.Center), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.98)))
-	capeOn    = s.Of(s.Background(theme.Strip))
-	capeLabel = s.Of(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(s.Palette.Text))
-	capeMuted = s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-	localRow  = s.Of(s.Width(s.Fill), s.Padding(10, 12), s.Gap(12), s.Align(s.Center), s.Radius(12), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
+	panel       = s.Of(s.Width(1160), s.MaxWidth(s.Percent(94)), s.Height(s.Percent(90)), s.MaxHeight(840), s.Radius(18), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}))
+	header      = s.Of(s.Width(s.Fill), s.Padding(18, 28), s.Align(s.Center), s.Justify(s.SpaceBetween))
+	headerSub   = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	bodyRow     = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0))
+	stageCol    = s.Of(s.Width(432), s.Height(s.Fill), s.Padding(22), s.Gap(12), s.Background(theme.Sidebar))
+	stageMeta   = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	rightCol    = s.Of(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Padding(22, 28), s.Gap(14))
+	scrollBody  = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0))
+	content     = s.Of(s.Width(s.Fill), s.Gap(20))
+	section     = s.Of(s.Width(s.Fill), s.Gap(10))
+	sectionTtl  = s.Of(s.FontSize(16), s.FontWeight(s.Bold))
+	noteSt      = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	errSt       = s.Of(s.FontSize(13), s.TextColor(s.Palette.Danger))
+	okSt        = s.Of(s.FontSize(13), s.TextColor(s.Palette.Success))
+	iconSize    = s.Of(s.Width(40), s.Height(40), s.Radius(20))
+	iconSmSize  = s.Of(s.Width(36), s.Height(36), s.Radius(10))
+	ghostSize   = s.Of(s.Height(42), s.Padding(10, 18), s.Radius(11), s.FontSize(14))
+	secondSize  = s.Of(s.Height(44), s.Padding(10, 18), s.Radius(11), s.FontSize(14))
+	primarySize = s.Of(s.Height(44), s.Padding(10, 22), s.Radius(11), s.FontSize(14))
+	smallSize   = s.Of(s.Height(36), s.Padding(6, 14), s.Radius(9), s.FontSize(13))
+	segRow      = s.Of(s.Width(s.Fill), s.Gap(4), s.Padding(4), s.Radius(12), s.Background(theme.MetaStrip))
+	modelTile   = s.Of(s.Grow(1), s.Padding(14, 16), s.Radius(14), s.Gap(8))
+	modelOn     = s.Of(s.Background(theme.Strip))
+	capeTile    = s.Of(s.Width(96), s.Height(116), s.Padding(10), s.Gap(6), s.Radius(14))
+	capeOn      = s.Of(s.Background(theme.Strip))
+	capeLabel   = s.Of(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(s.Palette.Text))
+	capeMuted   = s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+	localRow    = s.Of(s.Width(s.Fill), s.Padding(10, 12), s.Gap(12), s.Align(s.Center), s.Radius(12), s.Background(theme.MetaStrip), primitives.LuxeAnimate,
 		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.995)))
 	localOn   = s.Of(s.Background(theme.Strip))
-	badgeSt   = s.Of(s.Padding(2, 8), s.Radius(10), s.FontSize(11), s.FontWeight(s.Semibold), s.Background(s.Palette.Accent.Alpha(0.16)), s.TextColor(s.Palette.Accent))
 	actionBar = s.Of(s.Width(s.Fill), s.Padding(14, 16), s.Radius(14), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12), s.Background(theme.MetaStrip))
 	grid      = s.Of(s.Width(s.Fill), s.Columns(s.RepeatAutoFill(s.Fr(1).Min(250))), s.Gap(18), s.Align(s.Stretch))
 	emptyBox  = s.Of(s.Width(s.Fill), s.Padding(24, 20), s.Radius(14), s.Background(theme.MetaStrip), s.Align(s.Center), s.Justify(s.Center))
@@ -171,9 +161,9 @@ func Dialog(a *appmodel.App) {
 					ui.Text("Skin & Cape").Style(s.FontSize(22), s.FontWeight(s.Bold))
 					ui.Text(func() string { return a.Skin.Get().Name }).Style(headerSub)
 				})
-				ui.ButtonBase().Label("Close skin and cape editor").Style(iconBtn).OnClick(func() { a.CloseSkinCape() }).Children(func() {
+				primitives.IconButton("Close skin and cape editor", func() {
 					ui.Icon(assets.Icon("x")).Style(s.Width(18), s.Height(18))
-				})
+				}).Style(iconSize).OnClick(func() { a.CloseSkinCape() })
 			})
 			ui.DynamicOn(func() string { return skinSignature(a) }, func(string) {
 				body(a)
@@ -290,28 +280,22 @@ func stage(a *appmodel.App, st appmodel.SkinState) {
 			segBtnUI("Back", st.View == "back", func() { a.SetSkinView("back") })
 		})
 		if st.Appearance != nil && st.Appearance.Profile != nil && st.Appearance.Profile.ActiveSkin() != nil {
-			ui.ButtonBase().Label("Reset to default skin").Style(s.Of(ghostBtn, s.Width(s.Fill))).Disabled(func() bool {
-				return a.Skin.Get().WriteBusy()
-			}).OnClick(func() { a.ResetSkinNF() }).Children(func() {
+			primitives.ButtonContent("Reset to default skin", primitives.ButtonGhost, func() {
 				ui.Text(func() string {
 					if a.Skin.Get().Busy == "reset" {
 						return "Resetting..."
 					}
 					return "Reset to default skin"
 				})
-			})
+			}).Style(ghostSize, s.Width(s.Fill)).Disabled(func() bool {
+				return a.Skin.Get().WriteBusy()
+			}).OnClick(func() { a.ResetSkinNF() })
 		}
 	})
 }
 
 func segBtnUI(label string, active bool, fn func()) {
-	st := s.Of(segBtn)
-	if active {
-		st = s.Of(segBtn, segOn)
-	}
-	ui.ButtonBase().Label(label).Style(st).OnClick(fn).Children(func() {
-		ui.Text(label)
-	})
+	primitives.SegmentButton(label, func() bool { return active }, fn).Style(s.Grow(1), s.Padding(8, 12))
 }
 
 func modelSection(a *appmodel.App, st appmodel.SkinState) {
@@ -330,7 +314,7 @@ func modelTileUI(a *appmodel.App, st appmodel.SkinState, id, title, sub string) 
 	if st.Model == id {
 		tileSt = s.Of(modelTile, modelOn)
 	}
-	ui.ButtonBase().Label(title).Style(tileSt).OnClick(func() { a.SetSkinModel(id) }).Children(func() {
+	primitives.ButtonContent(title, primitives.ButtonSoft, func() {
 		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
 			ui.Column().Style(s.Gap(2), s.Grow(1)).Children(func() {
 				ui.Text(title).Style(s.FontSize(14), s.FontWeight(s.Semibold))
@@ -340,16 +324,14 @@ func modelTileUI(a *appmodel.App, st appmodel.SkinState, id, title, sub string) 
 				ui.Icon(assets.Icon("check")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.Accent))
 			})
 		})
-	})
+	}).Style(tileSt).OnClick(func() { a.SetSkinModel(id) })
 }
 
 func importSection(a *appmodel.App, st appmodel.SkinState) {
 	ui.Column().Style(section).Children(func() {
 		ui.Text("Custom skin").Style(sectionTtl)
 		ui.Row().Style(s.Width(s.Fill), s.Gap(14), s.Align(s.Center)).Children(func() {
-			ui.ButtonBase().Label("Select File").Style(secondaryBtn, s.NoShrink(true)).Disabled(func() bool {
-				return a.Skin.Get().WriteBusy()
-			}).OnClick(func() { pickSkinFile(a) }).Children(func() {
+			primitives.ButtonContent("Select File", primitives.ButtonDefault, func() {
 				ui.Icon(assets.Icon("upload")).Style(s.Width(16), s.Height(16))
 				ui.Text(func() string {
 					if a.Skin.Get().Busy == "upload" {
@@ -357,7 +339,9 @@ func importSection(a *appmodel.App, st appmodel.SkinState) {
 					}
 					return "Select File"
 				})
-			})
+			}).Style(secondSize, s.NoShrink(true)).Disabled(func() bool {
+				return a.Skin.Get().WriteBusy()
+			}).OnClick(func() { pickSkinFile(a) })
 			ui.Text("PNG skin, 64×64 or legacy 64×32. Picking a file only shows a preview — nothing is saved or changed until you apply.").Style(noteSt, s.Grow(1), s.MinWidth(0))
 		})
 	})
@@ -417,15 +401,7 @@ func capeTileUI(a *appmodel.App, st appmodel.SkinState, item capeItem, equipped 
 	if staged || selected {
 		tileSt = s.Of(capeTile, capeOn)
 	}
-	ui.ButtonBase().Label(item.label).Style(tileSt).Disabled(func() bool {
-		return a.Skin.Get().WriteBusy()
-	}).OnClick(func() {
-		if item.id == "" {
-			a.PreviewNoCape()
-		} else {
-			a.PreviewCape(item.id)
-		}
-	}).Children(func() {
+	primitives.ButtonContent(item.label, primitives.ButtonSoft, func() {
 		ui.Column().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
 			if bmp := st.CapeImages[item.id]; bmp != nil && item.id != "" {
 				ui.Box().Style(s.Width(50), s.Height(68)).Draw(drawCape(bmp))
@@ -452,6 +428,14 @@ func capeTileUI(a *appmodel.App, st appmodel.SkinState, item capeItem, equipped 
 				}
 			})
 		})
+	}).Style(tileSt).Disabled(func() bool {
+		return a.Skin.Get().WriteBusy()
+	}).OnClick(func() {
+		if item.id == "" {
+			a.PreviewNoCape()
+		} else {
+			a.PreviewCape(item.id)
+		}
 	})
 }
 
@@ -462,12 +446,12 @@ func savedSection(a *appmodel.App, st appmodel.SkinState) {
 			ui.Show(func() bool {
 				return st.Appearance != nil && st.Appearance.Profile != nil && st.Appearance.Profile.ActiveSkin() != nil
 			}, func() {
-				ui.ButtonBase().Label("Backup current skin").Style(smallBtn).Disabled(func() bool {
-					return a.Skin.Get().WriteBusy()
-				}).OnClick(func() { a.BackupSkin() }).Children(func() {
+				primitives.ButtonContent("Backup current skin", primitives.ButtonDefault, func() {
 					ui.Icon(assets.Icon("download")).Style(s.Width(14), s.Height(14))
 					ui.Text("Backup")
-				})
+				}).Style(smallSize).Disabled(func() bool {
+					return a.Skin.Get().WriteBusy()
+				}).OnClick(func() { a.BackupSkin() })
 			})
 		})
 		if st.Appearance == nil || len(st.Appearance.LocalSkins) == 0 {
@@ -493,24 +477,24 @@ func savedSection(a *appmodel.App, st appmodel.SkinState) {
 						ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
 							ui.Text(e.Variant).Style(s.FontSize(14), s.FontWeight(s.Semibold))
 							if st.BackupKey == e.TextureKey {
-								ui.Text("Backed up").Style(badgeSt)
+								primitives.Badge("Backed up", primitives.BadgeAccent)
 							}
 							if st.DraftKey == e.TextureKey {
-								ui.Text("Trying it on").Style(badgeSt)
+								primitives.Badge("Trying it on", primitives.BadgeAccent)
 							}
 						})
 						ui.Text(e.SavedAt.Format("2006-01-02")).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 					})
-					ui.ButtonBase().Label("Preview " + e.Variant + " skin").Style(smallBtn).Disabled(func() bool {
-						return a.Skin.Get().WriteBusy()
-					}).OnClick(func() { a.PreviewLocalSkin(e) }).Children(func() {
+					primitives.ButtonContent("Preview "+e.Variant+" skin", primitives.ButtonDefault, func() {
 						ui.Text("Preview")
-					})
-					ui.ButtonBase().Label("Delete saved skin").Style(iconBtnSm).Disabled(func() bool {
+					}).Style(smallSize).Disabled(func() bool {
 						return a.Skin.Get().WriteBusy()
-					}).OnClick(func() { a.DeleteLocalSkin(e.TextureKey) }).Children(func() {
+					}).OnClick(func() { a.PreviewLocalSkin(e) })
+					primitives.IconButton("Delete saved skin", func() {
 						ui.Icon(assets.Icon("trash")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
-					})
+					}).Style(iconSmSize).Disabled(func() bool {
+						return a.Skin.Get().WriteBusy()
+					}).OnClick(func() { a.DeleteLocalSkin(e.TextureKey) })
 				})
 			}
 		})
@@ -544,23 +528,23 @@ func actionBarUI(a *appmodel.App, st appmodel.SkinState) {
 			})
 			ui.Row().Style(s.Gap(10), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 				ui.Show(func() bool { return a.Skin.Get().PendingChanges() }, func() {
-					ui.ButtonBase().Label("Discard preview").Style(ghostBtn).Disabled(func() bool {
-						return a.Skin.Get().WriteBusy()
-					}).OnClick(func() { a.DiscardSkinDraft() }).Children(func() {
+					primitives.ButtonContent("Discard preview", primitives.ButtonGhost, func() {
 						ui.Text("Discard")
-					})
+					}).Style(ghostSize).Disabled(func() bool {
+						return a.Skin.Get().WriteBusy()
+					}).OnClick(func() { a.DiscardSkinDraft() })
 				})
-				ui.ButtonBase().Label("Apply changes").Style(primaryBtn).Disabled(func() bool {
-					cur := a.Skin.Get()
-					return !cur.PendingChanges() || cur.WriteBusy()
-				}).OnClick(func() { a.ApplyDraftSkin() }).Children(func() {
+				primitives.ButtonContent("Apply changes", primitives.ButtonPrimary, func() {
 					ui.Text(func() string {
 						if a.Skin.Get().Busy == "apply" {
 							return "Applying…"
 						}
 						return "Apply changes"
 					})
-				})
+				}).Style(primarySize).Disabled(func() bool {
+					cur := a.Skin.Get()
+					return !cur.PendingChanges() || cur.WriteBusy()
+				}).OnClick(func() { a.ApplyDraftSkin() })
 			})
 		})
 	})
