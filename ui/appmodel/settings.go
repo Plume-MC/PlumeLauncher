@@ -1,6 +1,7 @@
 package appmodel
 
 import (
+	"errors"
 	"maps"
 	"slices"
 	"strings"
@@ -592,7 +593,7 @@ func (a *App) ScanSetupJava() {
 			a.Setup.Update(func(s SetupState) SetupState {
 				s.LoadingJava = false
 				if err != nil {
-					s.Error = err.Error()
+					s.Error = setupErrorMessage(err)
 					return s
 				}
 				s.JavaList = list
@@ -662,7 +663,7 @@ func (a *App) SetupCreateAccount() {
 			a.Setup.Update(func(s SetupState) SetupState {
 				s.Saving = false
 				if err != nil {
-					s.Error = err.Error()
+					s.Error = setupErrorMessage(err)
 					return s
 				}
 				s.Step = 4
@@ -670,6 +671,27 @@ func (a *App) SetupCreateAccount() {
 			})
 		})
 	}()
+}
+
+// setupErrorMessage turns a service error into concise, human copy for the
+// wizard, without leaking error codes.
+func setupErrorMessage(err error) string {
+	if err == nil {
+		return ""
+	}
+	var se *services.ServiceError
+	if errors.As(err, &se) && se.Message != "" {
+		switch se.Code {
+		case services.ErrCodeConflict:
+			return "Minecraft is asking us to slow down a little. Wait a moment, then try again."
+		case services.ErrCodeUpstream:
+			return "Minecraft could not complete that just now. Check your connection and try again."
+		case services.ErrCodeValidation:
+			return se.Message
+		}
+		return se.Message
+	}
+	return "Something went wrong. Check your details and try again."
 }
 
 // SetupComplete finishes the wizard and refreshes instances.
