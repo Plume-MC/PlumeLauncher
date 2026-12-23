@@ -48,7 +48,8 @@ func TestSettingsRendererChoiceSaves(t *testing.T) {
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		tt.Frame()
-		if a.Settings.Peek().SavedRendererMode == "gpu" {
+		st := a.Settings.Peek()
+		if st.SavedRendererMode == "gpu" && !st.JavaScanning && st.Busy == "" {
 			break
 		}
 		time.Sleep(10 * time.Millisecond)

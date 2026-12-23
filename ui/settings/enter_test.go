@@ -31,7 +31,8 @@ func TestSettingsEnterSaves(t *testing.T) {
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		tt.Frame()
-		if sys.GetSettings().DefaultMinRamMB == 4096 {
+		st := a.Settings.Peek()
+		if sys.GetSettings().DefaultMinRamMB == 4096 && !st.JavaScanning && st.Busy == "" {
 			break
 		}
 		time.Sleep(10 * time.Millisecond)
