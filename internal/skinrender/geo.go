@@ -12,6 +12,7 @@ type Quad struct {
 	Z      [4]float32 // depth per corner (larger = nearer)
 	Area2  float32    // signed screen area *2; <=0 faces away (CPU culls these)
 	Shade  float32    // view-space face shading multiplier in (0,1]
+	Cape   bool       // quad samples the cape texture instead of the skin atlas
 }
 
 // ProjectedQuads returns every face of the posed model (both layers) in
@@ -63,6 +64,26 @@ func (m *Model) ProjectedQuads(pose Pose, o Options) []Quad {
 				}
 				out = append(out, q)
 			}
+		}
+	}
+	if cape := m.capeFaces(); len(cape) > 0 {
+		piv := capePivot(m)
+		for _, f := range cape {
+			var pts [4]pt
+			for i, cn := range f.corners {
+				rel := vec3{cn.x - piv.x, cn.y - piv.y, cn.z - piv.z}
+				r := rotEuler(rel, pose.Cape, 0, 0)
+				wv := vec3{r.x + piv.x, r.y + piv.y - pose.BodyY, r.z + piv.z}
+				pts[i] = rotate(wv)
+			}
+			area2 := (pts[1].x-pts[0].x)*(pts[2].y-pts[0].y) - (pts[1].y-pts[0].y)*(pts[2].x-pts[0].x)
+			q := Quad{SU: f.su, SV: f.sv, SW: f.sw, SH: f.sh, Area2: area2, Shade: faceShade(pts), Cape: true}
+			for i := range pts {
+				q.Rects[i] = [2]float32{pts[i].x, pts[i].y}
+				q.Z[i] = pts[i].z
+				q.UV[i] = f.uv[i]
+			}
+			out = append(out, q)
 		}
 	}
 	return out

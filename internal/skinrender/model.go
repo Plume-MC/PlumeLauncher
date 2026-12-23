@@ -7,6 +7,7 @@ package skinrender
 import (
 	"image"
 	"image/color"
+	"image/draw"
 )
 
 // Part identifies one of the six body parts.
@@ -34,8 +35,42 @@ type Box struct {
 // Model is a decoded skin normalized onto a transparent 64x128 canvas.
 type Model struct {
 	Skin  *image.RGBA
+	Cape  *image.RGBA
 	Slim  bool
 	Boxes [numParts][2]Box // [part][0]=inner, [1]=outer
+}
+
+// SetCape attaches an optional cape texture (usually 64x32) to the model.
+func (m *Model) SetCape(img image.Image) {
+	if img == nil {
+		m.Cape = nil
+		return
+	}
+	b := img.Bounds()
+	out := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
+	draw.Draw(out, out.Bounds(), img, b.Min, draw.Src)
+	m.Cape = out
+}
+
+// Atlas128 combines the skin atlas and optional cape into one 128x128
+// bitmap for the GPU path: skin at x=0, cape at x=64.
+func (m *Model) Atlas128() *image.RGBA {
+	out := image.NewRGBA(image.Rect(0, 0, 128, 128))
+	copyInto(out, m.Skin, 0, 0, 64, 128)
+	copyInto(out, m.Cape, 64, 0, 64, 32)
+	return out
+}
+
+func copyInto(dst, src *image.RGBA, dx, dy, maxW, maxH int) {
+	if src == nil {
+		return
+	}
+	b := src.Bounds()
+	for y := 0; y < maxH && y < b.Dy() && dy+y < dst.Bounds().Dy(); y++ {
+		for x := 0; x < maxW && x < b.Dx() && dx+x < dst.Bounds().Dx(); x++ {
+			dst.SetRGBA(dx+x, dy+y, src.RGBAAt(b.Min.X+x, b.Min.Y+y))
+		}
+	}
 }
 
 func layout(slim bool) [numParts][2]Box {

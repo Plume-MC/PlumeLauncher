@@ -75,61 +75,76 @@ func drawSkin3DGPU(p *ui.Painter, r ui.Rect, model *skinrender.Model, atlas *ui.
 	}
 	ox := r.X + (r.W-24*scale)/2
 	oy := r.Y + (r.H-40*scale)/2
-	rects := make([]ui.Rect, 0, len(quads))
-	data := make([]float32, 0, len(quads)*16)
-	bucket := float32(-1)
-	flush := func() {
-		if len(rects) == 0 {
-			return
+	drawPass := func(cape bool) {
+		rects := make([]ui.Rect, 0, len(quads))
+		data := make([]float32, 0, len(quads)*16)
+		bucket := float32(-1)
+		flush := func() {
+			if len(rects) == 0 {
+				return
+			}
+			// Instance stride is capped at 16 floats, so shade rides a
+			// uniform; runs of equal shade keep the painter order intact.
+			skinGPU.DrawInstances(p, shader.Instances{Rects: rects, Data: data, Stride: 16}, shader.Options{
+				Images:   [4]*ui.Bitmap{atlas},
+				Uniforms: map[string]any{"Shade": bucket},
+			})
+			rects = rects[:0]
+			data = data[:0]
 		}
-		// Instance stride is capped at 16 floats, so shade rides a
-		// uniform; runs of equal shade keep the painter order intact.
-		skinGPU.DrawInstances(p, shader.Instances{Rects: rects, Data: data, Stride: 16}, shader.Options{
-			Images:   [4]*ui.Bitmap{atlas},
-			Uniforms: map[string]any{"Shade": bucket},
-		})
-		rects = rects[:0]
-		data = data[:0]
+		for _, q := range quads {
+			if q.Area2 <= 0 || q.Cape != cape {
+				continue
+			}
+			b := float32(math.Round(float64(q.Shade*20)) / 20)
+			if bucket >= 0 && b != bucket {
+				flush()
+			}
+			bucket = b
+			minX, minY := q.Rects[0][0], q.Rects[0][1]
+			maxX, maxY := minX, minY
+			for _, c := range q.Rects[1:] {
+				if c[0] < minX {
+					minX = c[0]
+				}
+				if c[0] > maxX {
+					maxX = c[0]
+				}
+				if c[1] < minY {
+					minY = c[1]
+				}
+				if c[1] > maxY {
+					maxY = c[1]
+				}
+			}
+			rx, ry := ox+minX*scale, oy+minY*scale
+			rects = append(rects, ui.Rect{X: rx, Y: ry, W: (maxX - minX) * scale, H: (maxY - minY) * scale})
+			row := make([]float32, 16)
+			for i := 0; i < 4; i++ {
+				// Instance-relative corners: Fragment's pos is relative to
+				// this rect's top-left, so corners must be too.
+				row[2*i] = q.Rects[i][0]*scale - minX*scale
+				row[2*i+1] = q.Rects[i][1]*scale - minY*scale
+				uOff := float32(0)
+				if q.Cape {
+					uOff = 64
+				}
+				row[8+2*i] = (uOff + float32(q.SU) + q.UV[i][0]*float32(q.SW)) / 128
+				row[8+2*i+1] = (float32(q.SV) + q.UV[i][1]*float32(q.SH)) / 128
+			}
+			data = append(data, row...)
+		}
+		flush()
 	}
-	for _, q := range quads {
-		if q.Area2 <= 0 {
-			continue
-		}
-		b := float32(math.Round(float64(q.Shade*20)) / 20)
-		if bucket >= 0 && b != bucket {
-			flush()
-		}
-		bucket = b
-		minX, minY := q.Rects[0][0], q.Rects[0][1]
-		maxX, maxY := minX, minY
-		for _, c := range q.Rects[1:] {
-			if c[0] < minX {
-				minX = c[0]
-			}
-			if c[0] > maxX {
-				maxX = c[0]
-			}
-			if c[1] < minY {
-				minY = c[1]
-			}
-			if c[1] > maxY {
-				maxY = c[1]
-			}
-		}
-		rx, ry := ox+minX*scale, oy+minY*scale
-		rects = append(rects, ui.Rect{X: rx, Y: ry, W: (maxX - minX) * scale, H: (maxY - minY) * scale})
-		row := make([]float32, 16)
-		for i := 0; i < 4; i++ {
-			// Instance-relative corners: Fragment's pos is relative to
-			// this rect's top-left, so corners must be too.
-			row[2*i] = q.Rects[i][0]*scale - minX*scale
-			row[2*i+1] = q.Rects[i][1]*scale - minY*scale
-			row[8+2*i] = (float32(q.SU) + q.UV[i][0]*float32(q.SW)) / 64
-			row[8+2*i+1] = (float32(q.SV) + q.UV[i][1]*float32(q.SH)) / 128
-		}
-		data = append(data, row...)
+	// Draw cape before or after the figure depending on which side faces
+	// the camera, so painted order stays correct across separate passes.
+	if math.Cos(float64(yaw)) < 0 {
+		drawPass(false)
+		drawPass(true)
+	} else {
+		drawPass(true)
+		drawPass(false)
 	}
-	flush()
 }
 
 func quadMeanZ(q skinrender.Quad) float32 {

@@ -77,7 +77,7 @@ func TestSkinDialogRendersSeededAppearance(t *testing.T) {
 	a.SkinOpen.Set(true)
 	tt := ui.NewTester(func() { Dialog(a) }, 1024, 900)
 	tt.Frame()
-	for _, want := range []string{"Skin & Cape", "Classic (Steve) model", "Select File", "No Cape", "Minecon", "classic", "Use", "Reset to default skin", "Front", "Back"} {
+	for _, want := range []string{"Skin & Cape", "Classic (Steve) model", "Select File", "No Cape", "Minecon", "classic", "Preview", "Reset to default skin", "Front", "Back"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing %q, texts %q", want, tt.Texts())
 		}

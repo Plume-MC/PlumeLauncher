@@ -39,8 +39,12 @@ type SkinState struct {
 	ModelVer    int
 	Yaw         float32
 	Pitch       float32
-	Draft       bool // preview shows a just-picked file, not the profile skin
+	Draft       bool   // preview shows a staged skin, not the profile skin
+	DraftKey    string // closet key staged for the next Apply
+	ActivePNG   []byte // active profile skin bytes, kept for backup
+	BackupKey   string // closet entry created by the latest backup
 	CapeImages  map[string]*ui.Bitmap
+	CapePixels  map[string]*image.RGBA
 	LocalImages map[string]*ui.Bitmap
 	LocalVer    int
 }
@@ -52,10 +56,10 @@ func (a *App) InitSkin() {
 	a.Skin = ui.NewSignalFunc(SkinState{Model: "classic", View: "front", Pitch: 0.12}, func(x, y SkinState) bool {
 		return x.Open == y.Open && x.UUID == y.UUID && x.Name == y.Name && x.Busy == y.Busy &&
 			x.Error == y.Error && x.LoadError == y.LoadError && x.Toast == y.Toast &&
-			x.Model == y.Model && x.View == y.View && x.Draft == y.Draft &&
+			x.Model == y.Model && x.View == y.View && x.Draft == y.Draft && x.DraftKey == y.DraftKey && x.BackupKey == y.BackupKey && len(x.ActivePNG) == len(y.ActivePNG) &&
 			x.PreviewVer == y.PreviewVer && x.ModelVer == y.ModelVer && x.Yaw == y.Yaw && x.Pitch == y.Pitch && x.LocalVer == y.LocalVer && (x.SkinModel == nil) == (y.SkinModel == nil) &&
 			(x.Appearance == nil) == (y.Appearance == nil) &&
-			len(x.CapeImages) == len(y.CapeImages) && len(x.LocalImages) == len(y.LocalImages)
+			len(x.CapeImages) == len(y.CapeImages) && len(x.CapePixels) == len(y.CapePixels) && len(x.LocalImages) == len(y.LocalImages)
 	})
 	a.SkinOpen = ui.NewSignal(false)
 }
@@ -79,6 +83,7 @@ func (a *App) OpenSkinCape(uuid, name string) {
 		state.ModelVer = prev.ModelVer
 		state.Appearance = prev.Appearance
 		state.CapeImages = prev.CapeImages
+		state.CapePixels = prev.CapePixels
 		state.LocalImages = prev.LocalImages
 		state.LocalVer = prev.LocalVer
 		state.Busy = ""
@@ -107,6 +112,7 @@ func (a *App) OpenSkinCape(uuid, name string) {
 					return s
 				}
 				s.Appearance = appearance
+				s.applyCape()
 				// Only adopt the profile variant on first load; a
 				// preserved preview choice (same account reopened)
 				// already has a model and must win.
@@ -133,7 +139,13 @@ func (a *App) OpenSkinCape(uuid, name string) {
 
 // CloseSkinCape closes the editor.
 func (a *App) CloseSkinCape() {
-	a.Skin.Update(func(s SkinState) SkinState { s.Open = false; return s })
+	a.Skin.Update(func(s SkinState) SkinState {
+		s.Open = false
+		s.Draft = false
+		s.DraftKey = ""
+		s.Error = ""
+		return s
+	})
 	a.SkinOpen.Set(false)
 }
 
@@ -147,11 +159,32 @@ func (a *App) SetSkinModel(v string) {
 			// only on the next upload. The atlas is already 64x128
 			// with mirrored limbs, so re-running NewModel is safe.
 			s.SkinModel = skinrender.NewModel(s.SkinModel.Skin, v == "slim")
-			s.Atlas = ui.NewBitmap(s.SkinModel.Skin)
-			s.ModelVer++
+			s.applyCape()
 		}
 		return s
 	})
+}
+
+func (s *SkinState) applyCape() {
+	if s.SkinModel == nil {
+		return
+	}
+	var cape *image.RGBA
+	if s.Appearance != nil && s.Appearance.Profile != nil {
+		for _, c := range s.Appearance.Profile.Capes {
+			if c.State == "ACTIVE" {
+				cape = s.CapePixels[c.ID]
+				break
+			}
+		}
+	}
+	if cape == nil {
+		s.SkinModel.Cape = nil
+	} else {
+		s.SkinModel.SetCape(cape)
+	}
+	s.Atlas = ui.NewBitmap(s.SkinModel.Atlas128())
+	s.ModelVer++
 }
 func (a *App) SetSkinView(v string) {
 	a.Skin.Update(func(s SkinState) SkinState {
@@ -200,7 +233,7 @@ func skinModelFor(rgba *image.RGBA, slim bool) (*skinrender.Model, *ui.Bitmap) {
 		return nil, nil
 	}
 	model := skinrender.NewModel(rgba, slim)
-	return model, ui.NewBitmap(model.Skin)
+	return model, ui.NewBitmap(model.Atlas128())
 }
 
 func (a *App) loadSkinPreview(uuid string) {
@@ -226,13 +259,14 @@ func (a *App) loadSkinPreview(uuid string) {
 			}
 			s.Preview = bmp.Pixelated()
 			s.PreviewVer++
+			s.ActivePNG = append([]byte(nil), png...)
 			if rgba := decodeSkinRGBA(png); rgba != nil {
 				slim := skinrender.DetectSlim(rgba)
 				if s.SkinModel != nil {
 					slim = s.Model == "slim"
 				}
-				s.SkinModel, s.Atlas = skinModelFor(rgba, slim)
-				s.ModelVer++
+				s.SkinModel, _ = skinModelFor(rgba, slim)
+				s.applyCape()
 			}
 			return s
 		})
@@ -246,16 +280,28 @@ func (a *App) loadCapeImages(appearance *services.Appearance) {
 	for _, cape := range appearance.Profile.Capes {
 		id, url := cape.ID, cape.URL
 		go func() {
-			bmp := fetchBitmap(url)
-			if bmp == nil {
+			data := fetchImageBytes(url)
+			if data == nil {
 				return
 			}
+			bmp, err := ui.DecodeBitmap(data)
+			if err != nil {
+				return
+			}
+			rgba := decodeSkinRGBA(data)
 			a.post(func() {
 				a.Skin.Update(func(s SkinState) SkinState {
 					if s.CapeImages == nil {
 						s.CapeImages = map[string]*ui.Bitmap{}
 					}
 					s.CapeImages[id] = bmp.Pixelated()
+					if rgba != nil {
+						if s.CapePixels == nil {
+							s.CapePixels = map[string]*image.RGBA{}
+						}
+						s.CapePixels[id] = rgba
+					}
+					s.applyCape()
 					return s
 				})
 			})
@@ -292,7 +338,7 @@ func (a *App) loadLocalImages(list []services.ClosetSkin) {
 	}
 }
 
-func fetchBitmap(url string) *ui.Bitmap {
+func fetchImageBytes(url string) []byte {
 	if url == "" {
 		return nil
 	}
@@ -309,11 +355,7 @@ func fetchBitmap(url string) *ui.Bitmap {
 	if err != nil || len(data) == 0 {
 		return nil
 	}
-	bmp, err := ui.DecodeBitmap(data)
-	if err != nil {
-		return nil
-	}
-	return bmp
+	return data
 }
 
 func (a *App) skinWrite(label string, action func() (*services.Appearance, error)) {
@@ -331,16 +373,21 @@ func (a *App) skinWrite(label string, action func() (*services.Appearance, error
 					s.Error = err.Error()
 					return s
 				}
-				s.Draft = false
 				s.Appearance = appearance
-				if appearance != nil {
-					if skin := appearance.Profile.ActiveSkin(); skin != nil {
-						s.Model = strings.ToLower(skin.Variant)
-						if s.Model != "slim" {
-							s.Model = "classic"
+				// A cape change must not wipe a staged skin preview.
+				if label != "cape" {
+					s.Draft = false
+					s.DraftKey = ""
+					if appearance != nil {
+						if skin := appearance.Profile.ActiveSkin(); skin != nil {
+							s.Model = strings.ToLower(skin.Variant)
+							if s.Model != "slim" {
+								s.Model = "classic"
+							}
 						}
 					}
 				}
+				s.applyCape()
 				s.Toast = "Saved"
 				return s
 			})
@@ -358,7 +405,8 @@ func (a *App) skinWrite(label string, action func() (*services.Appearance, error
 	}()
 }
 
-// UploadSkinFile uploads a PNG file picked in the dialog.
+// UploadSkinFile stages a picked PNG as the draft preview and saves it to
+// the closet. The profile is not touched until ApplyDraftSkin.
 func (a *App) UploadSkinFile(path string) {
 	if a.Skins == nil {
 		return
@@ -380,43 +428,243 @@ func (a *App) UploadSkinFile(path string) {
 		return
 	}
 	data, err := os.ReadFile(path)
-	if err != nil {
+	if err != nil || len(data) > 1<<20 {
 		a.Skin.Update(func(s SkinState) SkinState { s.Error = "That file could not be read."; return s })
 		return
 	}
-	if len(data) > 1<<20 {
+	normalized, err := skins.Normalize(data)
+	if err != nil {
 		a.Skin.Update(func(s SkinState) SkinState {
-			s.Error = "That PNG is too large. Skin files are small; re-export the image."
+			s.Error = "That PNG is not a valid Minecraft skin. Use 64x64 or legacy 64x32."
 			return s
 		})
 		return
 	}
-	// Draft preview until the profile responds.
-	if bmp, derr := ui.DecodeBitmap(data); derr == nil {
-		slim := a.Skin.Peek().Model == "slim"
-		a.Skin.Update(func(s SkinState) SkinState {
-			s.Preview = bmp.Pixelated()
-			s.PreviewVer++
-			if rgba := decodeSkinRGBA(data); rgba != nil {
-				s.SkinModel, s.Atlas = skinModelFor(rgba, slim)
-				s.ModelVer++
-			}
-			s.Draft = true
-			return s
-		})
-	}
+	a.stageSkin("upload", normalized)
+}
+
+// stageSkin saves normalized PNG bytes to the closet and shows them as the
+// draft preview without writing to Mojang.
+func (a *App) stageSkin(label string, normalized []byte) {
 	variant := skins.VariantClassic
-	if a.Skin.Peek().Model == "slim" {
+	slim := a.Skin.Peek().Model == "slim"
+	if slim {
 		variant = skins.VariantSlim
 	}
+	a.Skin.Update(func(s SkinState) SkinState { s.Busy = label; s.Error = ""; return s })
+	go func() {
+		key, err := a.Skins.SaveLocalSkin(normalized, variant)
+		list, _ := a.Skins.ListLocalSkins()
+		bmp, _ := ui.DecodeBitmap(normalized)
+		a.post(func() {
+			a.Skin.Update(func(s SkinState) SkinState {
+				s.Busy = ""
+				if err != nil {
+					s.Error = "Unable to save that skin to your saved skins."
+					return s
+				}
+				if s.Appearance == nil {
+					s.Appearance = &services.Appearance{}
+				}
+				s.Appearance.LocalSkins = list
+				if bmp != nil {
+					s.Preview = bmp.Pixelated()
+					s.PreviewVer++
+				}
+				if rgba := decodeSkinRGBA(normalized); rgba != nil {
+					s.SkinModel, _ = skinModelFor(rgba, s.Model == "slim")
+					s.applyCape()
+				}
+				s.Draft = true
+				s.DraftKey = key
+				s.Toast = "Saved to your skins."
+				return s
+			})
+			if list != nil {
+				a.loadLocalImages(list)
+			}
+			a.afterDelay(2*time.Second, func() {
+				a.Skin.Update(func(s SkinState) SkinState {
+					if s.Toast == "Saved to your skins." {
+						s.Toast = ""
+					}
+					return s
+				})
+			})
+		})
+	}()
+}
+
+// PreviewLocalSkin stages a saved closet skin as the draft preview without
+// uploading it.
+func (a *App) PreviewLocalSkin(entry services.ClosetSkin) {
+	if a.Skins == nil {
+		return
+	}
+	key := entry.TextureKey
+	variant := "classic"
+	if entry.Variant == "slim" {
+		variant = "slim"
+	}
+	go func() {
+		png, err := a.Skins.LoadLocalSkinPNG(key)
+		if err != nil || len(png) == 0 {
+			a.post(func() {
+				a.Skin.Update(func(s SkinState) SkinState { s.Error = "Unable to load that skin."; return s })
+			})
+			return
+		}
+		bmp, derr := ui.DecodeBitmap(png)
+		if derr != nil {
+			a.post(func() {
+				a.Skin.Update(func(s SkinState) SkinState { s.Error = "Unable to load that skin."; return s })
+			})
+			return
+		}
+		a.post(func() {
+			a.Skin.Update(func(s SkinState) SkinState {
+				s.Model = variant
+				s.Preview = bmp.Pixelated()
+				s.PreviewVer++
+				if rgba := decodeSkinRGBA(png); rgba != nil {
+					s.SkinModel, _ = skinModelFor(rgba, variant == "slim")
+					s.applyCape()
+				}
+				s.Draft = true
+				s.DraftKey = key
+				s.Error = ""
+				return s
+			})
+		})
+	}()
+}
+
+// DiscardSkinDraft drops a staged preview and restores the profile skin.
+func (a *App) DiscardSkinDraft() {
 	uuid := a.Skin.Peek().UUID
-	a.skinWrite("upload", func() (*services.Appearance, error) {
-		return a.Skins.UploadSkin(uuid, data, variant)
+	a.Skin.Update(func(s SkinState) SkinState {
+		s.Draft = false
+		s.DraftKey = ""
+		s.Error = ""
+		if len(s.ActivePNG) > 0 {
+			if bmp, err := ui.DecodeBitmap(s.ActivePNG); err == nil {
+				s.Preview = bmp.Pixelated()
+				s.PreviewVer++
+			}
+			if rgba := decodeSkinRGBA(s.ActivePNG); rgba != nil {
+				s.SkinModel, _ = skinModelFor(rgba, s.Model == "slim")
+				s.applyCape()
+			}
+		}
+		return s
 	})
+	a.loadSkinPreview(uuid)
+}
+
+// ApplyDraftSkin backs up the active profile skin, then uploads the staged
+// closet skin with the chosen model.
+func (a *App) ApplyDraftSkin() {
+	if a.Skins == nil {
+		return
+	}
+	st := a.Skin.Peek()
+	if !st.Draft || st.DraftKey == "" {
+		return
+	}
+	key := st.DraftKey
+	variant := skins.VariantClassic
+	if st.Model == "slim" {
+		variant = skins.VariantSlim
+	}
+	if err := a.backupActiveSkin(); err != nil {
+		a.Skin.Update(func(s SkinState) SkinState { s.Error = err.Error(); return s })
+		return
+	}
+	uuid := st.UUID
+	a.skinWrite("apply", func() (*services.Appearance, error) {
+		png, err := a.Skins.LoadLocalSkinPNG(key)
+		if err != nil {
+			return nil, err
+		}
+		return a.Skins.UploadSkin(uuid, png, variant)
+	})
+}
+
+// BackupSkin saves the active profile skin into the closet.
+func (a *App) BackupSkin() {
+	if a.Skins == nil {
+		return
+	}
+	if err := a.backupActiveSkin(); err != nil {
+		a.Skin.Update(func(s SkinState) SkinState { s.Error = err.Error(); return s })
+		return
+	}
+	list, _ := a.Skins.ListLocalSkins()
+	a.Skin.Update(func(s SkinState) SkinState {
+		if s.Appearance == nil {
+			s.Appearance = &services.Appearance{}
+		}
+		s.Appearance.LocalSkins = list
+		s.Toast = "Active skin backed up to Saved Skins."
+		return s
+	})
+	if list != nil {
+		a.loadLocalImages(list)
+	}
+	a.afterDelay(2*time.Second, func() {
+		a.Skin.Update(func(s SkinState) SkinState {
+			if s.Toast == "Active skin backed up to Saved Skins." {
+				s.Toast = ""
+			}
+			return s
+		})
+	})
+}
+
+// backupActiveSkin stores the active custom skin in the closet. Default
+// Steve (no custom profile skin) is never backed up.
+func (a *App) backupActiveSkin() error {
+	if a.Skins == nil {
+		return nil
+	}
+	st := a.Skin.Peek()
+	if st.Appearance == nil || st.Appearance.Profile == nil || st.Appearance.Profile.ActiveSkin() == nil {
+		return nil
+	}
+	if len(st.ActivePNG) == 0 {
+		return nil
+	}
+	variant := skins.VariantClassic
+	if strings.EqualFold(st.Appearance.Profile.ActiveSkin().Variant, "SLIM") {
+		variant = skins.VariantSlim
+	}
+	key, err := a.Skins.SaveLocalSkin(st.ActivePNG, variant)
+	if err != nil {
+		return err
+	}
+	list, _ := a.Skins.ListLocalSkins()
+	a.Skin.Update(func(s SkinState) SkinState {
+		if s.Appearance == nil {
+			s.Appearance = &services.Appearance{}
+		}
+		if list != nil {
+			s.Appearance.LocalSkins = list
+		}
+		s.BackupKey = key
+		return s
+	})
+	if list != nil {
+		a.loadLocalImages(list)
+	}
+	return nil
 }
 
 // ResetSkinNF restores the default skin.
 func (a *App) ResetSkinNF() {
+	if err := a.backupActiveSkin(); err != nil {
+		a.Skin.Update(func(s SkinState) SkinState { s.Error = err.Error(); return s })
+		return
+	}
 	uuid := a.Skin.Peek().UUID
 	a.skinWrite("reset", func() (*services.Appearance, error) {
 		return a.Skins.ResetSkin(uuid)
@@ -437,30 +685,6 @@ func (a *App) HideCapeNF() {
 	a.skinWrite("cape", func() (*services.Appearance, error) {
 		return a.Skins.HideCape(uuid)
 	})
-}
-
-// ApplyLocalSkin uploads a closet skin to the profile.
-func (a *App) ApplyLocalSkin(entry services.ClosetSkin) {
-	if a.Skins == nil {
-		return
-	}
-	uuid := a.Skin.Peek().UUID
-	go func() {
-		png, err := a.Skins.LoadLocalSkinPNG(entry.TextureKey)
-		if err != nil {
-			a.post(func() {
-				a.Skin.Update(func(s SkinState) SkinState { s.Error = "Unable to load that skin."; return s })
-			})
-			return
-		}
-		variant := skins.VariantClassic
-		if entry.Variant == "slim" {
-			variant = skins.VariantSlim
-		}
-		a.skinWrite("upload", func() (*services.Appearance, error) {
-			return a.Skins.UploadSkin(uuid, png, variant)
-		})
-	}()
 }
 
 // DeleteLocalSkin removes a closet entry and refreshes the list.

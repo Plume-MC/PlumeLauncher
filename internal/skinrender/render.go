@@ -20,6 +20,7 @@ type Options struct {
 type Pose struct {
 	Head, Body, RightArm, LeftArm, RightLeg, LeftLeg [3]float32
 	BodyY                                            float32 // whole-model bob upward, model units
+	Cape                                             float32 // cape sway around its top edge
 }
 
 // Walker is a relaxed walk in place at time t (seconds).
@@ -38,6 +39,7 @@ func Walker(t, speed float64) Pose {
 		RightLeg: [3]float32{amp * s, 0, 0},
 		LeftLeg:  [3]float32{-amp * s, 0, 0},
 		BodyY:    float32(0.5 * (0.5 - 0.5*math.Abs(math.Cos(ph)))),
+		Cape:     float32(0.08 * s),
 	}
 }
 
@@ -50,6 +52,7 @@ func Idle(t float64) Pose {
 		RightArm: [3]float32{0, 0, 0.05},
 		LeftArm:  [3]float32{0, 0, -0.05},
 		BodyY:    float32(0.04 * (0.5 - 0.5*math.Cos(t*1.4))),
+		Cape:     float32(0.04 * math.Sin(t*1.1)),
 	}
 }
 
@@ -182,6 +185,31 @@ func facesOf(p partDef) [6]faceDef {
 	return [6]faceDef{front, back, right, left, top, bottom}
 }
 
+func (m *Model) capeFaces() []faceDef {
+	if m.Cape == nil {
+		return nil
+	}
+	fw := m.figureWidth()
+	x0, x1 := fw/2-5, fw/2+5
+	y0, y1 := float32(8), float32(24)
+	zBack := float32(-2.55)
+	zFront := zBack + 0.12
+	quad := [4][2]float32{{0, 0}, {1, 0}, {1, 1}, {0, 1}}
+	back := faceDef{
+		corners: [4]vec3{{x1, y0, zBack}, {x0, y0, zBack}, {x0, y1, zBack}, {x1, y1, zBack}},
+		uv:      quad, su: 1, sv: 0, sw: 10, sh: 16,
+	}
+	front := faceDef{
+		corners: [4]vec3{{x0, y0, zFront}, {x1, y0, zFront}, {x1, y1, zFront}, {x0, y1, zFront}},
+		uv:      quad, su: 1, sv: 0, sw: 10, sh: 16,
+	}
+	return []faceDef{back, front}
+}
+
+func capePivot(m *Model) vec3 {
+	return vec3{m.figureWidth() / 2, 8, -2.55}
+}
+
 func poseOf(p Pose, part Part) [3]float32 {
 	switch part {
 	case PartHead:
@@ -272,7 +300,10 @@ func (m *Model) Render(w, h int, pose Pose, o Options) *image.RGBA {
 		return pt{x1 + center[0] + shift[0], y2 + center[1] + shift[1], z2}
 	}
 
-	raster := func(faces [6]faceDef) {
+	raster := func(faces []faceDef, tex *image.RGBA) {
+		if tex == nil {
+			return
+		}
 		for _, f := range faces {
 			var pts [4]pt
 			for i, cn := range f.corners {
@@ -335,10 +366,11 @@ func (m *Model) Render(w, h int, pose Pose, o Options) *image.RGBA {
 					if ty >= f.sv+f.sh {
 						ty = f.sv + f.sh - 1
 					}
-					if tx < 0 || ty < 0 || tx >= 64 || ty >= 128 {
+					tb := tex.Bounds()
+					if tx < tb.Min.X || ty < tb.Min.Y || tx >= tb.Max.X || ty >= tb.Max.Y {
 						continue
 					}
-					c := m.Skin.RGBAAt(tx, ty)
+					c := tex.RGBAAt(tx, ty)
 					if c.A == 0 {
 						continue
 					}
@@ -371,8 +403,20 @@ func (m *Model) Render(w, h int, pose Pose, o Options) *image.RGBA {
 					faces[fi].corners[ci] = vec3{r.x + piv.x, r.y + piv.y - pose.BodyY, r.z + piv.z}
 				}
 			}
-			raster(faces)
+			raster(faces[:], m.Skin)
 		}
+	}
+	if cape := m.capeFaces(); len(cape) > 0 {
+		piv := capePivot(m)
+		for fi := range cape {
+			for ci := range cape[fi].corners {
+				v := cape[fi].corners[ci]
+				rel := vec3{v.x - piv.x, v.y - piv.y, v.z - piv.z}
+				r := rotEuler(rel, pose.Cape, 0, 0)
+				cape[fi].corners[ci] = vec3{r.x + piv.x, r.y + piv.y - pose.BodyY, r.z + piv.z}
+			}
+		}
+		raster(cape, m.Cape)
 	}
 
 	ox, oy := (w*sup-outW)/2, (h*sup-outH)/2
@@ -381,7 +425,11 @@ func (m *Model) Render(w, h int, pose Pose, o Options) *image.RGBA {
 			var r, g, b, a uint32
 			for dy := 0; dy < sup; dy++ {
 				for dx := 0; dx < sup; dx++ {
-					c := buf.RGBAAt(ox+x*sup+dx, oy+y*sup+dy)
+					sx, sy := x*sup-ox+dx, y*sup-oy+dy
+					if sx < 0 || sy < 0 || sx >= outW || sy >= outH {
+						continue
+					}
+					c := buf.RGBAAt(sx, sy)
 					r += uint32(c.R)
 					g += uint32(c.G)
 					b += uint32(c.B)
