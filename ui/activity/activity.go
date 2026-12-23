@@ -143,6 +143,23 @@ func downloadCardsKey(a *appmodel.App) string {
 	return sig
 }
 
+// instanceLabel returns "name · MCVersion" for an instance id, or a short
+// fallback when the list has not loaded the instance.
+func instanceLabel(a *appmodel.App, id string) string {
+	for _, inst := range a.Store.Get().Instances {
+		if inst.ID == id {
+			if inst.MCVersion != "" {
+				return inst.Name + " · " + inst.MCVersion
+			}
+			return inst.Name
+		}
+	}
+	if id == "" {
+		return ""
+	}
+	return id
+}
+
 func visibleDownload(status string) bool {
 	return status == "downloading" || status == "repairing" || status == "failed"
 }
@@ -167,19 +184,33 @@ func downloadCard(a *appmodel.App) {
 	dOf := func() *services.DownloadProgressEvent { return a.Activity.Get().Download }
 	ui.Column().Style(card).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(10)).Children(func() {
-			ui.Text(func() string {
-				d := dOf()
-				if d == nil {
-					return ""
-				}
-				switch d.Status {
-				case "repairing":
-					return "Repairing files"
-				case "failed":
-					return "Install failed"
-				}
-				return "Installing files"
-			}).Style(cardTitle)
+			ui.Column().Style(s.Gap(3), s.Grow(1), s.MinWidth(0)).Children(func() {
+				ui.Text(func() string {
+					d := dOf()
+					if d == nil {
+						return ""
+					}
+					switch d.Status {
+					case "repairing":
+						return "Repairing files"
+					case "failed":
+						return "Install failed"
+					}
+					return "Installing files"
+				}).Style(cardTitle)
+				ui.Show(func() bool {
+					d := dOf()
+					return d != nil && d.InstanceID != ""
+				}, func() {
+					ui.Text(func() string {
+						d := dOf()
+						if d == nil {
+							return ""
+						}
+						return instanceLabel(a, d.InstanceID)
+					}).Style(dimSt, s.MaxLines(1))
+				})
+			})
 			ui.Show(func() bool {
 				d := dOf()
 				return d != nil && (d.Status == "downloading" || d.Status == "repairing")
@@ -258,23 +289,37 @@ func launchCard(a *appmodel.App) {
 	lOf := func() *services.LaunchStateEvent { return a.Activity.Get().Launch }
 	ui.Column().Style(card).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(10)).Children(func() {
-			ui.Text(func() string {
-				l := lOf()
-				if l == nil {
-					return ""
-				}
-				switch l.State {
-				case "preparing":
-					return "Preparing Minecraft"
-				case "running":
-					return "Minecraft is running"
-				case "stopping":
-					return "Stopping Minecraft"
-				case "crashed":
-					return "Minecraft crashed"
-				}
-				return "Launch failed"
-			}).Style(cardTitle)
+			ui.Column().Style(s.Gap(3), s.Grow(1), s.MinWidth(0)).Children(func() {
+				ui.Text(func() string {
+					l := lOf()
+					if l == nil {
+						return ""
+					}
+					switch l.State {
+					case "preparing":
+						return "Preparing Minecraft"
+					case "running":
+						return "Minecraft is running"
+					case "stopping":
+						return "Stopping Minecraft"
+					case "crashed":
+						return "Minecraft crashed"
+					}
+					return "Launch failed"
+				}).Style(cardTitle)
+				ui.Show(func() bool {
+					l := lOf()
+					return l != nil && l.InstanceID != ""
+				}, func() {
+					ui.Text(func() string {
+						l := lOf()
+						if l == nil {
+							return ""
+						}
+						return instanceLabel(a, l.InstanceID)
+					}).Style(dimSt, s.MaxLines(1))
+				})
+			})
 			ui.Show(func() bool {
 				l := lOf()
 				return l != nil && l.State == "running"

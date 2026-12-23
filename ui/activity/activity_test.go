@@ -3,6 +3,7 @@ package activity
 import (
 	"testing"
 
+	"plumelauncher/internal/instances"
 	"plumelauncher/internal/services"
 	"plumelauncher/ui/appmodel"
 
@@ -112,5 +113,25 @@ func TestDownloadsEmptyState(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText("Nothing downloading right now.") {
 		t.Errorf("empty state missing, texts %q", tt.Texts())
+	}
+}
+
+func TestDownloadAndLaunchCardsNameTheirInstance(t *testing.T) {
+	a := appmodel.NewApp()
+	a.SetInstances([]instances.Instance{
+		{ID: "i1", Name: "twuir", MCVersion: "1.10.2", Loader: instances.LoaderVanilla, State: instances.StateReady},
+	})
+	a.SetActivity(func(v *appmodel.Activity) { v.PanelOpen = true; v.Tab = 1 })
+	a.Apply(services.Event{Name: services.EventDownloadProgress, Data: services.DownloadProgressEvent{InstanceID: "i1", Status: "downloading", FileProgress: 1, TotalFiles: 2}})
+	a.Apply(services.Event{Name: services.EventLaunchState, Data: services.LaunchStateEvent{InstanceID: "i1", State: "preparing"}})
+	tt := ui.NewTester(func() { View(a) }, 500, 440)
+	tt.Frame()
+	for _, want := range []string{"Installing files", "twuir · 1.10.2", "Preparing Minecraft"} {
+		if !tt.HasText(want) {
+			t.Errorf("missing %q, texts %q", want, tt.Texts())
+		}
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
 	}
 }
