@@ -11,8 +11,6 @@ import (
 	"plumelauncher/ui/primitives"
 	"plumelauncher/ui/theme"
 
-	"github.com/egoist/mygo/plugins/glass"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -76,7 +74,7 @@ func DetailSheet(a *appmodel.App) {
 		}
 	})
 	ui.DialogBase(a.DetailOpen, func(backdrop, panel ui.Element) {
-		backdrop.Style(studioBackdrop).Material(glass.Blur{Radius: 12})
+		primitives.Backdrop(backdrop.Style(studioBackdrop), 12)
 		panel.Style(studioPanel, primitives.PanelAnimate, primitives.PanelEnter, primitives.PanelExit)
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			detailBanner(a)

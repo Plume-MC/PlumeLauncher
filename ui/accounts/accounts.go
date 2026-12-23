@@ -11,7 +11,6 @@ import (
 	"plumelauncher/ui/primitives"
 	"plumelauncher/ui/theme"
 
-	"github.com/egoist/mygo/plugins/glass"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -142,7 +141,7 @@ func displayName(acc services.Account) string {
 // Dialog is the Accounts modal.
 func Dialog(a *appmodel.App) {
 	ui.DialogBase(a.AccountsOpen, func(backdrop, panelEl ui.Element) {
-		backdrop.Style(modalBackdrop).Material(glass.Blur{Radius: 14})
+		primitives.Backdrop(backdrop.Style(modalBackdrop), 14)
 		panelEl.Style(panel, s.Height(func() float32 { return accountPanelHeight(a) }), primitives.PanelEnter, primitives.PanelExit, ui.Animate(&ui.Transition{Animation: primitives.AnimPanel, Height: true, Pose: true, Opacity: true}))
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.Row().Style(header).Children(func() {

@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"log"
 	"strings"
+	"sync"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -50,8 +51,13 @@ var (
 	logo    *ui.Bitmap
 	logo512 *ui.Bitmap
 	loaders map[string]*ui.Bitmap
-	scenes  []*ui.Bitmap
+	scenes  [SceneCount]sceneSlot
 )
+
+type sceneSlot struct {
+	once sync.Once
+	bmp  *ui.Bitmap
+}
 
 func init() {
 	icons = map[string]*ui.SVG{}
@@ -81,17 +87,6 @@ func init() {
 			log.Fatalf("assets: decode loader %s: %v", name, err)
 		}
 		loaders[name] = b
-	}
-	for i := 1; i <= 6; i++ {
-		data, err := sceneFiles.ReadFile(fmt.Sprintf("backgrounds/scene-%d.png", i))
-		if err != nil {
-			log.Fatalf("assets: scene %d: %v", i, err)
-		}
-		b, err := ui.DecodeBitmap(data)
-		if err != nil {
-			log.Fatalf("assets: decode scene %d: %v", i, err)
-		}
-		scenes = append(scenes, b)
 	}
 }
 
@@ -149,12 +144,27 @@ func LoaderIcon(loader string) *ui.Bitmap {
 const SceneCount = 6
 
 // SceneForID returns the stable cover scene for an instance id
-// (FNV-1a 64-bit, same hash as app-rust shell/scenes.rs).
+// (FNV-1a 64-bit, same hash as app-rust shell/scenes.rs). Scenes decode
+// on first use so a launch only pays for the covers on screen.
 func SceneForID(id string) *ui.Bitmap {
 	var hash uint64 = 14695981039346656037
 	for i := 0; i < len(id); i++ {
 		hash ^= uint64(id[i])
 		hash *= 1099511628211
 	}
-	return scenes[int(hash%SceneCount)]
+	idx := int(hash % SceneCount)
+	slot := &scenes[idx]
+	slot.once.Do(func() {
+		name := fmt.Sprintf("backgrounds/scene-%d.png", idx+1)
+		data, err := sceneFiles.ReadFile(name)
+		if err != nil {
+			log.Fatalf("assets: scene %s: %v", name, err)
+		}
+		b, err := ui.DecodeBitmap(data)
+		if err != nil {
+			log.Fatalf("assets: decode scene %s: %v", name, err)
+		}
+		slot.bmp = b
+	})
+	return slot.bmp
 }

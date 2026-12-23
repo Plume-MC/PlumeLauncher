@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"log"
+	"os"
 	"time"
 
 	"plumelauncher/assets"
@@ -18,6 +19,7 @@ import (
 	"plumelauncher/internal/runtimes"
 	"plumelauncher/internal/services"
 	"plumelauncher/ui/appmodel"
+	"plumelauncher/ui/primitives"
 	"plumelauncher/ui/shell"
 	"plumelauncher/ui/theme"
 
@@ -142,6 +144,8 @@ func main() {
 	motionMode, _ := motion.Load(config.DataRoot)
 	rendererMode := renderer.Resolve(config.DataRoot)
 	renderer.Apply(rendererMode)
+	// CPU/software renderers skip the offscreen blur pass on modal backdrops.
+	primitives.SetBackdropBlur(os.Getenv("MYGO_GPU") != "0")
 	a.RendererActive = string(rendererMode)
 	a.ApplyMotion = func(mode string) {
 		if winCtx == nil {

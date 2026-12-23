@@ -1,12 +1,14 @@
 package skins
 
 import (
+	"cmp"
 	"math"
-	"sort"
+	"slices"
+
+	"plumelauncher/internal/skinrender"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/shader"
-	"plumelauncher/internal/skinrender"
 )
 
 // skinGPU samples the atlas (image0, 64x128) with one instanced draw:
@@ -68,16 +70,20 @@ func drawSkin3DGPU(p *ui.Painter, r ui.Rect, model *skinrender.Model, atlas *ui.
 		return
 	}
 	quads := model.ProjectedQuads(pose, skinrender.Options{Yaw: yaw, Pitch: pitch})
-	sort.SliceStable(quads, func(i, j int) bool { return quadMeanZ(quads[i]) < quadMeanZ(quads[j]) })
+	slices.SortStableFunc(quads, func(a, b skinrender.Quad) int {
+		return cmp.Compare(quadMeanZ(a), quadMeanZ(b))
+	})
 	scale := r.W / 24
 	if s2 := r.H / 40; s2 < scale {
 		scale = s2
 	}
 	ox := r.X + (r.W-24*scale)/2
 	oy := r.Y + (r.H-40*scale)/2
+	rects := make([]ui.Rect, 0, len(quads))
+	data := make([]float32, 0, len(quads)*16)
 	drawPass := func(cape bool) {
-		rects := make([]ui.Rect, 0, len(quads))
-		data := make([]float32, 0, len(quads)*16)
+		rects = rects[:0]
+		data = data[:0]
 		bucket := float32(-1)
 		flush := func() {
 			if len(rects) == 0 {
@@ -119,7 +125,7 @@ func drawSkin3DGPU(p *ui.Painter, r ui.Rect, model *skinrender.Model, atlas *ui.
 			}
 			rx, ry := ox+minX*scale, oy+minY*scale
 			rects = append(rects, ui.Rect{X: rx, Y: ry, W: (maxX - minX) * scale, H: (maxY - minY) * scale})
-			row := make([]float32, 16)
+			var row [16]float32
 			for i := 0; i < 4; i++ {
 				// Instance-relative corners: Fragment's pos is relative to
 				// this rect's top-left, so corners must be too.
@@ -132,7 +138,7 @@ func drawSkin3DGPU(p *ui.Painter, r ui.Rect, model *skinrender.Model, atlas *ui.
 				row[8+2*i] = (uOff + float32(q.SU) + q.UV[i][0]*float32(q.SW)) / 128
 				row[8+2*i+1] = (float32(q.SV) + q.UV[i][1]*float32(q.SH)) / 128
 			}
-			data = append(data, row...)
+			data = append(data, row[:]...)
 		}
 		flush()
 	}

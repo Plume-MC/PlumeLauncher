@@ -4,6 +4,7 @@ package library
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -139,40 +140,67 @@ func emptyState() {
 	})
 }
 
-// gridColumns is the home shelf grid: 4 equal columns at 1920
-// (3 at the 1280 floor). RepeatAutoFill keeps the empty trailing
-// tracks, so a partial last row uses the same column widths as full
-// rows; a fixed Repeat would widen them.
-var gridColumns = s.Of(s.Columns(s.RepeatAutoFill(s.Fr(1).Min(360))), s.Gap(12), s.Align(s.Stretch))
+// shelfRow is one virtualized list row: up to the column count of cards
+// plus empty spacers so a partial last row keeps the same column widths.
+type shelfRow struct {
+	items []instances.Instance
+	fill  int
+}
+
+// gridColumnsFor is the number of 360px-min cards that fit in a row with
+// 12px gaps (4 at 1920, 3 at the 1280 floor).
+func gridColumnsFor(w float32) int {
+	return max(1, int((w+12)/(360+12)))
+}
 
 func grid(a *appmodel.App) {
-	ui.ScrollView().Style(s.Grow(1), s.Height(0), s.Width(s.Fill)).Children(func() {
-		ui.Box().Style(gridColumns).Children(func() {
-			ui.For(a.Shelf, func(i instances.Instance) string { return i.ID }, func(i instances.Instance) {
-				cardItem(a, i)
-			})
+	cols := ui.NewSignal(4)
+	rows := ui.NewMemoFunc(func() []shelfRow {
+		shelf := a.Shelf.Get()
+		n := max(cols.Get(), 1)
+		out := make([]shelfRow, 0, (len(shelf)+n-1)/n)
+		for i := 0; i < len(shelf); i += n {
+			end := min(i+n, len(shelf))
+			out = append(out, shelfRow{items: shelf[i:end], fill: n - (end - i)})
+		}
+		return out
+	}, func(x, y []shelfRow) bool {
+		if len(x) != len(y) {
+			return false
+		}
+		for i := range x {
+			if x[i].fill != y[i].fill || !slices.Equal(x[i].items, y[i].items) {
+				return false
+			}
+		}
+		return true
+	})
+	list := ui.List(rows, func(r shelfRow) string { return r.items[0].ID }, func(r shelfRow, lr ui.ListRow) {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Stretch)).Children(func() {
+			for k, inst := range r.items {
+				cardItem(a, inst, lr, k)
+			}
+			for k := 0; k < r.fill; k++ {
+				ui.Box().Style(s.Grow(1), s.Width(0), s.MinWidth(0))
+			}
 		})
+	}).EstimatedRowHeight(176).Style(s.Grow(1), s.Height(0), s.Width(s.Fill), s.Gap(12))
+	list.OnWidth(func(w float32) {
+		if n := gridColumnsFor(w); cols.Peek() != n {
+			cols.Set(n)
+		}
 	})
 }
 
-// cardItem wraps a card with a staggered entrance so the shelf
-// settles in with a soft rise. Enter delay comes from the card's
-// reactive index (capped at 8): the transition is built inside a
-// style binding so the index read is tracked and the delay recomputes
-// when rows move. Hover feedback lives on cardBox.
-func cardItem(a *appmodel.App, i instances.Instance) {
-	pos := a.Store.SelectFunc(func(m *appmodel.Model) int {
-		for idx, inst := range m.Instances {
-			if inst.ID == i.ID {
-				return idx
-			}
-		}
-		return 0
-	}, func(x, y int) bool { return x == y })
+// cardItem wraps a card with a staggered entrance so the shelf settles in
+// with a soft rise. Enter delay follows the row's reactive index (capped at
+// 8), so no per-card scan over all instances is needed. Hover feedback
+// lives on cardBox.
+func cardItem(a *appmodel.App, i instances.Instance, lr ui.ListRow, col int) {
 	enter := s.Of(
 		s.Width(s.Fill), s.Height(s.Fill),
 		s.Dynamic(func() s.Attr {
-			delay := time.Duration(min(pos.Get(), 8)) * 30 * time.Millisecond
+			delay := time.Duration(min(lr.Index()*4+col, 8)) * 30 * time.Millisecond
 			return s.Of(
 				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 320 * time.Millisecond, Ease: ui.CubicBezier(0.16, 1, 0.3, 1), Delay: delay}, Pose: true, Opacity: true}),
 				s.Enter(s.Opacity(0), s.Y(18), s.Scale(0.97)),
@@ -180,7 +208,7 @@ func cardItem(a *appmodel.App, i instances.Instance) {
 			)
 		}),
 	)
-	ui.Box().Style(enter).Children(func() { card(a, i) })
+	ui.Box().Style(enter, s.Grow(1), s.Width(0), s.MinWidth(0)).Children(func() { card(a, i) })
 }
 
 func card(a *appmodel.App, i instances.Instance) {
