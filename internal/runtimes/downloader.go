@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"plumelauncher/internal/security"
@@ -27,8 +28,13 @@ type JavaDownloader struct {
 }
 
 type downloadOp struct {
-	ctx    context.Context
-	cancel context.CancelFunc
+	ctx        context.Context
+	cancel     context.CancelFunc
+	paused     atomic.Bool
+	major      int
+	emitFn     func(string, any)
+	totalBytes int64
+	bytesRead  atomic.Int64
 }
 
 // NewJavaDownloader creates a downloader that stores JDKs under dataRoot/runtimes/java/.
@@ -45,7 +51,7 @@ func NewJavaDownloader(dataRoot string) *JavaDownloader {
 // Emits progress events via the emitFn callback.
 func (d *JavaDownloader) Download(ctx context.Context, major int, emitFn func(string, any)) error {
 	ctx, cancel := context.WithCancel(ctx)
-	op := &downloadOp{ctx: ctx, cancel: cancel}
+	op := &downloadOp{ctx: ctx, cancel: cancel, major: major, emitFn: emitFn}
 
 	d.mu.Lock()
 	if existing, ok := d.active[major]; ok {
@@ -72,6 +78,7 @@ func (d *JavaDownloader) Download(ctx context.Context, major int, emitFn func(st
 	url := release.Binary.Package.Link
 	expectedChecksum := release.Binary.Package.Checksum
 	totalBytes := release.Binary.Package.Size
+	op.totalBytes = totalBytes
 	version := release.Version.OpenjdkVersion
 
 	// 2. Prepare directories
@@ -164,12 +171,13 @@ func (d *JavaDownloader) Download(ctx context.Context, major int, emitFn func(st
 	lastReport := startTime
 	var lastBytes int64 = bytesRead
 
-	var reader io.ReadCloser = resp.Body
+	var reader io.ReadCloser = &pauseGateReader{ReadCloser: resp.Body, op: op}
 	if totalBytes > 0 {
 		reader = &progressReader{
-			ReadCloser: resp.Body,
+			ReadCloser: reader,
 			onProgress: func(n int64) {
 				bytesRead += n
+				op.bytesRead.Store(bytesRead)
 				now := time.Now()
 				if now.Sub(lastReport) >= 250*time.Millisecond || bytesRead == totalBytes {
 					elapsed := now.Sub(startTime).Seconds()
@@ -192,6 +200,10 @@ func (d *JavaDownloader) Download(ctx context.Context, major int, emitFn func(st
 	f.Close()
 
 	if err != nil {
+		if ctx.Err() != nil {
+			d.emitProgress(emitFn, major, "cancelled", bytesRead, totalBytes, "")
+			return ctx.Err()
+		}
 		d.emitProgress(emitFn, major, "failed", bytesRead, totalBytes, err.Error())
 		return err
 	}
@@ -265,12 +277,68 @@ func (d *JavaDownloader) Cancel(major int) error {
 	return nil
 }
 
+// Pause holds an active download in place (annex A-5): the body reader
+// blocks until Resume, the .part file keeps every byte written so far.
+func (d *JavaDownloader) Pause(major int) error {
+	d.mu.Lock()
+	op, ok := d.active[major]
+	d.mu.Unlock()
+	if !ok {
+		return fmt.Errorf("no active download for Java %d", major)
+	}
+	if op.paused.Swap(true) {
+		return nil
+	}
+	d.emitProgress(op.emitFn, major, "paused", op.bytesRead.Load(), op.totalBytes, "")
+	return nil
+}
+
+// Resume releases a paused download (annex A-5).
+func (d *JavaDownloader) Resume(major int) error {
+	d.mu.Lock()
+	op, ok := d.active[major]
+	d.mu.Unlock()
+	if !ok {
+		return fmt.Errorf("no active download for Java %d", major)
+	}
+	if !op.paused.Swap(false) {
+		return nil
+	}
+	d.emitProgress(op.emitFn, major, "downloading", op.bytesRead.Load(), op.totalBytes, "")
+	return nil
+}
+
+// IsPaused reports whether the download for major is paused (annex A-5).
+func (d *JavaDownloader) IsPaused(major int) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	op, ok := d.active[major]
+	return ok && op.paused.Load()
+}
+
 // IsDownloading reports whether a download is active for the given major version.
 func (d *JavaDownloader) IsDownloading(major int) bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	_, ok := d.active[major]
 	return ok
+}
+
+// IsAnyDownloading reports whether any JDK download is in flight
+// (a paused download still counts: its goroutine owns the .part file).
+func (d *JavaDownloader) IsAnyDownloading() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return len(d.active) > 0
+}
+
+// CancelAll cancels every in-flight JDK download (window-close guard).
+func (d *JavaDownloader) CancelAll() {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	for _, op := range d.active {
+		op.cancel()
+	}
 }
 
 func (d *JavaDownloader) emitProgress(emitFn func(string, any), major int, status string, bytesRead, totalBytes int64, errMsg string) {
@@ -320,4 +388,21 @@ func (r *progressReader) Read(p []byte) (int, error) {
 		r.onProgress(int64(n))
 	}
 	return n, err
+}
+
+// pauseGateReader blocks reads while the download is paused; a cancelled
+// context still unblocks it with the context error.
+type pauseGateReader struct {
+	io.ReadCloser
+	op *downloadOp
+}
+
+func (r *pauseGateReader) Read(p []byte) (int, error) {
+	for r.op.paused.Load() {
+		if err := r.op.ctx.Err(); err != nil {
+			return 0, err
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	return r.ReadCloser.Read(p)
 }

@@ -1,15 +1,8 @@
+build/
 .task
 bin
-frontend/dist
-frontend/node_modules
-*.AppImage
-build/tools
-build/AppImage-out
-build/linux/appimage/build
-# Mobile generated (per-machine; overlays hold absolute paths)
-build/ios/xcode/overlay.json
-build/ios/xcode/gen/
-build/android/overlay.json
-build/android/gen/
-# Dev data root
+*.syso
+.mygo/
 .minecraft-dev/
+spikes/build/
+spikes/plumespike

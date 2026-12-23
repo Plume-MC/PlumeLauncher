@@ -29,6 +29,12 @@ func (s *SystemService) GetSettings() instances.LauncherDefaults {
 	return s.Defaults
 }
 
+// TotalRAMMB reports total physical RAM in MB (annex A-7).
+func (s *SystemService) TotalRAMMB() (uint64, bool) { return platform.TotalRAMMB() }
+
+// RAMCapMB is the maximum RAM the UI may offer on this machine (A-7).
+func (s *SystemService) RAMCapMB() uint64 { return platform.RAMCapMB() }
+
 // UpdateSettings updates the launcher settings.
 func (s *SystemService) UpdateSettings(settings instances.LauncherDefaults) error {
 	// Validate RAM bounds
@@ -254,6 +260,45 @@ func (s *SystemService) CancelJavaDownload(major int) error {
 		return NewRuntimeError("Java downloads are unavailable right now. Restart the launcher and try again.")
 	}
 	return s.JavaDL.Cancel(major)
+}
+
+// PauseJavaDownload holds a JDK download in place (annex A-5).
+func (s *SystemService) PauseJavaDownload(major int) error {
+	if s.JavaDL == nil {
+		return NewRuntimeError("Java downloads are unavailable right now. Restart the launcher and try again.")
+	}
+	return s.JavaDL.Pause(major)
+}
+
+// ResumeJavaDownload releases a paused JDK download (annex A-5).
+func (s *SystemService) ResumeJavaDownload(major int) error {
+	if s.JavaDL == nil {
+		return NewRuntimeError("Java downloads are unavailable right now. Restart the launcher and try again.")
+	}
+	return s.JavaDL.Resume(major)
+}
+
+// IsJavaDownloadPaused reports whether a JDK download is paused (annex A-5).
+func (s *SystemService) IsJavaDownloadPaused(major int) bool {
+	if s.JavaDL == nil {
+		return false
+	}
+	return s.JavaDL.IsPaused(major)
+}
+
+// HasActiveJavaDownload reports whether any JDK download is in flight.
+func (s *SystemService) HasActiveJavaDownload() bool {
+	if s.JavaDL == nil {
+		return false
+	}
+	return s.JavaDL.IsAnyDownloading()
+}
+
+// CancelAllJavaDownloads cancels every in-flight JDK download.
+func (s *SystemService) CancelAllJavaDownloads() {
+	if s.JavaDL != nil {
+		s.JavaDL.CancelAll()
+	}
 }
 
 // ListManagedRuntimes returns all installed managed JDK runtimes.

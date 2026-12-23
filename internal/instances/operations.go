@@ -36,8 +36,8 @@ type Operation struct {
 
 // Registry tracks active operations per instance.
 type Registry struct {
-	mu    sync.Mutex
-	ops   map[string]*Operation // keyed by instance ID
+	mu  sync.Mutex
+	ops map[string]*Operation // keyed by instance ID
 }
 
 // NewRegistry creates a new operation registry.
@@ -101,6 +101,30 @@ func (r *Registry) Cancel(instanceID string) {
 	if op, ok := r.ops[instanceID]; ok && op.Status == OpStatusRunning {
 		op.CancelFunc()
 		op.Status = OpStatusCancelled
+	}
+}
+
+// HasActive reports whether any operation is currently running.
+func (r *Registry) HasActive() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, op := range r.ops {
+		if op.Status == OpStatusRunning {
+			return true
+		}
+	}
+	return false
+}
+
+// CancelAll cancels every running operation (window-close guard).
+func (r *Registry) CancelAll() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, op := range r.ops {
+		if op.Status == OpStatusRunning {
+			op.CancelFunc()
+			op.Status = OpStatusCancelled
+		}
 	}
 }
 

@@ -9,8 +9,8 @@
 ## Checks
 
 - [ ] `make check` passes
-- [ ] `go build ./...` and `wails3 build` pass for backend or release changes
-- [ ] Bindings regenerated if an exported Go service changed
+- [ ] `go build ./...` and `go tool mygo build -skip-installer` pass for backend or release changes
+- [ ] `go vet ./...` passes
 - [ ] No credentials, tokens, personal data, or build artifacts included
 - [ ] Screenshot or recording attached for UI changes
 - [ ] Migration or compatibility impact noted
