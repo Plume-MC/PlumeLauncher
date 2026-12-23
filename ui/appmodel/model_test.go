@@ -134,3 +134,48 @@ func TestActivityEventsOpenPanelAndTrackStatus(t *testing.T) {
 }
 
 func intPtr(v int) *int { return &v }
+
+func TestClearLogsResetsSequenceForFreshRows(t *testing.T) {
+	a := NewApp()
+	a.Apply(services.Event{Name: services.EventLogLine, Data: services.LogLineEvent{Message: "one"}})
+	a.Apply(services.Event{Name: services.EventLogLine, Data: services.LogLineEvent{Message: "two"}})
+	a.ClearLogs()
+	if len(a.Store.Peek().Logs) != 0 || a.Store.Peek().LogSeq != 0 {
+		t.Fatalf("clear must reset logs and sequence: logs=%d seq=%d", len(a.Store.Peek().Logs), a.Store.Peek().LogSeq)
+	}
+	a.Apply(services.Event{Name: services.EventLogLine, Data: services.LogLineEvent{Message: "three"}})
+	lines := a.LogsMemo().Peek()
+	if len(lines) != 1 || lines[0].ID != 0 || lines[0].Message != "three" {
+		t.Fatalf("first row after clear = %+v, want ID 0", lines)
+	}
+}
+
+func TestDismissedPanelStaysClosedForQuietEventsButOpensOnError(t *testing.T) {
+	a := NewApp()
+	a.ToggleActivityPanel()
+	if !a.Activity.Peek().PanelOpen {
+		t.Fatal("toggle must open")
+	}
+	a.CloseActivityPanel()
+	a.Apply(services.Event{Name: services.EventDownloadProgress, Data: services.DownloadProgressEvent{InstanceID: "i", Status: "downloading"}})
+	if a.Activity.Peek().PanelOpen {
+		t.Fatal("dismissed panel must stay closed for quiet download progress")
+	}
+	a.Apply(services.Event{Name: services.EventLaunchState, Data: services.LaunchStateEvent{InstanceID: "i", State: "crashed"}})
+	if !a.Activity.Peek().PanelOpen {
+		t.Fatal("crash must reopen the panel")
+	}
+}
+
+func TestActivityCountIncludesJavaDownloads(t *testing.T) {
+	a := NewApp()
+	a.Store.Update(func(m *Model) {
+		m.JavaDownloads = map[int]services.JavaDownloadProgressEvent{
+			21: {Major: 21, Status: "downloading"},
+			8:  {Major: 8, Status: "completed"},
+		}
+	})
+	if got := a.ActivityCount(); got != 1 {
+		t.Fatalf("activity count = %d, want 1 active Java download", got)
+	}
+}

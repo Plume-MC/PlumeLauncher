@@ -179,9 +179,7 @@ func (a *App) Apply(ev services.Event) {
 				cp := p
 				a.Activity.Update(func(v Activity) Activity {
 					v.Download = &cp
-					if activeDownload(p.Status) || p.Status == "failed" {
-						v.PanelOpen = true
-					}
+					nudgeActivity(&v, p.Status == "failed")
 					return v
 				})
 			}
@@ -193,9 +191,7 @@ func (a *App) Apply(ev services.Event) {
 				cp := p
 				a.Activity.Update(func(v Activity) Activity {
 					v.Launch = &cp
-					if activeLaunch(p.State) || p.State == "failed" || p.State == "crashed" {
-						v.PanelOpen = true
-					}
+					nudgeActivity(&v, p.State == "failed" || p.State == "crashed")
 					return v
 				})
 			}
@@ -216,9 +212,7 @@ func (a *App) Apply(ev services.Event) {
 				}
 				m.JavaDownloads[p.Major] = p
 				a.Activity.Update(func(v Activity) Activity {
-					if p.Status == "downloading" || p.Status == "extracting" {
-						v.PanelOpen = true
-					}
+					nudgeActivity(&v, p.Status == "failed")
 					return v
 				})
 			}
@@ -384,7 +378,8 @@ type Activity struct {
 	Download  *services.DownloadProgressEvent
 	Launch    *services.LaunchStateEvent
 	PanelOpen bool
-	Tab       int // 0 console, 1 java
+	Dismissed bool // user closed the panel; quiet events must not reopen it
+	Tab       int  // 0 console, 1 downloads
 	Following bool
 }
 
@@ -396,6 +391,63 @@ func (a *App) InitActivity() {
 // SetActivity mutates the activity state.
 func (a *App) SetActivity(fn func(*Activity)) {
 	a.Activity.Update(func(v Activity) Activity { fn(&v); return v })
+}
+
+// nudgeActivity opens the panel for quiet progress only when the user has
+// not dismissed it. Errors always bring the panel back.
+func nudgeActivity(v *Activity, important bool) {
+	if important || !v.Dismissed {
+		v.PanelOpen = true
+		if important {
+			v.Dismissed = false
+		}
+	}
+}
+
+// CloseActivityPanel hides the panel and remembers the user's choice.
+func (a *App) CloseActivityPanel() {
+	a.SetActivity(func(v *Activity) { v.PanelOpen = false; v.Dismissed = true })
+}
+
+// ToggleActivityPanel opens or closes the panel from the top bar.
+func (a *App) ToggleActivityPanel() {
+	a.SetActivity(func(v *Activity) {
+		v.PanelOpen = !v.PanelOpen
+		v.Dismissed = !v.PanelOpen
+	})
+}
+
+// ClearLogs empties the console and resets key sequencing so the next run
+// starts from a clean, stable list.
+func (a *App) ClearLogs() {
+	a.Store.Update(func(m *Model) {
+		m.Logs = nil
+		m.LogSeq = 0
+	})
+}
+
+// ActivityCount counts instance downloads, launches, and active Java
+// downloads for the top-bar badge.
+func (a *App) ActivityCount() int {
+	act := a.Activity.Get()
+	n := 0
+	if d := act.Download; d != nil && activeDownload(d.Status) {
+		n++
+	}
+	if l := act.Launch; l != nil && activeLaunch(l.State) {
+		n++
+	}
+	for _, jp := range a.Store.Get().JavaDownloads {
+		if activeJavaDownload(jp.Status) {
+			n++
+		}
+	}
+	return n
+}
+
+// activeJavaDownload reports whether a JDK download is still in flight.
+func activeJavaDownload(status string) bool {
+	return status == "downloading" || status == "extracting" || status == "verifying"
 }
 
 // activeDownload reports whether a download is in a running state.

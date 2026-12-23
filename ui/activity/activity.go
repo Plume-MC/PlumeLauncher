@@ -1,13 +1,16 @@
-// Package activity is the floating activity panel (Fase 5): download and
-// launch status, virtualized console log, and Java downloads tab.
+// Package activity is the floating activity panel: download and launch
+// status, JDK downloads, and the virtualized console log.
 package activity
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"plumelauncher/assets"
+	"plumelauncher/internal/services"
 	"plumelauncher/ui/appmodel"
+	"plumelauncher/ui/primitives"
 	"plumelauncher/ui/theme"
 
 	s "github.com/egoist/mygo/style"
@@ -15,21 +18,30 @@ import (
 )
 
 var (
-	panel     = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background), s.Direction(s.Vertical))
-	headerRow = s.Of(s.Width(s.Fill), s.Padding(12, 16), s.Align(s.Center), s.Justify(s.SpaceBetween), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border))
-	section   = s.Of(s.Width(s.Fill), s.Padding(10, 16), s.Gap(6), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border))
-	mono      = s.Of(s.Font(theme.FontMono), s.FontSize(11), s.TextColor(s.Palette.TextMuted))
-	titleSt   = s.Of(s.FontSize(13), s.FontWeight(s.Bold))
-	labelSt   = s.Of(s.FontSize(12), s.FontWeight(s.Medium))
-	dimSt     = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
-	errSt     = s.Of(s.FontSize(11), s.TextColor(s.Palette.Danger))
-	tabRow    = s.Of(s.Width(s.Fill), s.Padding(6, 16), s.Gap(4), s.Align(s.Center), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border))
-	tabBtn    = s.Of(s.Padding(4, 10), s.Radius(6), s.FontSize(12), s.FontWeight(s.Medium), s.Hover(s.Background(s.Palette.SurfaceHover)))
-	tabOn     = s.Of(s.Background(s.Palette.Surface), s.TextColor(s.Palette.Text))
-	tabOff    = s.Of(s.TextColor(s.Palette.TextMuted))
-	iconBtn   = s.Of(s.Width(26), s.Height(26), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.Palette.SurfaceHover)))
-	smallBtn  = s.Of(s.Padding(4, 10), s.Radius(6), s.FontSize(11), s.FontWeight(s.Medium), s.Background(s.Palette.Danger), s.TextColor(s.Palette.AccentText), s.Hover(s.Background(s.Palette.Danger.Alpha(0.8))))
-	logRow    = s.Of(s.Font(theme.FontMono), s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.Padding(1, 12))
+	panel     = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Background(theme.Card), s.Direction(s.Vertical))
+	headerRow = s.Of(s.Width(s.Fill), s.Padding(14, 18), s.Align(s.Center), s.Justify(s.SpaceBetween))
+	titleSt   = s.Of(s.FontSize(18), s.FontWeight(s.Bold))
+	iconBtn   = s.Of(s.Width(38), s.Height(38), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), primitives.LuxeAnimate, s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Scale(0.94)))
+	tabRow    = s.Of(s.Width(s.Fill), s.Padding(2, 18, 12, 18), s.Gap(8), s.Align(s.Center))
+	tabGroup  = s.Of(s.Gap(4), s.Padding(4), s.Radius(12), s.Background(theme.MetaStrip))
+	tabBtn    = s.Of(s.Height(36), s.Padding(8, 16), s.Radius(9), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)), s.Pressed(s.Scale(0.97)))
+	tabOn     = s.Of(s.Background(theme.Strip), s.TextColor(s.Palette.Text), s.FontWeight(s.Semibold))
+	tabCount  = s.Of(s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(s.Palette.Accent))
+	body      = s.Of(s.Grow(1), s.Height(0), s.Width(s.Fill), s.Padding(0, 16, 16, 16))
+	card      = s.Of(s.Width(s.Fill), s.Padding(14, 16), s.Gap(10), s.Radius(14), s.Background(theme.MetaStrip))
+	cardTitle = s.Of(s.FontSize(15), s.FontWeight(s.Semibold))
+	labelSt   = s.Of(s.FontSize(13), s.FontWeight(s.Medium))
+	dimSt     = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	monoSt    = s.Of(s.Font(theme.FontMono), s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+	errSt     = s.Of(s.FontSize(13), s.TextColor(s.Palette.Danger))
+	actionBtn = s.Of(s.Height(36), s.Padding(6, 12), s.Radius(9), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.Background(theme.Strip), s.TextColor(s.Palette.Text), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
+	dangerBtn = s.Of(s.Height(36), s.Padding(6, 12), s.Radius(9), s.Gap(6), s.Align(s.Center), s.Justify(s.Center), s.FontSize(13), s.FontWeight(s.Semibold), s.Background(s.Palette.Danger.Alpha(0.14)), s.TextColor(s.Palette.Danger), primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.Danger.Alpha(0.24)), s.Y(-1)), s.Pressed(s.Y(0), s.Scale(0.97)))
+	logBox   = s.Of(s.Grow(1), s.Height(0), s.Width(s.Fill), s.Radius(12), s.Background(theme.MetaStrip))
+	logRow   = s.Of(s.Font(theme.FontMono), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Padding(2, 12))
+	emptyBox = s.Of(s.Grow(1), s.Height(0), s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.Padding(24))
 )
 
 // View renders the panel body; the shell places it as an overlay when
@@ -38,257 +50,432 @@ func View(a *appmodel.App) {
 	act := a.Activity
 	ui.Column().Style(panel).Children(func() {
 		ui.Row().Style(headerRow).Children(func() {
-			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-				ui.Icon(assets.Icon("terminal-2")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
+			ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+				ui.Icon(assets.Icon("terminal-2")).Style(s.Width(20), s.Height(20), s.TextColor(s.Palette.TextMuted))
 				ui.Text("Activity").Style(titleSt)
 			})
 			ui.ButtonBase().Label("Close activity panel").Style(iconBtn).OnClick(func() {
-				a.SetActivity(func(v *appmodel.Activity) { v.PanelOpen = false })
+				a.CloseActivityPanel()
 			}).Children(func() {
-				ui.Icon(assets.Icon("x")).Style(s.Width(14), s.Height(14))
+				ui.Icon(assets.Icon("x")).Style(s.Width(18), s.Height(18))
 			})
 		})
-		downloadSection(a)
-		launchSection(a)
 		ui.Row().Style(tabRow).Children(func() {
-			ui.ButtonBase().Label("Console").Style(tabBtn, s.Dynamic(func() s.Attr {
-				if act.Get().Tab == 0 {
-					return tabOn
-				}
-				return tabOff
-			})).OnClick(func() { a.SetActivity(func(v *appmodel.Activity) { v.Tab = 0 }) }).Children(func() {
-				ui.Text("Console")
-			})
-			ui.ButtonBase().Label("Java").Style(tabBtn, s.Dynamic(func() s.Attr {
-				if act.Get().Tab == 1 {
-					return tabOn
-				}
-				return tabOff
-			})).OnClick(func() { a.SetActivity(func(v *appmodel.Activity) { v.Tab = 1 }) }).Children(func() {
-				ui.Text("Java")
+			ui.Row().Style(tabGroup).Children(func() {
+				tabButton(a, act, "Console", 0)
+				tabButton(a, act, "Downloads", 1)
 			})
 			ui.Spacer()
-			ui.ButtonBase().Label("Copy console").Style(iconBtn).OnClick(func() { copyLogs(a) }).Children(func() {
-				ui.Icon(assets.Icon("copy")).Style(s.Width(14), s.Height(14))
-			})
-			ui.ButtonBase().Label("Clear console").Style(iconBtn).Disabled(func() bool {
-				return len(a.Store.Peek().Logs) == 0
-			}).OnClick(func() {
-				a.Store.Update(func(m *appmodel.Model) { m.Logs = nil })
-			}).Children(func() {
-				ui.Icon(assets.Icon("trash")).Style(s.Width(14), s.Height(14))
+			ui.Show(func() bool { return act.Get().Tab == 0 }, func() {
+				ui.ButtonBase().Label("Copy console").Style(iconBtn).OnClick(func() { copyLogs(a) }).Children(func() {
+					ui.Icon(assets.Icon("copy")).Style(s.Width(16), s.Height(16))
+				})
+				ui.ButtonBase().Label("Clear console").Style(iconBtn).Disabled(func() bool {
+					return len(a.Store.Get().Logs) == 0
+				}).OnClick(func() { a.ClearLogs() }).Children(func() {
+					ui.Icon(assets.Icon("trash")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
+				})
 			})
 		})
-		ui.Show(func() bool { return act.Get().Tab == 0 }, func() { consoleBody(a) }, func() { javaBody(a) })
+		ui.Box().Style(body).Children(func() {
+			ui.Show(func() bool { return act.Get().Tab == 0 }, func() { consoleBody(a) }, func() { downloadsBody(a) })
+		})
 	})
 }
 
-func downloadSection(a *appmodel.App) {
-	ui.Show(func() bool {
-		d := a.Activity.Get().Download
-		return d != nil && (d.Status == "downloading" || d.Status == "repairing" || d.Status == "failed")
-	}, func() {
-		ui.Column().Style(section).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
-				ui.Text(func() string {
-					d := a.Activity.Get().Download
-					if d == nil {
-						return ""
-					}
-					switch d.Status {
-					case "repairing":
-						return "Repairing files"
-					case "failed":
-						return "Install failed"
-					}
-					return "Installing files"
-				}).Style(labelSt)
+func tabButton(a *appmodel.App, act *ui.Signal[appmodel.Activity], label string, tab int) {
+	ui.ButtonBase().Label(label).Style(tabBtn, s.Dynamic(func() s.Attr {
+		if act.Get().Tab == tab {
+			return tabOn
+		}
+		return s.Attr{}
+	})).OnClick(func() { a.SetActivity(func(v *appmodel.Activity) { v.Tab = tab }) }).Children(func() {
+		ui.Text(label)
+		if tab == 1 {
+			ui.Show(func() bool { return a.ActivityCount() > 0 }, func() {
+				ui.Text(func() string { return itoa(a.ActivityCount()) }).Style(tabCount)
+			})
+		}
+	})
+}
+
+func downloadsBody(a *appmodel.App) {
+	ui.DynamicOn(func() string { return downloadCardsKey(a) }, func(key string) {
+		if key == "" {
+			ui.Column().Style(emptyBox).Children(func() {
+				ui.Icon(assets.Icon("download")).Style(s.Width(32), s.Height(32), s.TextColor(s.Palette.TextMuted))
+				ui.Text("Nothing downloading right now.").Style(s.FontSize(15), s.FontWeight(s.Semibold))
+				ui.Text("Installs, repairs, and Java downloads show up here.").Style(dimSt, s.TextAlign(s.Center))
+			})
+			return
+		}
+		ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
 				ui.Show(func() bool {
 					d := a.Activity.Get().Download
-					return d != nil && (d.Status == "downloading" || d.Status == "repairing")
-				}, func() {
-					ui.ButtonBase().Label("Cancel download").Style(smallBtn).OnClick(func() {
-						if d := a.Activity.Peek().Download; d != nil {
-							a.RunAction(d.InstanceID, appmodel.ActionCancel, postFor(), toastFor())
-						}
-					}).Children(func() {
-						ui.Text("Cancel")
-					})
-				})
+					return d != nil && visibleDownload(d.Status)
+				}, func() { downloadCard(a) })
+				ui.Show(func() bool {
+					l := a.Activity.Get().Launch
+					return l != nil && visibleLaunch(l.State)
+				}, func() { launchCard(a) })
+				javaCards(a)
 			})
-			ui.ProgressBar(func() float64 {
-				d := a.Activity.Get().Download
+		})
+	})
+}
+
+func downloadCardsKey(a *appmodel.App) string {
+	sig := ""
+	if d := a.Activity.Get().Download; d != nil && visibleDownload(d.Status) {
+		sig += "d:" + d.InstanceID + ":" + d.Status + ";"
+	}
+	if l := a.Activity.Get().Launch; l != nil && visibleLaunch(l.State) {
+		sig += "l:" + l.InstanceID + ":" + l.State + ";"
+	}
+	m := a.Store.Get()
+	for _, major := range sortedJavaMajors(m.JavaDownloads) {
+		jp := m.JavaDownloads[major]
+		if visibleJava(jp.Status) {
+			sig += fmt.Sprintf("j:%d:%s;", major, jp.Status)
+		}
+	}
+	return sig
+}
+
+func visibleDownload(status string) bool {
+	return status == "downloading" || status == "repairing" || status == "failed"
+}
+
+func visibleLaunch(state string) bool {
+	return state == "preparing" || state == "running" || state == "stopping" || state == "failed" || state == "crashed"
+}
+
+func visibleJava(status string) bool {
+	switch status {
+	case "downloading", "paused", "verifying", "extracting", "completed", "failed":
+		return true
+	}
+	return false
+}
+
+func activeJava(status string) bool {
+	return status == "downloading" || status == "verifying" || status == "extracting"
+}
+
+func downloadCard(a *appmodel.App) {
+	dOf := func() *services.DownloadProgressEvent { return a.Activity.Get().Download }
+	ui.Column().Style(card).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(10)).Children(func() {
+			ui.Text(func() string {
+				d := dOf()
 				if d == nil {
-					return 0
+					return ""
 				}
-				if d.TotalBytes > 0 {
-					return float64(d.ByteProgress) / float64(d.TotalBytes)
+				switch d.Status {
+				case "repairing":
+					return "Repairing files"
+				case "failed":
+					return "Install failed"
 				}
-				if d.TotalFiles > 0 {
-					return float64(d.FileProgress) / float64(d.TotalFiles)
-				}
-				return 0
-			}).Label("Download progress")
-			ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
-				ui.Text(func() string {
-					d := a.Activity.Get().Download
-					if d == nil {
-						return ""
+				return "Installing files"
+			}).Style(cardTitle)
+			ui.Show(func() bool {
+				d := dOf()
+				return d != nil && (d.Status == "downloading" || d.Status == "repairing")
+			}, func() {
+				ui.ButtonBase().Label("Cancel download").Style(dangerBtn).OnClick(func() {
+					if d := dOf(); d != nil {
+						a.RunAction(d.InstanceID, appmodel.ActionCancel, postFor(), toastFor())
 					}
-					return fmt.Sprintf("%d/%d files", d.FileProgress, d.TotalFiles)
-				}).Style(dimSt)
-				ui.Show(func() bool {
-					d := a.Activity.Get().Download
-					return d != nil && d.TotalBytes > 0
-				}, func() {
-					ui.Text(func() string {
-						d := a.Activity.Get().Download
-						if d == nil {
-							return ""
-						}
-						return fmt.Sprintf("%d MB / %d MB", d.ByteProgress/1024/1024, d.TotalBytes/1024/1024)
-					}).Style(dimSt)
-				})
-				ui.Show(func() bool {
-					d := a.Activity.Get().Download
-					return d != nil && d.Speed > 0
-				}, func() {
-					ui.Text(func() string {
-						d := a.Activity.Get().Download
-						if d == nil {
-							return ""
-						}
-						return fmt.Sprintf("%d KB/s", int(d.Speed/1024))
-					}).Style(dimSt)
+				}).Children(func() {
+					ui.Text("Cancel")
 				})
 			})
+		})
+		ui.ProgressBar(func() float64 {
+			d := dOf()
+			if d == nil {
+				return 0
+			}
+			if d.TotalBytes > 0 {
+				return float64(d.ByteProgress) / float64(d.TotalBytes)
+			}
+			if d.TotalFiles > 0 {
+				return float64(d.FileProgress) / float64(d.TotalFiles)
+			}
+			return 0
+		}).Label("Download progress").Style(s.Height(8), s.Radius(4))
+		ui.Row().Style(s.Gap(14), s.Wrap(true)).Children(func() {
+			ui.Text(func() string {
+				d := dOf()
+				if d == nil {
+					return ""
+				}
+				return fmt.Sprintf("%d/%d files", d.FileProgress, d.TotalFiles)
+			}).Style(monoSt)
 			ui.Show(func() bool {
-				d := a.Activity.Get().Download
-				return d != nil && d.Error != ""
+				d := dOf()
+				return d != nil && d.TotalBytes > 0
 			}, func() {
 				ui.Text(func() string {
-					d := a.Activity.Get().Download
+					d := dOf()
 					if d == nil {
 						return ""
 					}
-					return d.Error
-				}).Style(errSt)
+					return fmt.Sprintf("%d MB / %d MB", d.ByteProgress/1024/1024, d.TotalBytes/1024/1024)
+				}).Style(monoSt)
+			})
+			ui.Show(func() bool {
+				d := dOf()
+				return d != nil && d.Speed > 0
+			}, func() {
+				ui.Text(func() string {
+					d := dOf()
+					if d == nil {
+						return ""
+					}
+					return fmt.Sprintf("%d KB/s", int(d.Speed/1024))
+				}).Style(monoSt)
+			})
+		})
+		ui.Show(func() bool {
+			d := dOf()
+			return d != nil && d.Error != ""
+		}, func() {
+			ui.Text(func() string {
+				d := dOf()
+				if d == nil {
+					return ""
+				}
+				return d.Error
+			}).Style(errSt)
+		})
+	})
+}
+
+func launchCard(a *appmodel.App) {
+	lOf := func() *services.LaunchStateEvent { return a.Activity.Get().Launch }
+	ui.Column().Style(card).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(10)).Children(func() {
+			ui.Text(func() string {
+				l := lOf()
+				if l == nil {
+					return ""
+				}
+				switch l.State {
+				case "preparing":
+					return "Preparing Minecraft"
+				case "running":
+					return "Minecraft is running"
+				case "stopping":
+					return "Stopping Minecraft"
+				case "crashed":
+					return "Minecraft crashed"
+				}
+				return "Launch failed"
+			}).Style(cardTitle)
+			ui.Show(func() bool {
+				l := lOf()
+				return l != nil && l.State == "running"
+			}, func() {
+				ui.ButtonBase().Label("Stop Minecraft").Style(dangerBtn).OnClick(func() {
+					if l := lOf(); l != nil {
+						a.RunAction(l.InstanceID, appmodel.ActionStop, postFor(), toastFor())
+					}
+				}).Children(func() {
+					ui.Text("Stop")
+				})
+			})
+		})
+		ui.Show(func() bool {
+			l := lOf()
+			return l != nil && l.ExitCode != nil
+		}, func() {
+			ui.Text(func() string {
+				l := lOf()
+				if l == nil || l.ExitCode == nil {
+					return ""
+				}
+				return fmt.Sprintf("Exit code %d", *l.ExitCode)
+			}).Style(s.Of(monoSt, s.TextColor(s.Palette.Danger)))
+		})
+		ui.Show(func() bool {
+			l := lOf()
+			return l != nil && l.Error != ""
+		}, func() {
+			ui.Text(func() string {
+				l := lOf()
+				if l == nil {
+					return ""
+				}
+				return l.Error
+			}).Style(errSt)
+		})
+	})
+}
+
+func sortedJavaMajors(m map[int]services.JavaDownloadProgressEvent) []int {
+	majors := make([]int, 0, len(m))
+	for major := range m {
+		majors = append(majors, major)
+	}
+	sort.Sort(sort.Reverse(sort.IntSlice(majors)))
+	return majors
+}
+
+func javaCards(a *appmodel.App) {
+	m := a.Store.Peek()
+	for _, major := range sortedJavaMajors(m.JavaDownloads) {
+		if visibleJava(m.JavaDownloads[major].Status) {
+			javaCard(a, major)
+		}
+	}
+}
+
+func javaCard(a *appmodel.App, major int) {
+	jpOf := func() services.JavaDownloadProgressEvent {
+		m := a.Store.Get()
+		if m.JavaDownloads == nil {
+			return services.JavaDownloadProgressEvent{}
+		}
+		return m.JavaDownloads[major]
+	}
+	status := func() string { return jpOf().Status }
+	ui.Column().Style(card).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Start), s.Justify(s.SpaceBetween), s.Gap(12)).Children(func() {
+			ui.Column().Style(s.Gap(3), s.Grow(1), s.MinWidth(0)).Children(func() {
+				ui.Text("Java " + itoa(major)).Style(cardTitle)
+				ui.Text(func() string { return javaStatusLabel(status()) }).Style(dimSt)
+			})
+			ui.Show(func() bool {
+				st := status()
+				return activeJava(st) || st == "paused"
+			}, func() {
+				ui.Text(func() string { return javaPercentText(jpOf()) }).Style(s.FontSize(18), s.FontWeight(s.Bold), s.TextColor(s.Palette.Accent))
+			})
+		})
+		ui.Show(func() bool {
+			st := status()
+			return activeJava(st) || st == "paused"
+		}, func() {
+			ui.ProgressBar(func() float64 { return javaFraction(jpOf()) }).Label("Java download progress").Style(s.Height(8), s.Radius(4))
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(10), s.Wrap(true)).Children(func() {
+				ui.Text(func() string { return javaBytesText(jpOf()) }).Style(monoSt)
+				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+					ui.Show(func() bool { return status() == "downloading" }, func() {
+						ui.ButtonBase().Label("Pause Java " + itoa(major)).Style(actionBtn).OnClick(func() {
+							a.PauseJavaDownload(major)
+						}).Children(func() {
+							ui.Icon(assets.Icon("player-pause")).Style(s.Width(14), s.Height(14))
+							ui.Text("Pause")
+						})
+					})
+					ui.Show(func() bool { return status() == "paused" }, func() {
+						ui.ButtonBase().Label("Resume Java " + itoa(major)).Style(actionBtn).OnClick(func() {
+							a.ResumeJavaDownload(major)
+						}).Children(func() {
+							ui.Icon(assets.Icon("player-play")).Style(s.Width(14), s.Height(14))
+							ui.Text("Resume")
+						})
+					})
+					ui.Show(func() bool { return activeJava(status()) || status() == "paused" }, func() {
+						ui.ButtonBase().Label("Cancel Java " + itoa(major)).Style(dangerBtn).OnClick(func() {
+							a.CancelJavaDownload(major)
+						}).Children(func() {
+							ui.Icon(assets.Icon("x")).Style(s.Width(14), s.Height(14))
+							ui.Text("Cancel")
+						})
+					})
+				})
+			})
+		})
+		ui.Show(func() bool { return status() == "failed" }, func() {
+			ui.Text(func() string {
+				jp := jpOf()
+				if jp.Error == "" {
+					return "Download failed"
+				}
+				return jp.Error
+			}).Style(errSt)
+		})
+		ui.Show(func() bool { return status() == "completed" }, func() {
+			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+				ui.Icon(assets.Icon("circle-check")).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.Success))
+				ui.Text("Ready to use in Settings.").Style(dimSt)
 			})
 		})
 	})
 }
 
-func launchSection(a *appmodel.App) {
-	ui.Show(func() bool {
-		l := a.Activity.Get().Launch
-		return l != nil && (l.State == "preparing" || l.State == "running" || l.State == "stopping" || l.State == "failed" || l.State == "crashed")
-	}, func() {
-		ui.Column().Style(section).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
-				ui.Text(func() string {
-					l := a.Activity.Get().Launch
-					if l == nil {
-						return ""
-					}
-					switch l.State {
-					case "preparing":
-						return "Preparing Minecraft"
-					case "running":
-						return "Minecraft is running"
-					case "stopping":
-						return "Stopping Minecraft"
-					case "crashed":
-						return "Minecraft crashed"
-					}
-					return "Launch failed"
-				}).Style(labelSt)
-				ui.Show(func() bool {
-					l := a.Activity.Get().Launch
-					return l != nil && l.State == "running"
-				}, func() {
-					ui.ButtonBase().Label("Stop Minecraft").Style(smallBtn).OnClick(func() {
-						if l := a.Activity.Peek().Launch; l != nil {
-							a.RunAction(l.InstanceID, appmodel.ActionStop, postFor(), toastFor())
-						}
-					}).Children(func() {
-						ui.Text("Stop")
-					})
-				})
-			})
-			ui.Show(func() bool {
-				l := a.Activity.Get().Launch
-				return l != nil && l.ExitCode != nil
-			}, func() {
-				ui.Text(func() string {
-					l := a.Activity.Get().Launch
-					if l == nil || l.ExitCode == nil {
-						return ""
-					}
-					return fmt.Sprintf("Exit code %d", *l.ExitCode)
-				}).Style(s.Of(s.Font(theme.FontMono), s.FontSize(11), s.TextColor(s.Palette.Danger)))
-			})
-			ui.Show(func() bool {
-				l := a.Activity.Get().Launch
-				return l != nil && l.Error != ""
-			}, func() {
-				ui.Text(func() string {
-					l := a.Activity.Get().Launch
-					if l == nil {
-						return ""
-					}
-					return l.Error
-				}).Style(errSt)
-			})
-		})
-	})
+func javaStatusLabel(status string) string {
+	switch status {
+	case "downloading":
+		return "Downloading"
+	case "paused":
+		return "Paused"
+	case "verifying":
+		return "Verifying download"
+	case "extracting":
+		return "Extracting files"
+	case "completed":
+		return "Installed"
+	case "failed":
+		return "Download failed"
+	case "cancelled":
+		return "Cancelled"
+	}
+	return status
+}
+
+func javaFraction(jp services.JavaDownloadProgressEvent) float64 {
+	if jp.TotalBytes <= 0 {
+		return 0
+	}
+	f := float64(jp.BytesRead) / float64(jp.TotalBytes)
+	if f < 0 {
+		return 0
+	}
+	if f > 1 {
+		return 1
+	}
+	return f
+}
+
+func javaPercentText(jp services.JavaDownloadProgressEvent) string {
+	if jp.TotalBytes <= 0 {
+		return "—"
+	}
+	pct := int(float64(jp.BytesRead) / float64(jp.TotalBytes) * 100)
+	if pct < 0 {
+		pct = 0
+	}
+	if pct > 100 {
+		pct = 100
+	}
+	return itoa(pct) + "%"
+}
+
+func javaBytesText(jp services.JavaDownloadProgressEvent) string {
+	if jp.TotalBytes <= 0 {
+		return fmt.Sprintf("%.1f MB downloaded", float64(jp.BytesRead)/1024/1024)
+	}
+	return fmt.Sprintf("%.1f MB of %.1f MB downloaded", float64(jp.BytesRead)/1024/1024, float64(jp.TotalBytes)/1024/1024)
 }
 
 func consoleBody(a *appmodel.App) {
 	logs := a.LogsMemo()
-	ui.Box().Style(s.Grow(1), s.Height(0), s.Width(s.Fill)).Children(func() {
+	ui.Box().Style(logBox).Children(func() {
 		ui.Show(func() bool { return len(logs.Get()) == 0 }, func() {
-			ui.Text("No console output.").Style(s.Padding(12), dimSt)
+			ui.Column().Style(s.Grow(1), s.Height(0), s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.Padding(24)).Children(func() {
+				ui.Icon(assets.Icon("terminal-2")).Style(s.Width(30), s.Height(30), s.TextColor(s.Palette.TextMuted))
+				ui.Text("No console output.").Style(s.FontSize(15), s.FontWeight(s.Semibold))
+				ui.Text("Game logs will appear here while an instance is running.").Style(dimSt, s.TextAlign(s.Center))
+			})
 		}, func() {
 			ui.List(logs, func(l appmodel.LogLine) int { return l.ID }, func(l appmodel.LogLine, _ ui.ListRow) {
 				ui.Text(l.Message).Style(s.Of(logRow, logTone(l.Level)))
-			}).Label("Console output").Style(s.Grow(1), s.Height(0)).EstimatedRowHeight(18)
-		})
-	})
-}
-
-func javaBody(a *appmodel.App) {
-	ui.Box().Style(s.Grow(1), s.Height(0), s.Width(s.Fill)).Children(func() {
-		ui.Show(func() bool { return a.Store.Peek().JavaProgress == nil }, func() {
-			ui.Text("No JDK downloads.").Style(s.Padding(12), dimSt)
-		}, func() {
-			ui.Column().Style(s.Padding(12), s.Gap(4)).Children(func() {
-				ui.Text(func() string {
-					jp := a.Store.Get().JavaProgress
-					if jp == nil {
-						return ""
-					}
-					return fmt.Sprintf("Java %d", jp.Major)
-				}).Style(labelSt)
-				ui.Text(func() string {
-					jp := a.Store.Get().JavaProgress
-					if jp == nil || jp.Status == "" {
-						return ""
-					}
-					return strings.ToUpper(jp.Status[:1]) + jp.Status[1:]
-				}).Style(dimSt)
-				ui.Show(func() bool {
-					jp := a.Store.Get().JavaProgress
-					return jp != nil && jp.TotalBytes > 0
-				}, func() {
-					ui.ProgressBar(func() float64 {
-						jp := a.Store.Get().JavaProgress
-						if jp == nil || jp.TotalBytes == 0 {
-							return 0
-						}
-						return float64(jp.BytesRead) / float64(jp.TotalBytes)
-					}).Label("Java download progress")
-				})
-			})
+			}).Label("Console output").Style(s.Grow(1), s.Height(0)).EstimatedRowHeight(20)
 		})
 	})
 }
@@ -335,4 +522,26 @@ func copyLogs(a *appmodel.App) {
 		c.WriteClipboard(b.String())
 		c.Toast("Console copied")
 	}
+}
+
+func itoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	neg := n < 0
+	if neg {
+		n = -n
+	}
+	var buf [12]byte
+	i := len(buf)
+	for n > 0 {
+		i--
+		buf[i] = byte('0' + n%10)
+		n /= 10
+	}
+	if neg {
+		i--
+		buf[i] = '-'
+	}
+	return string(buf[i:])
 }

@@ -38,7 +38,7 @@ func TopBar(a *appmodel.App) {
 		ui.Row().Style(actionRow).Children(func() {
 			accButton(a)
 			ui.ButtonBase().Label("Toggle activity panel").Style(ghostBtn).OnClick(func() {
-				a.SetActivity(func(v *appmodel.Activity) { v.PanelOpen = !v.PanelOpen })
+				a.ToggleActivityPanel()
 			}).Children(func() {
 				ui.Icon(assets.Icon("layout-sidebar-right")).Style(s.Width(18), s.Height(18))
 				ui.Show(func() bool { return activityCount(a) > 0 }, func() {
@@ -52,19 +52,8 @@ func TopBar(a *appmodel.App) {
 	})
 }
 
-// activityCount is 1 while a download or launch is active, as the Wails
-// TopBar badge counts.
-func activityCount(a *appmodel.App) int {
-	act := a.Activity.Get()
-	n := 0
-	if d := act.Download; d != nil && (d.Status == "downloading" || d.Status == "repairing") {
-		n++
-	}
-	if l := act.Launch; l != nil && (l.State == "preparing" || l.State == "running" || l.State == "stopping") {
-		n++
-	}
-	return n
-}
+// activityCount mirrors the active work shown by the top-bar badge.
+func activityCount(a *appmodel.App) int { return a.ActivityCount() }
 
 // accButton shows the active account (skin head + name + type) or a
 // Sign in button when no account exists, both opening Accounts.

@@ -48,8 +48,14 @@ func TestShellTogglesActivityPanelAndBadge(t *testing.T) {
 		t.Error("panel did not close")
 	}
 	a.Apply(services.Event{Name: services.EventDownloadProgress, Data: services.DownloadProgressEvent{InstanceID: "i", Status: "downloading"}})
-	if !a.Activity.Peek().PanelOpen || activityCount(a) != 1 {
-		t.Errorf("download event must open panel with badge 1, count=%d", activityCount(a))
+	// Closing the panel manually suppresses quiet auto-reopen; the badge
+	// still counts the active download.
+	if a.Activity.Peek().PanelOpen || activityCount(a) != 1 {
+		t.Errorf("dismissed panel must stay closed with badge 1, open=%v count=%d", a.Activity.Peek().PanelOpen, activityCount(a))
+	}
+	a.Apply(services.Event{Name: services.EventLaunchState, Data: services.LaunchStateEvent{InstanceID: "i", State: "crashed"}})
+	if !a.Activity.Peek().PanelOpen {
+		t.Error("crash must bring the panel back")
 	}
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("untracked reads: %v", u)

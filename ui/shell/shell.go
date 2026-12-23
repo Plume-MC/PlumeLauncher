@@ -12,6 +12,7 @@ import (
 	"plumelauncher/ui/settings"
 	"plumelauncher/ui/setup"
 	"plumelauncher/ui/skins"
+	"plumelauncher/ui/theme"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -21,7 +22,7 @@ var (
 	shellRoot = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Direction(s.Horizontal))
 	mainCol   = s.Of(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Direction(s.Vertical))
 	screenBox = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0), primitives.FadeAnimate, primitives.FadeEnter, primitives.FadeExit)
-	panelBox  = s.Of(s.Position(s.Absolute), s.Right(16), s.Bottom(16), s.Width(460), s.Height(440), s.Radius(12), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Background(s.Palette.Background), s.Shadow(s.BoxShadow{Y: -4, Blur: 24, Color: s.RGBA(0, 0, 0, 0.35)}), primitives.PanelAnimate, s.Enter(s.Opacity(0), s.Y(16)), s.Exit(s.Opacity(0), s.Y(12)))
+	panelBox  = s.Of(s.Position(s.Absolute), s.Right(20), s.Bottom(20), s.Width(500), s.Height(520), s.Radius(16), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}), primitives.PanelAnimate, s.Enter(s.Opacity(0), s.Y(16)), s.Exit(s.Opacity(0), s.Y(12)))
 )
 
 // View is the persistent shell: TopBar on top, the Home library below,
