@@ -1,7 +1,7 @@
 APP_NAME := plume-launcher
 VERSION := 1.2.0
 
-.PHONY: help deps doctor dev build windows linux arch all run package test test-coverage check check-all appimage checksums
+.PHONY: help deps doctor dev build windows linux arch all run package test test-coverage check check-all checksums
 
 .DEFAULT_GOAL := help
 
@@ -12,13 +12,12 @@ help:
 	@echo "  make dev           Run the app in MyGo dev mode"
 	@echo "  make build         Build the host platform (packaged)"
 	@echo "  make windows       Cross-build the Windows portable .exe (from Linux too)"
-	@echo "  make linux         Build Linux packages (.deb/.rpm/PKGBUILD + tarball)"
+	@echo "  make linux         Build Linux packages (.deb/.rpm/PKGBUILD/AppImage + tarball)"
 	@echo "  make arch          Build the Arch Linux package (.pkg.tar.zst)"
 	@echo "  make all           Build Linux + Windows portable"
 	@echo "  make run           Alias for dev"
 	@echo "  make check         Vet + test"
 	@echo "  make test-coverage Go coverage (informational)"
-	@echo "  make appimage      Wrap the Linux build as an AppImage"
 	@echo "  make checksums     Write build/SHA256SUMS for built artifacts"
 
 deps:
@@ -63,11 +62,7 @@ check:
 
 check-all: check test-coverage
 
-appimage:
-	bash scripts/build-appimage.sh
-
 checksums:
-	@find build -type f \( -name '*.exe' -o -name '*.tar.gz' -o -name '*.deb' -o -name '*.rpm' -o -name '*.pkg.tar.zst' \) -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum > build/SHA256SUMS || { echo "no artifacts found"; exit 1; }
-	@if [ -d bin ]; then find bin -type f -name '*.AppImage' -print0 | sort -z | xargs -0 -r sha256sum >> build/SHA256SUMS || true; fi
+	@find build \( -path build/tools -o -path build/AppImage-out \) -prune -o -type f \( -name '*.exe' -o -name '*.tar.gz' -o -name '*.deb' -o -name '*.rpm' -o -name '*.pkg.tar.zst' -o -name '*.AppImage' \) -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum > build/SHA256SUMS || { echo "no artifacts found"; exit 1; }
 	@test -s build/SHA256SUMS || { echo "no artifacts found"; exit 1; }
 	@cat build/SHA256SUMS
