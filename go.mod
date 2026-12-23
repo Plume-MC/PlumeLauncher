@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/Microsoft/go-winio v0.6.4
-	github.com/egoist/mygo v1.0.0-beta.14
+	github.com/egoist/mygo v1.0.0-beta.15
 	github.com/google/uuid v1.6.0
 	github.com/zalando/go-keyring v0.2.8
 	golang.org/x/image v0.46.0
