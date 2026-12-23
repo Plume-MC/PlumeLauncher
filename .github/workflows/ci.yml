@@ -97,6 +97,7 @@ jobs:
 
   windows-signed-release:
     if: github.event_name == 'workflow_dispatch'
+    needs: [windows-portable-build]
     runs-on: windows-latest
     environment: release
     permissions:
@@ -107,6 +108,16 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+          cache: true
+
+      - name: Check tag matches app version
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $version = (Get-Content mygo.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Tag $env:GITHUB_REF_NAME does not match mygo.json version $version."
+          }
 
       - name: Build release candidate
         run: go tool mygo build -platform windows/amd64 -skip-installer
@@ -140,3 +151,4 @@ jobs:
         with:
           name: plume-launcher-windows-amd64-signed
           path: "build/windows-amd64/Plume Launcher.exe"
+
