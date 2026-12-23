@@ -47,7 +47,17 @@ jobs:
           cache: true
 
       - name: Build Linux packages
-        run: make package-linux
+        run: make linux
+
+      - name: Build Arch Linux package
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD/build/linux-amd64:/pkg" -w /pkg \
+            archlinux:base-devel \
+            bash -lc 'makepkg --nodeps --noconfirm --skipinteg -f && rm -rf src pkg'
+
+      - name: Package portable tarball and checksums
+        run: bash scripts/package-linux.sh
 
       - name: Verify no webview linkage
         run: |

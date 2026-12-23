@@ -123,7 +123,7 @@ offline, with Microsoft, or with Ely.by before finishing setup.
 
 | Platform | Requirements | Distribution |
 | --- | --- | --- |
-| Linux (x86-64) | GTK 4.14 or later | AppImage, portable tarball, DEB, RPM, and Arch PKGBUILD |
+| Linux (x86-64) | GTK 4.14 or later | AppImage, portable tarball, DEB, RPM, and Arch package |
 | Windows 10 and later (x86-64) | No additional runtime | Portable executable |
 
 Linux packages depend on GTK 4.14 or later and do not require WebKitGTK.
@@ -158,16 +158,22 @@ sudo apt install ./plume-launcher_*_amd64.deb
 sudo dnf install ./plume-launcher-*-1.x86_64.rpm
 ```
 
-For Arch Linux, download `PKGBUILD`, `plume-launcher-*-linux-amd64.tar.gz`,
-`plume-launcher-256x256.png`, and `plume-launcher-512x512.png` into one folder,
-then build and install with:
+For Arch Linux, install the prebuilt package:
+
+```bash
+sudo pacman -U ./plume-launcher-*-1-x86_64.pkg.tar.zst
+```
+
+Or build it from the attached `PKGBUILD`: put `PKGBUILD`,
+`plume-launcher-*-linux-amd64.tar.gz`, `plume-launcher-256x256.png`, and
+`plume-launcher-512x512.png` into one folder, then run:
 
 ```bash
 makepkg -si
 ```
 
 On an Arch host, `make arch` builds `plume-launcher-<version>-1-x86_64.pkg.tar.zst`
-from the generated `PKGBUILD`.
+from the generated `PKGBUILD`; CI builds the same package in an Arch container.
 
 Verify checksums where a `SHA256SUMS` file is attached to the release:
 
@@ -264,7 +270,7 @@ Linux builds produce:
 
 - `plume-launcher`, the native executable
 - `plume-launcher_<version>_amd64.deb` and `plume-launcher-<version>-1.x86_64.rpm`
-- `PKGBUILD` for Arch Linux, plus `plume-launcher-<version>-1-x86_64.pkg.tar.zst` after `make arch`
+- `PKGBUILD` for Arch Linux and `plume-launcher-<version>-1-x86_64.pkg.tar.zst` (via `make arch` or CI)
 - `plume-launcher-<version>-linux-x86_64.AppImage`
 - `plume-launcher-<version>-linux-amd64.tar.gz` with `install.sh`
 - `plume-launcher-<version>-linux-x86_64.tar.gz` portable tarball

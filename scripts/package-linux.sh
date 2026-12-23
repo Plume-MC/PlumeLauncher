@@ -34,14 +34,21 @@ tar -czf "$TAR_PATH" -C "$STAGE" "$TAR_NAME"
 
 (
   cd "$SRC_DIR"
-  sha256sum \
-    "plume-launcher_${VERSION}_amd64.deb" \
-    "plume-launcher-${VERSION}-1.x86_64.rpm" \
-    "PKGBUILD" \
-    "plume-launcher-${VERSION}-linux-amd64.tar.gz" \
-    "$TAR_NAME.tar.gz" \
-    "plume-launcher-${VERSION}-linux-x86_64.AppImage" \
-    > SHA256SUMS
+  files=(
+    "plume-launcher_${VERSION}_amd64.deb"
+    "plume-launcher-${VERSION}-1.x86_64.rpm"
+    "PKGBUILD"
+    "plume-launcher-${VERSION}-linux-amd64.tar.gz"
+    "$TAR_NAME.tar.gz"
+    "plume-launcher-${VERSION}-linux-x86_64.AppImage"
+    "plume-launcher-256x256.png"
+    "plume-launcher-512x512.png"
+  )
+  arch_pkg="plume-launcher-${VERSION}-1-x86_64.pkg.tar.zst"
+  if [ -f "$arch_pkg" ]; then
+    files+=("$arch_pkg")
+  fi
+  sha256sum "${files[@]}" > SHA256SUMS
 )
 
 echo "Portable tarball: $TAR_PATH"
