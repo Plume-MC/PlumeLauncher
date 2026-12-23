@@ -1,6 +1,7 @@
 package appmodel
 
 import (
+	"errors"
 	"strings"
 
 	"plumelauncher/internal/services"
@@ -63,6 +64,20 @@ func (a *App) RunAction(id string, act Action, post func(func()), toast ToastSin
 				a.SetInstances(list)
 			}
 			if err != nil {
+				var se *services.ServiceError
+				if act == ActionCancel && errors.As(err, &se) && se.Code == services.ErrCodeNotFound {
+					// The operation finished between the click and the call;
+					// clear the stale card instead of surfacing an error.
+					a.SetActivity(func(v *Activity) {
+						if v.Download != nil && v.Download.InstanceID == id {
+							v.Download = nil
+						}
+					})
+					if toast != nil {
+						toast("That task already finished.", false)
+					}
+					return
+				}
 				msg := label + " failed"
 				if strings.Contains(strings.ToLower(err.Error()), "cancel") {
 					msg = label + " cancelled"

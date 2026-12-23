@@ -178,7 +178,13 @@ func (a *App) Apply(ev services.Event) {
 				m.Downloads[p.InstanceID] = p
 				cp := p
 				a.Activity.Update(func(v Activity) Activity {
-					v.Download = &cp
+					// Terminal events (completed/cancelled) clear the card so
+					// a stale Cancel button never lingers.
+					if activeDownload(p.Status) || p.Status == "failed" {
+						v.Download = &cp
+					} else if v.Download != nil && v.Download.InstanceID == p.InstanceID {
+						v.Download = nil
+					}
 					nudgeActivity(&v, p.Status == "failed")
 					return v
 				})
@@ -190,7 +196,11 @@ func (a *App) Apply(ev services.Event) {
 				}
 				cp := p
 				a.Activity.Update(func(v Activity) Activity {
-					v.Launch = &cp
+					if activeLaunch(p.State) || p.State == "failed" || p.State == "crashed" {
+						v.Launch = &cp
+					} else if v.Launch != nil && v.Launch.InstanceID == p.InstanceID {
+						v.Launch = nil
+					}
 					nudgeActivity(&v, p.State == "failed" || p.State == "crashed")
 					return v
 				})

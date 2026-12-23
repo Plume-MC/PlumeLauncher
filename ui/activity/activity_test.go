@@ -2,6 +2,7 @@ package activity
 
 import (
 	"testing"
+	"time"
 
 	"plumelauncher/internal/instances"
 	"plumelauncher/internal/services"
@@ -133,5 +134,32 @@ func TestDownloadAndLaunchCardsNameTheirInstance(t *testing.T) {
 	}
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("untracked reads: %v", u)
+	}
+}
+
+func TestCancelDownloadDoesNotPanicAndClearsStaleCard(t *testing.T) {
+	a := appmodel.NewApp()
+	a.Home = &services.HomeService{Registry: instances.NewRegistry(), Instances: instances.NewManager(t.TempDir(), instances.DefaultLauncherDefaults())}
+	a.SetActivity(func(v *appmodel.Activity) { v.PanelOpen = true; v.Tab = 1 })
+	a.Apply(services.Event{Name: services.EventDownloadProgress, Data: services.DownloadProgressEvent{InstanceID: "i1", Status: "downloading", FileProgress: 1, TotalFiles: 10}})
+	tt := ui.NewTester(func() { View(a) }, 500, 440)
+	tt.Frame()
+	if err := tt.Click("Cancel download"); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		tt.Frame()
+		if a.Activity.Peek().Download == nil {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	tt.Frame()
+	if a.Activity.Peek().Download != nil {
+		t.Fatal("stale download card must clear after cancel on a finished task")
+	}
+	if tt.HasText("Installing files") || tt.HasText("Cancel download") {
+		t.Errorf("download card must disappear, texts %q", tt.Texts())
 	}
 }

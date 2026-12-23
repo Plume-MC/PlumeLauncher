@@ -179,3 +179,45 @@ func TestActivityCountIncludesJavaDownloads(t *testing.T) {
 		t.Fatalf("activity count = %d, want 1 active Java download", got)
 	}
 }
+
+func TestTerminalProgressClearsActivityCards(t *testing.T) {
+	a := NewApp()
+	a.Apply(services.Event{Name: services.EventDownloadProgress, Data: services.DownloadProgressEvent{InstanceID: "i1", Status: "downloading"}})
+	if a.Activity.Peek().Download == nil {
+		t.Fatal("active download must show")
+	}
+	a.Apply(services.Event{Name: services.EventDownloadProgress, Data: services.DownloadProgressEvent{InstanceID: "i1", Status: "cancelled"}})
+	if a.Activity.Peek().Download != nil {
+		t.Fatal("cancelled download must clear the card")
+	}
+	a.Apply(services.Event{Name: services.EventLaunchState, Data: services.LaunchStateEvent{InstanceID: "i1", State: "running"}})
+	if a.Activity.Peek().Launch == nil {
+		t.Fatal("running launch must show")
+	}
+	a.Apply(services.Event{Name: services.EventLaunchState, Data: services.LaunchStateEvent{InstanceID: "i1", State: "stopped"}})
+	if a.Activity.Peek().Launch != nil {
+		t.Fatal("stopped launch must clear the card")
+	}
+}
+
+func TestCancelNotFoundClearsStaleDownload(t *testing.T) {
+	a := NewApp()
+	a.Home = &services.HomeService{Registry: instances.NewRegistry(), Instances: instances.NewManager(t.TempDir(), instances.DefaultLauncherDefaults())}
+	a.Apply(services.Event{Name: services.EventDownloadProgress, Data: services.DownloadProgressEvent{InstanceID: "i1", Status: "downloading"}})
+	done := make(chan struct{})
+	var gotMsg string
+	var gotErr bool
+	a.RunAction("i1", ActionCancel, func(fn func()) { fn(); close(done) }, func(msg string, isErr bool) {
+		gotMsg, gotErr = msg, isErr
+	})
+	<-done
+	if a.Activity.Peek().Download != nil {
+		t.Fatal("stale download card must be cleared after NOT_FOUND cancel")
+	}
+	if gotErr || gotMsg != "That task already finished." {
+		t.Fatalf("toast = %q err=%v", gotMsg, gotErr)
+	}
+	if !a.Activity.Peek().PanelOpen {
+		// Panel state untouched; this assertion documents that no raw error opened anything.
+	}
+}

@@ -217,7 +217,7 @@ func downloadCard(a *appmodel.App) {
 			}, func() {
 				ui.ButtonBase().Label("Cancel download").Style(dangerBtn).OnClick(func() {
 					if d := dOf(); d != nil {
-						a.RunAction(d.InstanceID, appmodel.ActionCancel, postFor(), toastFor())
+						runAction(a, d.InstanceID, appmodel.ActionCancel)
 					}
 				}).Children(func() {
 					ui.Text("Cancel")
@@ -326,7 +326,7 @@ func launchCard(a *appmodel.App) {
 			}, func() {
 				ui.ButtonBase().Label("Stop Minecraft").Style(dangerBtn).OnClick(func() {
 					if l := lOf(); l != nil {
-						a.RunAction(l.InstanceID, appmodel.ActionStop, postFor(), toastFor())
+						runAction(a, l.InstanceID, appmodel.ActionStop)
 					}
 				}).Children(func() {
 					ui.Text("Stop")
@@ -525,19 +525,21 @@ func consoleBody(a *appmodel.App) {
 	})
 }
 
-func postFor() func(func()) {
-	return func(fn func()) {
-		if c := ui.Current(); c != nil {
+// runAction runs a panel action off the UI thread. The window context is
+// captured here, in the handler, because ui.Current is invalid inside the
+// goroutine RunAction starts.
+func runAction(a *appmodel.App, id string, act appmodel.Action) {
+	c := ui.Current()
+	post := func(fn func()) {
+		if c != nil {
 			c.Post(fn)
 			return
 		}
 		fn()
 	}
-}
-
-func toastFor() appmodel.ToastSink {
-	return func(msg string, isErr bool) {
-		if c := ui.Current(); c != nil {
+	var sink appmodel.ToastSink
+	if c != nil {
+		sink = func(msg string, isErr bool) {
 			if isErr {
 				c.AddToast(ui.Toast{Title: msg, Type: "error", Timeout: 6e9})
 			} else {
@@ -545,6 +547,7 @@ func toastFor() appmodel.ToastSink {
 			}
 		}
 	}
+	a.RunAction(id, act, post, sink)
 }
 
 func logTone(level string) s.Attr {
