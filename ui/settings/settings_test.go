@@ -22,7 +22,7 @@ func TestSettingsSheetTabsAndMotion(t *testing.T) {
 			t.Fatalf("click %s: %v", tab, err)
 		}
 	}
-	if !tt.HasText("Plume Launcher") || !tt.HasText("v1.2.0") {
+	if !tt.HasText("Plume Launcher") || !tt.HasText("v1.3.0") {
 		t.Errorf("about tab missing, texts %q", tt.Texts())
 	}
 	if tt.HasText("Data root") {

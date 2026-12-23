@@ -101,7 +101,7 @@ func brandPanel() {
 				ui.Image(assets.PlumeMark()).Style(s.Width(60), s.Height(60), s.Radius(14))
 			})
 			ui.Text("Plume Launcher").Style(brandTitle)
-			ui.Text("v1.2.0").Style(brandVer)
+			ui.Text("v1.3.0").Style(brandVer)
 		})
 		ui.Spacer()
 	})
