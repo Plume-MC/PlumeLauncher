@@ -15,11 +15,12 @@ func TestSettingsEnterSaves(t *testing.T) {
 	root := t.TempDir()
 	sys := &services.SystemService{DataRoot: root, Defaults: instances.DefaultLauncherDefaults()}
 	a := appmodel.NewApp()
-	a.Post = func(fn func()) { fn() }
 	a.System = sys
+	var ctx *ui.Context
+	tt := ui.NewTester(func() { ctx = ui.Current(); Sheet(a) }, 1024, 900)
+	a.Post = func(fn func()) { ctx.Post(fn) }
 	a.OpenSettings()
 	a.UpdateLauncherDraft(func(d *appmodel.LauncherDraft) { d.DefaultMinRamMB = "4096" })
-	tt := ui.NewTester(func() { Sheet(a) }, 1024, 900)
 	tt.Frame()
 	tt.Scroll(ui.Point{X: 600, Y: 500}, 0, 400)
 	tt.Frame()
@@ -29,6 +30,7 @@ func TestSettingsEnterSaves(t *testing.T) {
 	tt.Key(0, ui.KeyEnter)
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
+		tt.Frame()
 		if sys.GetSettings().DefaultMinRamMB == 4096 {
 			break
 		}

@@ -40,15 +40,18 @@ func TestPreviewLocalSkinStagesWithoutUpload(t *testing.T) {
 	}
 	a := appmodel.NewApp()
 	a.Skins = svc
-	a.Post = func(fn func()) { fn() }
 	a.Skin.Set(appmodel.SkinState{
 		Open: true, UUID: "u1", Name: "Steve", Model: "classic", View: "front",
 		SkinModel: skinrender.NewModel(solidSkinRGBA(), false),
 	})
 	a.SkinOpen.Set(true)
+	var ctx *ui.Context
+	tt := ui.NewTester(func() { ctx = ui.Current(); Dialog(a) }, 1280, 900)
+	a.Post = func(fn func()) { ctx.Post(fn) }
 	a.PreviewLocalSkin(services.ClosetSkin{TextureKey: key, Variant: "slim"})
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) && !a.Skin.Peek().Draft {
+		tt.Frame()
 		time.Sleep(5 * time.Millisecond)
 	}
 	st := a.Skin.Peek()
@@ -58,8 +61,6 @@ func TestPreviewLocalSkinStagesWithoutUpload(t *testing.T) {
 	if st.Busy != "" {
 		t.Fatalf("preview must not start an upload write, busy=%q", st.Busy)
 	}
-	tt := ui.NewTester(func() { Dialog(a) }, 1280, 900)
-	tt.Frame()
 	for _, want := range []string{"Just a preview", "Discard", "Apply changes"} {
 		if !tt.HasText(want) {
 			t.Errorf("staged UI missing %q, texts %q", want, tt.Texts())

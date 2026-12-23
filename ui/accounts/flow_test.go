@@ -47,8 +47,10 @@ func TestAccountSwitchRemoveAddEndToEnd(t *testing.T) {
 	a := appmodel.NewApp()
 	a.Accounts = svc
 	a.SetAccountsCache(list)
+	var ctx *ui.Context
+	tt := ui.NewTester(func() { ctx = ui.Current(); Dialog(a) }, 1024, 900)
+	a.Post = func(fn func()) { ctx.Post(fn) }
 	a.OpenAccounts()
-	tt := ui.NewTester(func() { Dialog(a) }, 1024, 900)
 	tt.Frame()
 	if len(a.Store.Peek().Accounts) != 2 {
 		t.Fatalf("store accounts=%d texts=%q", len(a.Store.Peek().Accounts), tt.Texts())
@@ -65,7 +67,7 @@ func TestAccountSwitchRemoveAddEndToEnd(t *testing.T) {
 			break
 		}
 	}
-	// headless Post: a.Post nil -> post runs fn() directly on goroutine; store ops need frame settle
+	// Queued posts run on the next Tester frame; settle the store updates.
 	tt.Advance(time.Second)
 	tt.Frame()
 	if got := mustList(t, svc); len(got) != 2 {
@@ -156,8 +158,10 @@ func mustList(t *testing.T, svc *services.AccountService) []services.Account {
 func TestSkinCapeButtonOpensEditor(t *testing.T) {
 	a := appmodel.NewApp()
 	a.SetAccountsCache([]services.Account{{UUID: "ms1", Username: "Steve", Type: "microsoft", Selected: true}})
+	var ctx *ui.Context
+	tt := ui.NewTester(func() { ctx = ui.Current(); Dialog(a) }, 1024, 900)
+	a.Post = func(fn func()) { ctx.Post(fn) }
 	a.OpenAccounts()
-	tt := ui.NewTester(func() { Dialog(a) }, 1024, 900)
 	tt.Frame()
 	if err := tt.Click("Skin & Cape"); err != nil {
 		t.Fatalf("skin button not clickable: %v texts=%q", err, tt.Texts())

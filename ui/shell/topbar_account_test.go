@@ -47,14 +47,15 @@ func TestTopBarShowsActiveAccountAndFollowsSwitch(t *testing.T) {
 
 	a := appmodel.NewApp()
 	a.Accounts = svc
-	a.Post = func(fn func()) { fn() }
 	a.After = func(d time.Duration, fn func()) func() {
 		timer := time.AfterFunc(d, fn)
 		return func() { timer.Stop() }
 	}
 	a.SetAccountsCache(list)
 
-	tt := ui.NewTester(func() { View(a) }, 1600, 900)
+	var ctx *ui.Context
+	tt := ui.NewTester(func() { ctx = ui.Current(); View(a) }, 1600, 900)
+	a.Post = func(fn func()) { ctx.Post(fn) }
 	tt.Frame()
 	if !tt.HasText("mantap") || !tt.HasText("Offline") {
 		t.Fatalf("top bar must show active account at boot, texts %q", tt.Texts())

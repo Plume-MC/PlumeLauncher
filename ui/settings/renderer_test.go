@@ -18,10 +18,11 @@ func TestSettingsRendererChoiceSaves(t *testing.T) {
 	root := t.TempDir()
 	sys := &services.SystemService{DataRoot: root, Defaults: instances.DefaultLauncherDefaults()}
 	a := appmodel.NewApp()
-	a.Post = func(fn func()) { fn() }
 	a.System = sys
+	var ctx *ui.Context
+	tt := ui.NewTester(func() { ctx = ui.Current(); Sheet(a) }, 1024, 900)
+	a.Post = func(fn func()) { ctx.Post(fn) }
 	a.OpenSettings()
-	tt := ui.NewTester(func() { Sheet(a) }, 1024, 900)
 	tt.Frame()
 	if !tt.HasText("Renderer") {
 		t.Fatalf("renderer field missing, texts %q", tt.Texts())
@@ -46,6 +47,7 @@ func TestSettingsRendererChoiceSaves(t *testing.T) {
 	}
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
+		tt.Frame()
 		if a.Settings.Peek().SavedRendererMode == "gpu" {
 			break
 		}
