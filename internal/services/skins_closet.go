@@ -98,8 +98,16 @@ func closetSave(dataRoot string, pngData []byte, variant string) (string, error)
 		return "", err
 	}
 
-	for _, existing := range index.Skins {
-		if existing.TextureKey == key {
+	// One texture, one entry: re-saving the same bytes only refreshes the
+	// model label, never creates a second row.
+	for i := range index.Skins {
+		if index.Skins[i].TextureKey == key {
+			if index.Skins[i].Variant != variant {
+				index.Skins[i].Variant = variant
+				if err := closetSaveIndex(paths, index); err != nil {
+					return "", err
+				}
+			}
 			return key, nil
 		}
 	}

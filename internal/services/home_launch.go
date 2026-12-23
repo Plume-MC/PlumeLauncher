@@ -13,6 +13,20 @@ import (
 	"plumelauncher/internal/metadata"
 )
 
+// preferExactJavaPath returns the configured Java path, unless an
+// exact-required-major candidate exists, in which case it wins. The
+// requirement remains a minimum: with no exact install the configured
+// newer Java is used as-is.
+func preferExactJavaPath(configured java.JavaInfo, mcVersion string, candidates []java.JavaInfo) string {
+	if configured.Major == java.RequiredJavaMajor(mcVersion) {
+		return configured.Path
+	}
+	if sel, err := java.SelectJava(candidates, mcVersion); err == nil && sel.Major == java.RequiredJavaMajor(mcVersion) {
+		return sel.Path
+	}
+	return configured.Path
+}
+
 func (s *HomeService) LaunchInstance(id string) (err error) {
 	inst, err := s.Instances.Get(id)
 	if err != nil {
@@ -21,10 +35,10 @@ func (s *HomeService) LaunchInstance(id string) (err error) {
 	if inst.State != instances.StateReady && inst.State != instances.StateStopped && inst.State != instances.StateCrashed {
 		return NewConflictError("This instance is not ready. Install it first.")
 	}
-	emit(s.App, EventLaunchState, LaunchStateEvent{InstanceID: id, State: "preparing"})
+	emit(s.Events, EventLaunchState, LaunchStateEvent{InstanceID: id, State: "preparing"})
 	defer func() {
 		if err != nil {
-			emit(s.App, EventLaunchState, LaunchStateEvent{InstanceID: id, State: "failed", Error: err.Error()})
+			emit(s.Events, EventLaunchState, LaunchStateEvent{InstanceID: id, State: "failed", Error: err.Error()})
 		}
 	}()
 	detail, err := s.resolveInstanceDetail(context.Background(), inst)
@@ -43,7 +57,7 @@ func (s *HomeService) LaunchInstance(id string) (err error) {
 	javaPath := settings.JavaPath
 	if javaPath != "" {
 		required := java.RequiredJavaMajor(inst.MCVersion)
-		if _, err := java.ValidateJavaPath(javaPath, required); err != nil {
+		if cfgInfo, err := java.ValidateJavaPath(javaPath, required); err != nil {
 			if info, checkErr := java.CheckJava(javaPath); checkErr == nil && info != nil {
 				return NewIncompatibleError(fmt.Sprintf(
 					"The configured Java (%d) does not work for Minecraft %s, which needs %d or newer. Pick another Java in Settings.",
@@ -51,6 +65,18 @@ func (s *HomeService) LaunchInstance(id string) (err error) {
 				))
 			}
 			return NewIncompatibleError("The configured Java does not work. Pick another Java in Settings.")
+		} else if cfgInfo.Major != required {
+			// An exact-major install beats a newer configured default
+			// when one exists (old LWJGL2 natives only load on JDK 8);
+			// the newer Java stays when no exact install is present.
+			if found, scanErr := launchJavaCandidates(s.DataRoot, s.Defaults); scanErr == nil {
+				if p := preferExactJavaPath(*cfgInfo, inst.MCVersion, found); p != javaPath {
+					if s.Logger != nil {
+						s.Logger.Warn("prefer exact Java major over configured default", "instanceId", id, "configured", javaPath, "selected", p)
+					}
+					javaPath = p
+				}
+			}
 		}
 	} else {
 		found, scanErr := launchJavaCandidates(s.DataRoot, s.Defaults)

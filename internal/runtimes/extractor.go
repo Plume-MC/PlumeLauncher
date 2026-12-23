@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -78,13 +79,18 @@ func extractTarGz(archivePath string, destDir string) error {
 			continue
 		}
 
-		// Temurin uses symlinks for duplicate legal notices. They are not needed
-		// at runtime, so skip those metadata entries instead of creating links.
+		// Temurin uses symlinks for duplicate legal notices (skipped
+		// below) and, in JDK 8, relative locale links such as man/ja.
+		// Relative links resolving inside the destination are safe to
+		// create; anything escaping the root still fails extraction.
 		if header.Typeflag == tar.TypeSymlink || os.FileMode(header.Mode)&os.ModeSymlink != 0 {
 			if isJDKLegalSymlink(stripped) {
 				continue
 			}
-			return fmt.Errorf("symlink mode not allowed: %s", name)
+			if err := createSafeSymlink(destDir, stripped, header.Linkname); err != nil {
+				return fmt.Errorf("symlink not allowed: %s: %w", name, err)
+			}
+			continue
 		}
 
 		// Reject hardlinks
@@ -152,12 +158,24 @@ func extractZip(archivePath string, destDir string) error {
 			continue
 		}
 
-		// See the tar extractor for why legal-document symlinks are skipped.
+		// See the tar extractor for symlink handling.
 		if f.Mode()&os.ModeSymlink != 0 {
 			if isJDKLegalSymlink(stripped) {
 				continue
 			}
-			return fmt.Errorf("symlink entry not allowed: %s", name)
+			rc, err := f.Open()
+			if err != nil {
+				return err
+			}
+			target, err := io.ReadAll(io.LimitReader(rc, 4096))
+			rc.Close()
+			if err != nil {
+				return err
+			}
+			if err := createSafeSymlink(destDir, stripped, strings.TrimSpace(string(target))); err != nil {
+				return fmt.Errorf("symlink not allowed: %s: %w", name, err)
+			}
+			continue
 		}
 
 		// Size check
@@ -214,4 +232,32 @@ func stripTopLevelDir(name string) string {
 		return ""
 	}
 	return name[idx+1:]
+}
+
+// createSafeSymlink creates a relative symlink whose target resolves
+// inside destDir. Absolute targets and targets escaping the root are
+// rejected; legal-notice links never reach here (skipped by callers).
+func createSafeSymlink(destDir, stripped, linkname string) error {
+	linkname = filepath.ToSlash(strings.TrimSpace(linkname))
+	if linkname == "" || path.IsAbs(linkname) || filepath.IsAbs(linkname) {
+		return fmt.Errorf("absolute symlink target")
+	}
+	target := path.Clean(path.Join(path.Dir(stripped), linkname))
+	if target == ".." || strings.HasPrefix(target, "../") {
+		return fmt.Errorf("symlink escapes destination")
+	}
+	if target != "." {
+		if _, err := security.ResolveUnderRoot(destDir, target); err != nil {
+			return err
+		}
+	}
+	destPath, err := security.ResolveUnderRoot(destDir, stripped)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(destPath), 0o755); err != nil {
+		return err
+	}
+	_ = os.Remove(destPath)
+	return os.Symlink(linkname, destPath)
 }

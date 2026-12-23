@@ -66,6 +66,11 @@ type Instance struct {
 	Settings      Settings      `json:"settings"`
 	CreatedAt     time.Time     `json:"createdAt"`
 	UpdatedAt     time.Time     `json:"updatedAt"`
+	// IconPath is the annex A-4 custom icon file name, omitted when unset.
+	IconPath string `json:"iconPath,omitempty"`
+	// LastPlayedAt and PlaytimeSeconds are annex A-1, omitted when never played.
+	LastPlayedAt    *time.Time `json:"lastPlayedAt,omitempty"`
+	PlaytimeSeconds int64      `json:"playtimeSeconds,omitempty"`
 }
 
 // LoaderType identifies the mod loader.

@@ -58,21 +58,21 @@ func (s *HomeService) InstallInstance(id string) error {
 		return s.cancelInstall(id, op, inst.State)
 	}
 	if len(remaining) == 0 {
-		if err := transitionInstanceState(s.App, s.Instances, id, instances.StateVerifying, op.ID); err != nil {
+		if err := transitionInstanceState(s.Events, s.Instances, id, instances.StateVerifying, op.ID); err != nil {
 			return err
 		}
-		if err := transitionInstanceState(s.App, s.Instances, id, instances.StateReady, op.ID); err != nil {
+		if err := transitionInstanceState(s.Events, s.Instances, id, instances.StateReady, op.ID); err != nil {
 			return err
 		}
-		emit(s.App, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "completed", FileProgress: len(plan.Artifacts), TotalFiles: len(plan.Artifacts)})
+		emit(s.Events, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "completed", FileProgress: len(plan.Artifacts), TotalFiles: len(plan.Artifacts)})
 		s.Registry.Complete(id)
 		return nil
 	}
 	plan.Artifacts = remaining
-	if err := transitionInstanceState(s.App, s.Instances, id, instances.StatePlanning, op.ID); err != nil {
+	if err := transitionInstanceState(s.Events, s.Instances, id, instances.StatePlanning, op.ID); err != nil {
 		return err
 	}
-	if err := transitionInstanceState(s.App, s.Instances, id, instances.StateDownloading, op.ID); err != nil {
+	if err := transitionInstanceState(s.Events, s.Instances, id, instances.StateDownloading, op.ID); err != nil {
 		return err
 	}
 	if err := op.CancelContext.Err(); err != nil {
@@ -83,7 +83,7 @@ func (s *HomeService) InstallInstance(id string) error {
 	for _, artifact := range plan.Artifacts {
 		totalBytes += artifact.Size
 	}
-	emit(s.App, EventDownloadProgress, DownloadProgressEvent{
+	emit(s.Events, EventDownloadProgress, DownloadProgressEvent{
 		OperationID: op.ID, InstanceID: id, Status: "downloading",
 		TotalFiles: len(plan.Artifacts), TotalBytes: totalBytes,
 	})
@@ -95,7 +95,7 @@ func (s *HomeService) InstallInstance(id string) error {
 			select {
 			case <-ticker.C:
 				snapshot := orch.Progress()
-				emit(s.App, EventDownloadProgress, DownloadProgressEvent{
+				emit(s.Events, EventDownloadProgress, DownloadProgressEvent{
 					OperationID: op.ID, InstanceID: id, Status: "downloading",
 					FileProgress: snapshot.CompletedFiles, TotalFiles: snapshot.TotalFiles,
 					ByteProgress: snapshot.CompletedBytes, TotalBytes: snapshot.TotalBytes,
@@ -114,20 +114,20 @@ func (s *HomeService) InstallInstance(id string) error {
 		if errors.Is(err, context.Canceled) || s.Registry.Get(id).Status == instances.OpStatusCancelled {
 			return s.cancelInstall(id, op, inst.State)
 		}
-		emit(s.App, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "failed", Error: err.Error()})
-		_ = transitionInstanceState(s.App, s.Instances, id, instances.StateFailed, op.ID)
+		emit(s.Events, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "failed", Error: err.Error()})
+		_ = transitionInstanceState(s.Events, s.Instances, id, instances.StateFailed, op.ID)
 		return NewIntegrityError("Unable to download game files. Check your connection and try again.")
 	}
 	if err := op.CancelContext.Err(); err != nil {
 		return s.cancelInstall(id, op, inst.State)
 	}
-	if err := transitionInstanceState(s.App, s.Instances, id, instances.StateVerifying, op.ID); err != nil {
+	if err := transitionInstanceState(s.Events, s.Instances, id, instances.StateVerifying, op.ID); err != nil {
 		return err
 	}
-	if err := transitionInstanceState(s.App, s.Instances, id, instances.StateReady, op.ID); err != nil {
+	if err := transitionInstanceState(s.Events, s.Instances, id, instances.StateReady, op.ID); err != nil {
 		return err
 	}
-	emit(s.App, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "completed", FileProgress: len(plan.Artifacts), TotalFiles: len(plan.Artifacts)})
+	emit(s.Events, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "completed", FileProgress: len(plan.Artifacts), TotalFiles: len(plan.Artifacts)})
 	s.Registry.Complete(id)
 	if s.Logger != nil {
 		s.Logger.Info("install_completed", "instanceId", id, "operationId", op.ID)
@@ -183,10 +183,10 @@ func (s *HomeService) ensureArtifacts(id string, inst *instances.Instance, plan 
 		}
 	}
 	if inst.State == instances.StateCrashed {
-		if err := transitionInstanceState(s.App, s.Instances, id, instances.StateVerifying, ""); err != nil {
+		if err := transitionInstanceState(s.Events, s.Instances, id, instances.StateVerifying, ""); err != nil {
 			return err
 		}
-		return transitionInstanceState(s.App, s.Instances, id, instances.StateReady, "")
+		return transitionInstanceState(s.Events, s.Instances, id, instances.StateReady, "")
 	}
 	return nil
 }
@@ -210,21 +210,21 @@ func (s *HomeService) repairArtifacts(id string, inst *instances.Instance, plan 
 		}
 	}
 	if inst.State == instances.StateFailed || inst.State == instances.StateCrashed {
-		if err := transitionInstanceState(s.App, s.Instances, id, instances.StatePlanning, op.ID); err != nil {
+		if err := transitionInstanceState(s.Events, s.Instances, id, instances.StatePlanning, op.ID); err != nil {
 			return err
 		}
-		if err := transitionInstanceState(s.App, s.Instances, id, instances.StateDownloading, op.ID); err != nil {
+		if err := transitionInstanceState(s.Events, s.Instances, id, instances.StateDownloading, op.ID); err != nil {
 			return err
 		}
 	}
-	emit(s.App, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "repairing", TotalFiles: len(plan.Artifacts)})
+	emit(s.Events, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "repairing", TotalFiles: len(plan.Artifacts)})
 	if err := downloader.RepairPlan(op.CancelContext, s.DataRoot, plan); err != nil {
 		if errors.Is(err, context.Canceled) || s.Registry.Get(id).Status == instances.OpStatusCancelled {
 			return s.cancelRepair(id, op, inst.State)
 		}
-		emit(s.App, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "failed", Error: err.Error()})
+		emit(s.Events, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "failed", Error: err.Error()})
 		if inst.State == instances.StateFailed || inst.State == instances.StateCrashed {
-			_ = transitionInstanceState(s.App, s.Instances, id, instances.StateFailed, op.ID)
+			_ = transitionInstanceState(s.Events, s.Instances, id, instances.StateFailed, op.ID)
 		}
 		return NewIntegrityError("Unable to repair game files. Check your connection and try again.")
 	}
@@ -232,29 +232,29 @@ func (s *HomeService) repairArtifacts(id string, inst *instances.Instance, plan 
 		return s.cancelRepair(id, op, inst.State)
 	}
 	if inst.State == instances.StateFailed || inst.State == instances.StateCrashed {
-		if err := transitionInstanceState(s.App, s.Instances, id, instances.StateVerifying, op.ID); err != nil {
+		if err := transitionInstanceState(s.Events, s.Instances, id, instances.StateVerifying, op.ID); err != nil {
 			return err
 		}
-		if err := transitionInstanceState(s.App, s.Instances, id, instances.StateReady, op.ID); err != nil {
+		if err := transitionInstanceState(s.Events, s.Instances, id, instances.StateReady, op.ID); err != nil {
 			return err
 		}
 	}
 	s.Registry.Complete(id)
-	emit(s.App, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "completed", FileProgress: len(plan.Artifacts), TotalFiles: len(plan.Artifacts)})
+	emit(s.Events, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "completed", FileProgress: len(plan.Artifacts), TotalFiles: len(plan.Artifacts)})
 	return nil
 }
 
 func (s *HomeService) cancelInstall(id string, op *instances.Operation, previous instances.InstanceState) error {
-	_ = transitionInstanceState(s.App, s.Instances, id, previous, op.ID)
-	emit(s.App, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "cancelled"})
+	_ = transitionInstanceState(s.Events, s.Instances, id, previous, op.ID)
+	emit(s.Events, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "cancelled"})
 	return NewCancelledError("Install cancelled.")
 }
 
 func (s *HomeService) cancelRepair(id string, op *instances.Operation, previous instances.InstanceState) error {
 	if previous == instances.StateFailed || previous == instances.StateCrashed {
-		_ = transitionInstanceState(s.App, s.Instances, id, previous, op.ID)
+		_ = transitionInstanceState(s.Events, s.Instances, id, previous, op.ID)
 	}
-	emit(s.App, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "cancelled"})
+	emit(s.Events, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "cancelled"})
 	return NewCancelledError("Repair cancelled.")
 }
 
