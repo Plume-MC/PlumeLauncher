@@ -102,7 +102,29 @@ func TestOpenSkinCapeLoadErrorForOffline(t *testing.T) {
 	if a.Skin.Peek().LoadError == "" {
 		t.Fatalf("expected load error for offline account, state=%+v", a.Skin.Peek())
 	}
+	if a.Skin.Peek().Busy == "load" {
+		t.Fatal("offline load error must clear the loading state")
+	}
 	if !a.SkinOpen.Peek() {
 		t.Fatal("skin dialog must be open")
+	}
+}
+
+func TestSkinDialogShowsLoadingSkeletons(t *testing.T) {
+	a := appmodel.NewApp()
+	a.Skin.Set(appmodel.SkinState{
+		Open: true, UUID: "u1", Name: "Steve", Model: "classic", View: "front", Busy: "load",
+	})
+	a.SkinOpen.Set(true)
+	tt := ui.NewTester(func() { Dialog(a) }, 1280, 900)
+	tt.Frame()
+	if !tt.HasText("Loading your skin...") {
+		t.Errorf("missing skin loading label, texts %q", tt.Texts())
+	}
+	if tt.HasText("No capes yet") || tt.HasText("Skins you choose to keep") || tt.HasText("No custom skin yet") {
+		t.Errorf("empty states must not show while loading, texts %q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
 	}
 }

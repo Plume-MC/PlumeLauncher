@@ -111,6 +111,23 @@ func (s SkinState) previewCapeDirty() bool {
 	return s.CapeDirty && currentCapeID(s) != equippedCapeID(s)
 }
 
+// skinLoadErrorMessage maps profile-load failures without leaking codes.
+func skinLoadErrorMessage(err error) string {
+	if err == nil {
+		return ""
+	}
+	var se *services.ServiceError
+	if errors.As(err, &se) {
+		if se.Code == services.ErrCodeValidation && se.Message != "" {
+			return se.Message
+		}
+		if se.Message != "" && se.Code == services.ErrCodeNotFound {
+			return se.Message
+		}
+	}
+	return "Could not load your Minecraft profile. Check your connection and try again."
+}
+
 // skinErrorMessage maps service errors to friendly, user-facing copy.
 func skinErrorMessage(err error) string {
 	if err == nil {
@@ -178,9 +195,12 @@ func (a *App) OpenSkinCape(uuid, name string) {
 		appearance, err := a.Skins.GetProfileAppearance(uuid)
 		a.post(func() {
 			a.Skin.Update(func(s SkinState) SkinState {
-				s.Busy = ""
+				if s.UUID != uuid {
+					return s
+				}
 				if err != nil {
-					s.LoadError = err.Error()
+					s.Busy = ""
+					s.LoadError = skinLoadErrorMessage(err)
 					if local != nil {
 						s.Appearance = &services.Appearance{LocalSkins: local}
 					}
@@ -198,6 +218,8 @@ func (a *App) OpenSkinCape(uuid, name string) {
 							s.Model = "classic"
 						}
 					}
+				} else {
+					s.Busy = ""
 				}
 				return s
 			})
@@ -315,41 +337,68 @@ func skinModelFor(rgba *image.RGBA, slim bool) (*skinrender.Model, *ui.Bitmap) {
 	return model, ui.NewBitmap(model.Atlas128())
 }
 
-func (a *App) loadSkinPreview(uuid string) {
-	if a.Accounts == nil {
-		return
-	}
-	dataURL, err := a.Accounts.GetAccountSkin(uuid)
-	if err != nil || dataURL == "" {
-		return
-	}
-	png, derr := decodeSkinDataURL(dataURL)
-	if derr != nil || len(png) == 0 {
-		return
-	}
-	bmp, derr := ui.DecodeBitmap(png)
-	if derr != nil {
-		return
-	}
+func (a *App) finishSkinLoad(uuid string) {
 	a.post(func() {
 		a.Skin.Update(func(s SkinState) SkinState {
-			if s.UUID != uuid || s.Draft {
-				return s
-			}
-			s.Preview = bmp.Pixelated()
-			s.PreviewVer++
-			s.ActivePNG = append([]byte(nil), png...)
-			if rgba := decodeSkinRGBA(png); rgba != nil {
-				slim := skinrender.DetectSlim(rgba)
-				if s.SkinModel != nil {
-					slim = s.Model == "slim"
-				}
-				s.SkinModel, _ = skinModelFor(rgba, slim)
-				s.applyCape()
+			if s.UUID == uuid && s.Busy == "load" {
+				s.Busy = ""
 			}
 			return s
 		})
 	})
+}
+
+func (a *App) loadSkinPreview(uuid string) {
+	go func() {
+		if a.Accounts == nil {
+			a.finishSkinLoad(uuid)
+			return
+		}
+		dataURL, err := a.Accounts.GetAccountSkin(uuid)
+		if err != nil || dataURL == "" {
+			a.finishSkinLoad(uuid)
+			return
+		}
+		png, derr := decodeSkinDataURL(dataURL)
+		if derr != nil || len(png) == 0 {
+			a.finishSkinLoad(uuid)
+			return
+		}
+		bmp, derr := ui.DecodeBitmap(png)
+		if derr != nil {
+			a.finishSkinLoad(uuid)
+			return
+		}
+		rgba := decodeSkinRGBA(png)
+		a.post(func() {
+			a.Skin.Update(func(s SkinState) SkinState {
+				if s.UUID != uuid {
+					return s
+				}
+				if s.Draft {
+					if s.Busy == "load" {
+						s.Busy = ""
+					}
+					return s
+				}
+				s.Preview = bmp.Pixelated()
+				s.PreviewVer++
+				s.ActivePNG = append([]byte(nil), png...)
+				if rgba != nil {
+					slim := skinrender.DetectSlim(rgba)
+					if s.SkinModel != nil {
+						slim = s.Model == "slim"
+					}
+					s.SkinModel, _ = skinModelFor(rgba, slim)
+					s.applyCape()
+				}
+				if s.Busy == "load" {
+					s.Busy = ""
+				}
+				return s
+			})
+		})
+	}()
 }
 
 func (a *App) loadCapeImages(appearance *services.Appearance) {

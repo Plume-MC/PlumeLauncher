@@ -260,7 +260,7 @@ func stage(a *appmodel.App, st appmodel.SkinState) {
 					ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)).Draw(drawSkin3D(cur, start))
 				})
 			} else if st.Busy == "load" {
-				ui.Box().Style(s.Width(96), s.Height(180), s.Radius(12), s.Background(s.Palette.SurfaceHover))
+				skinLoadingStage()
 			} else {
 				ui.Text("No custom skin yet. Upload one to get started.").Style(s.Of(s.FontSize(14), s.TextColor(s.Palette.TextMuted), s.TextAlign(s.Center), s.MaxLines(3)))
 			}
@@ -291,6 +291,29 @@ func stage(a *appmodel.App, st appmodel.SkinState) {
 				return a.Skin.Get().WriteBusy()
 			}).OnClick(func() { a.ResetSkinNF() })
 		}
+	})
+}
+
+func loadingBlock(w, h, radius float32) ui.Element {
+	return ui.Box().Style(s.Width(w), s.Height(h), s.Radius(radius), s.Background(s.Palette.SurfaceHover))
+}
+
+func skinLoadingStage() ui.Element {
+	return ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		ui.Column().Style(s.Gap(16), s.Align(s.Center)).Children(func() {
+			ui.Column().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+				loadingBlock(54, 54, 10)
+				loadingBlock(84, 76, 12)
+				ui.Row().Style(s.Gap(8)).Children(func() {
+					loadingBlock(38, 44, 8)
+					loadingBlock(38, 44, 8)
+				})
+			})
+			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+				ui.Spinner().Label("Loading skin")
+				ui.Text("Loading your skin...").Style(stageMeta)
+			})
+		})
 	})
 }
 
@@ -364,6 +387,14 @@ func pickSkinFile(a *appmodel.App) {
 func capesSection(a *appmodel.App, st appmodel.SkinState) {
 	ui.Column().Style(section).Children(func() {
 		ui.Text("Capes").Style(sectionTtl)
+		if st.Busy == "load" && st.Appearance == nil {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+				for range 3 {
+					loadingBlock(96, 116, 14)
+				}
+			})
+			return
+		}
 		if st.Appearance == nil || st.Appearance.Profile == nil || len(st.Appearance.Profile.Capes) == 0 {
 			ui.Box().Style(emptyBox).Children(func() {
 				ui.Text("No capes yet. Capes you own from Minecraft will appear here.").Style(noteSt)
@@ -454,6 +485,14 @@ func savedSection(a *appmodel.App, st appmodel.SkinState) {
 				}).OnClick(func() { a.BackupSkin() })
 			})
 		})
+		if st.Busy == "load" && st.Appearance == nil {
+			ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+				for range 2 {
+					ui.Box().Style(s.Width(s.Fill), s.Height(68), s.Radius(12), s.Background(s.Palette.SurfaceHover))
+				}
+			})
+			return
+		}
 		if st.Appearance == nil || len(st.Appearance.LocalSkins) == 0 {
 			ui.Box().Style(emptyBox).Children(func() {
 				ui.Text("Skins you choose to keep will live here. Previews are never saved automatically.").Style(noteSt)
