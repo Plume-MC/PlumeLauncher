@@ -205,17 +205,17 @@ func TestCancelNotFoundClearsStaleDownload(t *testing.T) {
 	a.Home = &services.HomeService{Registry: instances.NewRegistry(), Instances: instances.NewManager(t.TempDir(), instances.DefaultLauncherDefaults())}
 	a.Apply(services.Event{Name: services.EventDownloadProgress, Data: services.DownloadProgressEvent{InstanceID: "i1", Status: "downloading"}})
 	done := make(chan struct{})
-	var gotMsg string
-	var gotErr bool
-	a.RunAction("i1", ActionCancel, func(fn func()) { fn(); close(done) }, func(msg string, isErr bool) {
-		gotMsg, gotErr = msg, isErr
+	var gotTitle, gotDesc string
+	var gotKind ToastKind
+	a.RunAction("i1", ActionCancel, func(fn func()) { fn(); close(done) }, func(title, desc string, kind ToastKind) {
+		gotTitle, gotDesc, gotKind = title, desc, kind
 	})
 	<-done
 	if a.Activity.Peek().Download != nil {
 		t.Fatal("stale download card must be cleared after NOT_FOUND cancel")
 	}
-	if gotErr || gotMsg != "That task already finished." {
-		t.Fatalf("toast = %q err=%v", gotMsg, gotErr)
+	if gotTitle != "That task already finished." || gotKind != ToastInfo {
+		t.Fatalf("toast = %q/%q/%v", gotTitle, gotDesc, gotKind)
 	}
 	if !a.Activity.Peek().PanelOpen {
 		// Panel state untouched; this assertion documents that no raw error opened anything.

@@ -36,17 +36,7 @@ func runAction(a *appmodel.App, id string, act appmodel.Action) {
 		}
 		fn()
 	}
-	var sink appmodel.ToastSink
-	if c != nil {
-		sink = func(msg string, isErr bool) {
-			if isErr {
-				c.AddToast(ui.Toast{Title: msg, Type: "error", Timeout: 6e9})
-			} else {
-				c.Toast(msg)
-			}
-		}
-	}
-	a.RunAction(id, act, post, sink)
+	a.RunAction(id, act, post, appmodel.ToastSinkFor(c))
 }
 
 func cardActionText(st instances.InstanceState) string {

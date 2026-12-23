@@ -29,6 +29,7 @@ var (
 // and the activity panel floating over the content when open. Screens
 // swap inside the slot; the shell never remounts.
 func View(a *appmodel.App) {
+	primitives.ToastViewport()
 	ui.DynamicOn(func() bool { return a.Setup.Get().Active }, func(setupActive bool) {
 		if setupActive {
 			setup.Wizard(a)

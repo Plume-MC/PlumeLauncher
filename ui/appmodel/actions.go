@@ -3,8 +3,11 @@ package appmodel
 import (
 	"errors"
 	"strings"
+	"time"
 
 	"plumelauncher/internal/services"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // Action names the card actions the library can trigger.
@@ -19,9 +22,57 @@ const (
 	ActionRepair  Action = "repair"
 )
 
+// ToastKind selects the icon and tone of a window toast.
+type ToastKind string
+
+const (
+	ToastSuccess ToastKind = "success"
+	ToastInfo    ToastKind = "info"
+	ToastWarning ToastKind = "warning"
+	ToastError   ToastKind = "error"
+)
+
 // ToastSink lets the model report action outcomes without importing the
-// UI: the shell wires it to Context.Toast (or AddToast for errors).
-type ToastSink func(message string, isError bool)
+// UI: the view wires it to a window toast.
+type ToastSink func(title, description string, kind ToastKind)
+
+// ToastSinkFor builds a ToastSink for the given window context. The
+// context must be captured while a handler or view runs, not in a
+// goroutine.
+func ToastSinkFor(c *ui.Context) ToastSink {
+	if c == nil {
+		return nil
+	}
+	return func(title, description string, kind ToastKind) {
+		timeout := 4 * time.Second
+		if kind == ToastError || kind == ToastWarning {
+			timeout = 6 * time.Second
+		}
+		c.AddToast(ui.Toast{Title: title, Description: description, Type: string(kind), Timeout: timeout})
+	}
+}
+
+// actionErrorMessage turns a service error into a short, human line.
+func actionErrorMessage(err error) string {
+	if err == nil {
+		return ""
+	}
+	var se *services.ServiceError
+	if errors.As(err, &se) {
+		switch se.Code {
+		case services.ErrCodeConflict:
+			return "Minecraft is asking us to slow down a little. Wait a moment, then try again."
+		case services.ErrCodeNotFound:
+			return "That task already finished."
+		case services.ErrCodeCancelled:
+			return "The task was cancelled."
+		}
+		if se.Message != "" {
+			return se.Message
+		}
+	}
+	return "Something went wrong talking to Minecraft. Check your connection and try again."
+}
 
 // RunAction performs a card action against HomeService off the UI
 // thread, folding the outcome into the model and a toast. The service
@@ -74,29 +125,32 @@ func (a *App) RunAction(id string, act Action, post func(func()), toast ToastSin
 						}
 					})
 					if toast != nil {
-						toast("That task already finished.", false)
+						toast("That task already finished.", "", ToastInfo)
 					}
 					return
 				}
-				msg := label + " failed"
 				if strings.Contains(strings.ToLower(err.Error()), "cancel") {
-					msg = label + " cancelled"
+					if toast != nil {
+						toast(label+" cancelled", "The task was stopped.", ToastInfo)
+					}
+					return
 				}
 				if toast != nil {
-					toast(msg+": "+err.Error(), true)
+					toast(label+" failed", actionErrorMessage(err), ToastError)
 				}
 				return
 			}
 			if toast != nil {
 				switch act {
 				case ActionCancel:
-					toast("Cancellation requested", false)
+					// The cancelled operation reports its own outcome, so a
+					// request toast here would double up for one activity.
 				case ActionPlay:
-					toast("Launch started", false)
+					toast("Launch started", "", ToastSuccess)
 				case ActionStop:
-					toast("Stop requested", false)
+					toast("Stop requested", "", ToastInfo)
 				default:
-					toast(label+" started", false)
+					toast(label+" started", "", ToastSuccess)
 				}
 			}
 		}
