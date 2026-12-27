@@ -13,11 +13,13 @@ import (
 )
 
 var (
-	topBar     = s.Of(s.Width(s.Fill), s.Height(60), s.Padding(8, 20), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Background(theme.Sidebar))
-	brandRow   = s.Of(s.Gap(12), s.Align(s.Center))
+	topBar     = s.Of(s.Width(s.Fill), s.Height(60), s.Padding(0, 0, 0, 20), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Background(theme.Sidebar))
+	brandRow   = s.Of(s.Gap(12), s.Align(s.Center), s.Padding(8, 0))
 	brandText  = s.Of(s.FontSize(16), s.FontWeight(s.Bold))
-	actionRow  = s.Of(s.Gap(8), s.Align(s.Center))
+	actionRow  = s.Of(s.Gap(8), s.Align(s.Center), s.Padding(8, 12, 8, 0))
 	topIconBtn = s.Of(s.Width(40), s.Height(40))
+	winBtn     = s.Of(s.Width(46), s.Height(60), s.Radius(0), s.Padding(0), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.Palette.SurfaceHover)), s.Pressed(s.Background(s.Palette.SurfacePressed)))
+	winClose   = s.Of(s.Width(46), s.Height(60), s.Radius(0), s.Padding(0), s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(s.Palette.Danger), s.TextColor(theme.OnBanner)), s.Pressed(s.Background(s.Palette.Danger)))
 	accLayout  = s.Of(s.Height(44), s.Padding(4, 12), s.Radius(10), s.Gap(10))
 	signInAv   = s.Of(s.Width(38), s.Height(38), s.Radius(19), s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.SurfacePressed))
 )
@@ -26,23 +28,53 @@ var (
 // Sign in, activity, and settings actions on the right. Phase 4 keeps
 // the actions inert (dialogs arrive in later phases).
 func TopBar(a *appmodel.App) {
-	ui.Row().Style(topBar).Children(func() {
+	ui.Row().Style(topBar).DragWindow().Children(func() {
 		ui.Row().Style(brandRow).Children(func() {
 			ui.Image(assets.PlumeMark()).Style(s.Width(30), s.Height(30), s.Radius(8))
 			ui.Text("Plume Launcher").Style(brandText)
 		})
-		ui.Row().Style(actionRow).Children(func() {
-			accButton(a)
-			primitives.IconButton("Toggle activity panel", func() {
-				ui.Icon(assets.Icon("layout-sidebar-right")).Style(s.Width(18), s.Height(18))
-				ui.Show(func() bool { return activityCount(a) > 0 }, func() {
-					ui.Textf("%d", ui.NewMemoFunc(func() int { return activityCount(a) }, func(x, y int) bool { return x == y })).Style(s.FontSize(10), s.FontWeight(s.Bold), s.TextColor(theme.AccentForeground))
-				})
-			}).Style(topIconBtn).OnClick(func() { a.ToggleActivityPanel() })
-			primitives.IconButton("Open settings", func() {
-				ui.Icon(assets.Icon("settings")).Style(s.Width(18), s.Height(18))
-			}).Style(topIconBtn).OnClick(func() { a.OpenSettings() })
+		ui.Row().Style(s.Align(s.Center)).Children(func() {
+			ui.Row().Style(actionRow).Children(func() {
+				accButton(a)
+				primitives.IconButton("Toggle activity panel", func() {
+					ui.Icon(assets.Icon("layout-sidebar-right")).Style(s.Width(18), s.Height(18))
+					ui.Show(func() bool { return activityCount(a) > 0 }, func() {
+						ui.Textf("%d", ui.NewMemoFunc(func() int { return activityCount(a) }, func(x, y int) bool { return x == y })).Style(s.FontSize(10), s.FontWeight(s.Bold), s.TextColor(theme.AccentForeground))
+					})
+				}).Style(topIconBtn).OnClick(func() { a.ToggleActivityPanel() })
+				primitives.IconButton("Open settings", func() {
+					ui.Icon(assets.Icon("settings")).Style(s.Width(18), s.Height(18))
+				}).Style(topIconBtn).OnClick(func() { a.OpenSettings() })
+			})
+			WindowControls(a)
 		})
+	})
+}
+
+// WindowControls are the caption buttons drawn in place of the hidden system ones.
+func WindowControls(a *appmodel.App) {
+	windowButton("Minimize window", "minus", false, a.MinimizeWindow)
+	ui.DynamicOn(func() bool { return a.Maximized.Get() }, func(maximized bool) {
+		if maximized {
+			windowButton("Restore window", "minimize", false, a.ToggleMaximizeWindow)
+			return
+		}
+		windowButton("Maximize window", "maximize", false, a.ToggleMaximizeWindow)
+	})
+	windowButton("Close window", "x", true, a.CloseWindow)
+}
+
+func windowButton(label, icon string, danger bool, fn func()) {
+	st := winBtn
+	if danger {
+		st = winClose
+	}
+	ui.ButtonBase().Label(label).BaseStyle(st).OnClick(func() {
+		if fn != nil {
+			fn()
+		}
+	}).Children(func() {
+		ui.Icon(assets.Icon(icon)).Style(s.Width(16), s.Height(16))
 	})
 }
 

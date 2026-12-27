@@ -62,6 +62,43 @@ func TestShellTogglesActivityPanelAndBadge(t *testing.T) {
 	}
 }
 
+func TestWindowControls(t *testing.T) {
+	a := appmodel.NewApp()
+	var min, toggle, close int
+	a.MinimizeWindow = func() { min++ }
+	a.ToggleMaximizeWindow = func() { toggle++ }
+	a.CloseWindow = func() { close++ }
+	tt := ui.NewTester(func() { View(a) }, 1600, 900)
+	if err := tt.Click("Minimize window"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("Restore window"); err != nil {
+		t.Fatal(err)
+	}
+	a.Maximized.Set(false)
+	tt.Frame()
+	if err := tt.Click("Maximize window"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("Close window"); err != nil {
+		t.Fatal(err)
+	}
+	if min != 1 || toggle != 2 || close != 1 {
+		t.Fatalf("min=%d toggle=%d close=%d", min, toggle, close)
+	}
+	a.StartSetup()
+	tt.Frame()
+	if err := tt.Click("Close window"); err != nil {
+		t.Fatal(err)
+	}
+	if close != 2 {
+		t.Fatalf("setup close=%d", close)
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}
+
 func TestShellSettingsAndSetupGate(t *testing.T) {
 	a := appmodel.NewApp()
 	tt := ui.NewTester(func() { View(a) }, 1600, 900)
