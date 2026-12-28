@@ -7,6 +7,10 @@ on:
       - 'dev/**'
       - 'release/**'
       - 'hotfix/**'
+      - 'feat/**'
+      - 'fix/**'
+      - 'docs/**'
+      - 'ui/**'
   pull_request:
     branches:
       - main
@@ -139,15 +143,13 @@ jobs:
             throw "Tag $env:GITHUB_REF_NAME does not match mygo.json version $version."
           }
 
-      - name: Build release candidate
-        run: go tool mygo build -platform windows/amd64
-
-      - name: Sign and verify executable
+      - name: Build and sign release candidate
         shell: pwsh
         env:
           WINDOWS_SIGNING_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_BASE64 }}
           WINDOWS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_PASSWORD }}
           WINDOWS_TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL }}
+          MYGO_WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_PASSWORD }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:WINDOWS_SIGNING_CERTIFICATE_BASE64) -or [string]::IsNullOrWhiteSpace($env:WINDOWS_SIGNING_CERTIFICATE_PASSWORD)) {
             throw "Windows signing certificate secrets are required."
@@ -155,13 +157,17 @@ jobs:
           $certificatePath = Join-Path $env:RUNNER_TEMP "plume-launcher-signing.pfx"
           try {
             [IO.File]::WriteAllBytes($certificatePath, [Convert]::FromBase64String($env:WINDOWS_SIGNING_CERTIFICATE_BASE64))
-            $timestampUrl = $env:WINDOWS_TIMESTAMP_URL
-            if ([string]::IsNullOrWhiteSpace($timestampUrl)) {
-              $timestampUrl = "http://timestamp.digicert.com"
+            $config = Get-Content mygo.json -Raw | ConvertFrom-Json
+            $windows = [pscustomobject]@{ certificate = $certificatePath }
+            if (-not [string]::IsNullOrWhiteSpace($env:WINDOWS_TIMESTAMP_URL)) {
+              $windows | Add-Member -NotePropertyName timestampUrl -NotePropertyValue $env:WINDOWS_TIMESTAMP_URL
             }
+            $config | Add-Member -NotePropertyName windows -NotePropertyValue $windows -Force
+            $config | ConvertTo-Json -Depth 10 | Set-Content mygo.json -Encoding utf8NoBOM
+            go tool mygo build -platform windows/amd64
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             $files = @("build/windows-amd64/Plume Launcher.exe") + @(Get-ChildItem "build/windows-amd64/plume-launcher-setup-*.exe" | ForEach-Object { $_.FullName })
             foreach ($file in $files) {
-              signtool sign /fd SHA256 /f $certificatePath /p $env:WINDOWS_SIGNING_CERTIFICATE_PASSWORD /tr $timestampUrl /td SHA256 $file
               signtool verify /pa /all /v $file
             }
           }
@@ -169,11 +175,16 @@ jobs:
             Remove-Item -Force -ErrorAction SilentlyContinue $certificatePath
           }
 
-      - name: Upload signed executable and setup
+      - name: Package signed portable zip
+        shell: pwsh
+        run: ./scripts/package-windows-portable.ps1
+
+      - name: Upload signed executable, setup, and portable zip
         uses: actions/upload-artifact@v4
         with:
           name: plume-launcher-windows-amd64-signed
           path: |
             build/windows-amd64/Plume Launcher.exe
             build/windows-amd64/plume-launcher-setup-*.exe
+            build/windows-amd64/plume-launcher-*-windows-x86_64-portable.zip
 
