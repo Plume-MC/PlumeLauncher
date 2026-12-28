@@ -124,10 +124,11 @@ offline, with Microsoft, or with Ely.by before finishing setup.
 | Platform | Requirements | Distribution |
 | --- | --- | --- |
 | Linux (x86-64) | GTK 4.14 or later | AppImage, portable tarball, DEB, RPM, and Arch package |
-| Windows 10 and later (x86-64) | No additional runtime | Portable executable |
+| Windows 10 and later (x86-64) | No additional runtime | Installer and portable executable |
 
 Linux packages depend on GTK 4.14 or later and do not require WebKitGTK.
-Windows builds are portable executables and need no WebView2 runtime.
+Windows builds ship as an installer and a portable executable, and need no
+WebView2 runtime.
 
 ## Installation
 
@@ -183,9 +184,15 @@ sha256sum -c SHA256SUMS
 
 ### Windows
 
-Run the downloaded `.exe` portable executable. Unsigned builds may trigger
-Windows SmartScreen; signed builds are produced from the `windows-signed-release`
-workflow dispatch with the repository signing secrets.
+Run `plume-launcher-setup-*.exe` to install Plume Launcher for the current
+user, or run `Plume Launcher.exe` directly as a portable executable. The
+installer keeps program files in `%LOCALAPPDATA%\Programs\Plume Launcher`
+and game data in `%LOCALAPPDATA%\PlumeLauncher`; uninstalling removes the
+program and leaves game data in place.
+
+Unsigned builds may trigger Windows SmartScreen; signed builds are produced
+from the `windows-signed-release` workflow dispatch with the repository
+signing secrets.
 
 ### First launch
 
@@ -200,11 +207,15 @@ Default data locations:
 
 ### Portable mode
 
-To keep data beside the application instead, create an empty file named
-`portable.txt` next to the executable and restart the launcher. The settings
-screen shows a portable-mode notice while it is active. Move the app folder to
-relocate everything together. Keep the folder somewhere writable; a system
-program folder is not a good portable location.
+Download `plume-launcher-*-windows-x86_64-portable.zip` and extract it to a
+writable folder. The zip contains the launcher, `icon.png`, `LICENSE`, and
+`portable.txt`, which makes the launcher keep accounts, instances, and game
+files in the same folder. Move or delete the whole folder to relocate or
+remove everything. A system program folder is not a good portable location.
+
+For the portable `.exe` alone, create an empty file named `portable.txt` next
+to it and restart the launcher. The settings screen shows a portable-mode
+notice while it is active.
 
 Explicit overrides still win: a custom path argument beats `PLUME_DATA_ROOT`,
 which beats portable mode, which beats a saved data root. Signed-in sessions
@@ -253,7 +264,8 @@ Platform packaging targets:
 make linux          # .deb, .rpm, PKGBUILD, AppImage, and install archive
 make package-linux  # same, plus the portable x86_64 tarball and SHA256SUMS
 make arch           # build .pkg.tar.zst with makepkg (Arch host)
-make windows        # portable Windows executable
+make windows        # portable Windows executable + NSIS setup
+make package-windows # setup + portable zip
 make all            # Linux and Windows portable builds
 make checksums      # write build/SHA256SUMS for built artifacts
 ```
@@ -276,7 +288,12 @@ Linux builds produce:
 - `plume-launcher-<version>-linux-x86_64.tar.gz` portable tarball
 - `SHA256SUMS` for the Linux artifacts
 
-Windows portable builds produce `build/windows-amd64/Plume Launcher.exe`.
+Windows builds produce `build/windows-amd64/Plume Launcher.exe` and
+`build/windows-amd64/plume-launcher-setup-<version>-amd64.exe`.
+`make package-windows` also writes
+`build/windows-amd64/plume-launcher-<version>-windows-x86_64-portable.zip`.
+On Linux, the setup is built only when `makensis` is installed; otherwise it
+is skipped.
 
 ## Troubleshooting
 

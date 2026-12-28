@@ -16,9 +16,15 @@ tasks:
       - go tool mygo build -skip-installer
 
   windows:
-    summary: Cross-builds the Windows portable .exe (also from Linux)
+    summary: Builds the Windows portable .exe and NSIS setup
     cmds:
-      - go tool mygo build -platform windows/amd64 -skip-installer
+      - go tool mygo build -platform windows/amd64
+
+  package-windows:
+    summary: Builds the Windows setup and portable zip
+    cmds:
+      - task: windows
+      - powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows-portable.ps1
 
   linux:
     summary: Builds Linux packages (.deb/.rpm/PKGBUILD/AppImage + tarball)

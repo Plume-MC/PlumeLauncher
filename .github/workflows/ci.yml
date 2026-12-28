@@ -99,14 +99,21 @@ jobs:
       - name: Run Go tests
         run: go test -p 1 -count=1 ./...
 
-      - name: Build portable Windows executable
-        run: go tool mygo build -platform windows/amd64 -skip-installer
+      - name: Build Windows executable and setup
+        run: go tool mygo build -platform windows/amd64
 
-      - name: Upload portable executable
+      - name: Package portable zip
+        shell: pwsh
+        run: ./scripts/package-windows-portable.ps1
+
+      - name: Upload Windows executable, setup, and portable zip
         uses: actions/upload-artifact@v4
         with:
           name: plume-launcher-windows-amd64
-          path: "build/windows-amd64/Plume Launcher.exe"
+          path: |
+            build/windows-amd64/Plume Launcher.exe
+            build/windows-amd64/plume-launcher-setup-*.exe
+            build/windows-amd64/plume-launcher-*-windows-x86_64-portable.zip
 
   windows-signed-release:
     if: github.event_name == 'workflow_dispatch'
@@ -133,7 +140,7 @@ jobs:
           }
 
       - name: Build release candidate
-        run: go tool mygo build -platform windows/amd64 -skip-installer
+        run: go tool mygo build -platform windows/amd64
 
       - name: Sign and verify executable
         shell: pwsh
@@ -152,16 +159,21 @@ jobs:
             if ([string]::IsNullOrWhiteSpace($timestampUrl)) {
               $timestampUrl = "http://timestamp.digicert.com"
             }
-            signtool sign /fd SHA256 /f $certificatePath /p $env:WINDOWS_SIGNING_CERTIFICATE_PASSWORD /tr $timestampUrl /td SHA256 "build/windows-amd64/Plume Launcher.exe"
-            signtool verify /pa /all /v "build/windows-amd64/Plume Launcher.exe"
+            $files = @("build/windows-amd64/Plume Launcher.exe") + @(Get-ChildItem "build/windows-amd64/plume-launcher-setup-*.exe" | ForEach-Object { $_.FullName })
+            foreach ($file in $files) {
+              signtool sign /fd SHA256 /f $certificatePath /p $env:WINDOWS_SIGNING_CERTIFICATE_PASSWORD /tr $timestampUrl /td SHA256 $file
+              signtool verify /pa /all /v $file
+            }
           }
           finally {
             Remove-Item -Force -ErrorAction SilentlyContinue $certificatePath
           }
 
-      - name: Upload signed executable
+      - name: Upload signed executable and setup
         uses: actions/upload-artifact@v4
         with:
           name: plume-launcher-windows-amd64-signed
-          path: "build/windows-amd64/Plume Launcher.exe"
+          path: |
+            build/windows-amd64/Plume Launcher.exe
+            build/windows-amd64/plume-launcher-setup-*.exe
 
