@@ -112,14 +112,22 @@ func parseLoader(value string) (instances.LoaderType, error) {
 }
 
 func (s *HomeService) resolveInstanceDetail(ctx context.Context, inst *instances.Instance) (*metadata.VersionDetail, error) {
+	return s.resolveInstanceDetailForJava(ctx, inst, 0)
+}
+
+// resolveInstanceDetailForJava resolves with a Java-major floor: when the
+// pinned loader bundle cannot run on javaMajor, the newest loader that can
+// is resolved instead (see metadata.ResolveFabricForJava). javaMajor <= 0
+// keeps the pinned loader exactly as before.
+func (s *HomeService) resolveInstanceDetailForJava(ctx context.Context, inst *instances.Instance, javaMajor int) (*metadata.VersionDetail, error) {
 	client := metadata.NewClient(s.DataRoot)
 	var detail *metadata.VersionDetail
 	var err error
 	switch inst.Loader {
 	case instances.LoaderFabric:
-		detail, err = client.ResolveFabric(ctx, inst.MCVersion, inst.LoaderVersion)
+		detail, err = client.ResolveFabricForJava(ctx, inst.MCVersion, inst.LoaderVersion, javaMajor)
 	case instances.LoaderQuilt:
-		detail, err = client.ResolveQuilt(ctx, inst.MCVersion, inst.LoaderVersion)
+		detail, err = client.ResolveQuiltForJava(ctx, inst.MCVersion, inst.LoaderVersion, javaMajor)
 	default:
 		detail, err = client.ResolveVersionChain(ctx, inst.MCVersion)
 	}

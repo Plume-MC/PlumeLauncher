@@ -71,6 +71,50 @@ func TestLaunchJavaCandidatesIncludesManaged(t *testing.T) {
 	t.Fatalf("managed JDK missing from candidates: %+v", candidates)
 }
 
+func TestLoaderVersionFromDetailID(t *testing.T) {
+	fabric := &instances.Instance{Loader: instances.LoaderFabric, MCVersion: "1.20.4", LoaderVersion: "0.15.11"}
+	if got := loaderVersionFromDetailID("fabric-loader-0.20.1-1.20.4", fabric); got != "0.20.1" {
+		t.Fatalf("fabric detail ID = %q, want 0.20.1", got)
+	}
+	if got := loaderVersionFromDetailID("fabric-loader-0.16.14-1.20.1", &instances.Instance{Loader: instances.LoaderFabric, MCVersion: "1.20.1"}); got != "0.16.14" {
+		t.Fatalf("fabric detail ID = %q, want 0.16.14", got)
+	}
+	quilt := &instances.Instance{Loader: instances.LoaderQuilt, MCVersion: "1.20.4"}
+	if got := loaderVersionFromDetailID("quilt-loader-0.27.0-beta.1-1.20.4", quilt); got != "0.27.0-beta.1" {
+		t.Fatalf("quilt detail ID = %q, want 0.27.0-beta.1", got)
+	}
+	vanilla := &instances.Instance{Loader: instances.LoaderVanilla, MCVersion: "1.20.4"}
+	if got := loaderVersionFromDetailID("1.20.4", vanilla); got != "" {
+		t.Fatalf("vanilla detail ID = %q, want empty", got)
+	}
+}
+
+func TestPersistEffectiveLoaderVersion(t *testing.T) {
+	dir := t.TempDir()
+	manager := instances.NewManager(dir, instances.DefaultLauncherDefaults())
+	inst, err := manager.CreateWithLoaderVersion("Pack", "1.20.4", instances.LoaderFabric, "0.15.11")
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := &HomeService{Instances: manager}
+	svc.persistEffectiveLoaderVersion(inst, "0.15.11")
+	got, err := manager.Get(inst.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.LoaderVersion != "0.15.11" {
+		t.Fatalf("same-version persist changed loader to %q", got.LoaderVersion)
+	}
+	svc.persistEffectiveLoaderVersion(inst, "0.20.1")
+	got, err = manager.Get(inst.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.LoaderVersion != "0.20.1" {
+		t.Fatalf("persisted loader = %q, want 0.20.1", got.LoaderVersion)
+	}
+}
+
 func TestLaunchRequiredMajorPrefersDetailJavaVersion(t *testing.T) {
 	loader := metadata.VersionDetail{ID: "fabric-loader-0.16.14-1.20.1"}
 	if got := launchRequiredMajor(loader, "1.20.1"); got != 17 {

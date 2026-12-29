@@ -257,18 +257,22 @@ func TestLoaderSupportsJavaByBundledASM(t *testing.T) {
 }
 
 func TestResolveFabricForJavaUpgradesPinnedLoader(t *testing.T) {
+	sha1Server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("0123456789abcdef0123456789abcdef01234567"))
+	}))
+	defer sha1Server.Close()
 	dir := t.TempDir()
 	old := loaderMetadata{
 		Loader: loaderArtifact{Version: "0.15.11", Maven: "net.fabricmc:fabric-loader:0.15.11", Stable: false},
 		LauncherMeta: loaderLauncherMeta{
-			Libraries: map[string][]loaderLibrary{"common": {{Name: "org.ow2.asm:asm:9.6", URL: "https://maven.fabricmc.net/"}}},
+			Libraries: map[string][]loaderLibrary{"common": {{Name: "org.ow2.asm:asm:9.6", URL: sha1Server.URL + "/"}}},
 			MainClass: loaderMainClass{Client: "net.fabricmc.loader.impl.launch.knot.KnotClient"},
 		},
 	}
 	newer := loaderMetadata{
 		Loader: loaderArtifact{Version: "0.20.1", Maven: "net.fabricmc:fabric-loader:0.20.1", Stable: true},
 		LauncherMeta: loaderLauncherMeta{
-			Libraries: map[string][]loaderLibrary{"common": {{Name: "org.ow2.asm:asm:9.10.1", URL: "https://maven.fabricmc.net/"}}},
+			Libraries: map[string][]loaderLibrary{"common": {{Name: "org.ow2.asm:asm:9.10.1", URL: sha1Server.URL + "/"}}},
 			MainClass: loaderMainClass{Client: "net.fabricmc.loader.impl.launch.knot.KnotClient"},
 		},
 	}
@@ -277,6 +281,11 @@ func TestResolveFabricForJavaUpgradesPinnedLoader(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "fabric-1.20.4.json"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// Seed the Mojang base version so ResolveVersionChain stays offline.
+	base := []byte(`{"id":"1.20.4","type":"release","mainClass":"net.minecraft.client.main.Main","assetIndex":{"id":"12","url":"https://example.invalid/index.json"}}`)
+	if err := os.WriteFile(filepath.Join(dir, "1.20.4.json"), base, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	client := NewClient(dir)

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"plumelauncher/internal/auth"
 	"plumelauncher/internal/instances"
@@ -27,6 +28,38 @@ func preferExactJavaPath(configured java.JavaInfo, mcVersion string, candidates 
 	return configured.Path
 }
 
+// loaderVersionFromDetailID extracts the effective loader version from a
+// resolved detail ID ("fabric-loader-0.20.1-1.20.4"); "" when the ID does
+// not carry one (e.g. vanilla version chains).
+func loaderVersionFromDetailID(detailID string, inst *instances.Instance) string {
+	v := strings.TrimPrefix(detailID, string(inst.Loader)+"-loader-")
+	if v == detailID {
+		return ""
+	}
+	if suffix := "-" + inst.MCVersion; strings.HasSuffix(v, suffix) {
+		v = strings.TrimSuffix(v, suffix)
+	}
+	return v
+}
+
+// persistEffectiveLoaderVersion records a launch-time loader upgrade so
+// later installs and launches converge on the version that was resolved.
+func (s *HomeService) persistEffectiveLoaderVersion(inst *instances.Instance, effective string) {
+	if effective == "" || effective == inst.LoaderVersion {
+		return
+	}
+	if s.Logger != nil {
+		s.Logger.Warn("loader upgraded for selected Java", "instanceId", inst.ID, "pinned", inst.LoaderVersion, "effective", effective)
+	}
+	if err := s.Instances.UpdateLoaderVersion(inst.ID, effective); err != nil {
+		if s.Logger != nil {
+			s.Logger.Warn("persist loader upgrade failed", "instanceId", inst.ID, "error", err.Error())
+		}
+		return
+	}
+	inst.LoaderVersion = effective
+}
+
 func (s *HomeService) LaunchInstance(id string) (err error) {
 	inst, err := s.Instances.Get(id)
 	if err != nil {
@@ -41,14 +74,6 @@ func (s *HomeService) LaunchInstance(id string) (err error) {
 			emit(s.Events, EventLaunchState, LaunchStateEvent{InstanceID: id, State: "failed", Error: err.Error()})
 		}
 	}()
-	detail, err := s.resolveInstanceDetail(context.Background(), inst)
-	if err != nil {
-		return NewUpstreamError("Unable to load version details. Check your connection and try again.")
-	}
-	plan := metadata.ResolvePlan(*detail, metadata.CurrentSystem())
-	if err := s.ensureArtifacts(id, inst, plan); err != nil {
-		return err
-	}
 	defaults, err := instances.LoadConfig(s.DataRoot)
 	if err != nil {
 		return NewInternalError("Unable to load launcher settings.")
@@ -92,6 +117,25 @@ func (s *HomeService) LaunchInstance(id string) (err error) {
 			))
 		}
 		javaPath = selected.Path
+	}
+	// Resolve the loader for the Java actually selected: a loader pinned
+	// by an old modpack may bundle an ASM too old for a newer Java, in
+	// which case a newer loader is resolved and persisted instead. The
+	// JDK requirement stays a minimum; the user's Java is never changed.
+	selectedMajor := java.RequiredJavaMajor(inst.MCVersion)
+	if info, err := java.CheckJava(javaPath); err == nil && info != nil && info.Major > selectedMajor {
+		selectedMajor = info.Major
+	}
+	detail, err := s.resolveInstanceDetailForJava(context.Background(), inst, selectedMajor)
+	if err != nil {
+		return NewUpstreamError("Unable to load version details. Check your connection and try again.")
+	}
+	if detail != nil {
+		s.persistEffectiveLoaderVersion(inst, loaderVersionFromDetailID(detail.ID, inst))
+	}
+	plan := metadata.ResolvePlan(*detail, metadata.CurrentSystem())
+	if err := s.ensureArtifacts(id, inst, plan); err != nil {
+		return err
 	}
 	if err := launch.ApplyGPUPreference(javaPath, settings.GPUPreference); err != nil && s.Logger != nil {
 		s.Logger.Warn("apply GPU preference", "javaPath", javaPath, "preference", settings.GPUPreference, "error", err)
@@ -150,7 +194,7 @@ func (s *HomeService) LaunchInstance(id string) (err error) {
 		JVMArgs:       launch.ParseArgumentString(settings.JVMArgs),
 		Env:           launch.EnvironmentForGPU(settings.GPUPreference),
 		JavaPath:      javaPath,
-		JavaMajor:     java.RequiredJavaMajor(inst.MCVersion),
+		JavaMajor:     selectedMajor,
 	}
 	options.Wrapper, err = launch.ParseAndValidateWrapper(settings.WrapperCommand)
 	if err != nil {
