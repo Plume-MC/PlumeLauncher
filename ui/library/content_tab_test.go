@@ -151,3 +151,29 @@ func TestDetailSettingsIsDefaultTab(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestDetailSheetAtMinimumWindowSize(t *testing.T) {
+	a := appmodel.NewApp()
+	a.SetInstances([]instances.Instance{
+		{ID: "a", Name: "Alpha", MCVersion: "1.21.4", Loader: instances.LoaderFabric, State: instances.StateReady, CreatedAt: time.Now()},
+	})
+
+	tt := ui.NewTester(func() { View(a) }, 1024, 640)
+	if err := tt.Click("Instance settings"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("Identity") {
+		t.Fatalf("settings tab missing at minimum size, texts=%q", tt.Texts())
+	}
+	if err := tt.Click("Mods"); err != nil {
+		t.Fatalf("click Mods at minimum size: %v texts=%q", err, tt.Texts())
+	}
+	tt.Frame()
+	if !tt.HasText("No mods installed.") {
+		t.Fatalf("mods body missing at minimum size, texts=%q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}

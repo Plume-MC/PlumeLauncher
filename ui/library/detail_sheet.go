@@ -28,9 +28,12 @@ var (
 	fieldLabel = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(s.Palette.TextMuted))
 	errText    = s.Of(s.FontSize(12), s.TextColor(s.Palette.Danger))
 
-	studioPanel  = s.Of(s.Width(920), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(90)), s.Radius(16), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}))
+	// Fixed-size panel: 94% of the window wide (capped at 1280) and 90%
+	// tall. The ScrollView body absorbs the difference, so short tabs
+	// leave empty card space and long tabs scroll inside the card.
+	studioPanel  = s.Of(s.Width(s.Percent(94)), s.MaxWidth(1280), s.Height(s.Percent(90)), s.Radius(16), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}))
 	studioBanner = s.Of(s.Width(s.Fill), s.Height(176), s.Position(s.Relative), s.Overflow(s.Clip))
-	studioBody   = s.Of(s.Width(s.Fill), s.Padding(16, 20))
+	studioBody   = s.Of(s.Width(s.Fill), s.Grow(1), s.Height(0), s.Padding(16, 20))
 	studioFoot   = s.Of(s.Width(s.Fill), s.Padding(14, 22), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12))
 	// Shared field styles. Create has its own 2-suffixed variants.
 	sectionTitle  = s.Of(s.FontSize(14), s.FontWeight(s.Bold))
