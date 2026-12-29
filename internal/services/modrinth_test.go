@@ -71,8 +71,8 @@ func TestSearchModrinthEnrichesInstalledSidecar(t *testing.T) {
 	}
 }
 
-func TestModrinthVersionsFillsInstanceContext(t *testing.T) {
-	svc, id, _ := stubModrinthService(t, func(w http.ResponseWriter, r *http.Request) {
+func TestModrinthVersionsUsesExplicitFilters(t *testing.T) {
+	svc, _, _ := stubModrinthService(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/project/proj-x/version" {
 			http.NotFound(w, r)
 			return
@@ -86,7 +86,31 @@ func TestModrinthVersionsFillsInstanceContext(t *testing.T) {
 		w.Write([]byte(`[{"id":"v1","project_id":"proj-x","version_number":"1.0","game_versions":["1.21.4"],"loaders":["fabric"],"status":"listed","files":[]}]`))
 	})
 
-	versions, err := svc.ModrinthVersions(context.Background(), id, "proj-x", "mod")
+	versions, err := svc.ModrinthVersions(context.Background(), "proj-x", "mod", "1.21.4", "fabric")
+	if err != nil {
+		t.Fatalf("ModrinthVersions: %v", err)
+	}
+	if len(versions) != 1 || versions[0].ID != "v1" {
+		t.Fatalf("versions = %+v", versions)
+	}
+}
+
+func TestModrinthVersionsWithoutInstanceNoLoaderFilter(t *testing.T) {
+	svc, _, _ := stubModrinthService(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/project/proj-x/version" {
+			http.NotFound(w, r)
+			return
+		}
+		if got := r.URL.Query().Get("game_versions"); got != "" {
+			t.Errorf("game_versions = %q, want empty (any)", got)
+		}
+		if got := r.URL.Query().Get("loaders"); got != "" {
+			t.Errorf("loaders = %q, want empty (any)", got)
+		}
+		w.Write([]byte(`[{"id":"v1","project_id":"proj-x","version_number":"1.0","game_versions":["1.20.1"],"loaders":["fabric"],"status":"listed","files":[]}]`))
+	})
+
+	versions, err := svc.ModrinthVersions(context.Background(), "proj-x", "modpack", "", "")
 	if err != nil {
 		t.Fatalf("ModrinthVersions: %v", err)
 	}

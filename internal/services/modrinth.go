@@ -15,23 +15,22 @@ func (s *ContentService) SearchModrinth(ctx context.Context, instanceID string, 
 }
 
 // SearchModrinthWithTotal is SearchModrinth plus the total hit count
-// used for page navigation.
+// used for page navigation. Filters (MCVersion/Loader) are passed as-is:
+// empty means "any". When instanceID is empty (modpack browsing from
+// Create) no instance validation or installed enrichment runs.
 func (s *ContentService) SearchModrinthWithTotal(ctx context.Context, instanceID string, opts content.SearchOptions) ([]content.SearchHit, int, error) {
-	inst, err := s.instance(instanceID)
-	if err != nil {
-		return nil, 0, err
-	}
-	if opts.MCVersion == "" {
-		opts.MCVersion = inst.MCVersion
-	}
-	if opts.Loader == "" {
-		opts.Loader = string(inst.Loader)
+	if instanceID != "" {
+		if _, err := s.instance(instanceID); err != nil {
+			return nil, 0, err
+		}
 	}
 	hits, total, err := s.manager().SearchModrinthWithTotal(ctx, opts)
 	if err != nil {
 		return nil, 0, contentErr(err, "Unable to search Modrinth. Check your connection and try again.")
 	}
-	s.enrichInstalled(ctx, instanceID, opts.Kind, hits)
+	if instanceID != "" {
+		s.enrichInstalled(ctx, instanceID, opts.Kind, hits)
+	}
 	return hits, total, nil
 }
 
@@ -67,16 +66,14 @@ func (s *ContentService) enrichInstalled(ctx context.Context, instanceID, kind s
 	}
 }
 
-// ModrinthVersions lists versions of a project compatible with the instance.
-func (s *ContentService) ModrinthVersions(ctx context.Context, instanceID, projectID, kind string) ([]content.Version, error) {
-	inst, err := s.instance(instanceID)
-	if err != nil {
-		return nil, err
-	}
+// ModrinthVersions lists versions of a project filtered by the given
+// Minecraft version and loader. Empty values mean "any" (used when
+// browsing modpacks from Create without an instance context).
+func (s *ContentService) ModrinthVersions(ctx context.Context, projectID, kind, mcVersion, loader string) ([]content.Version, error) {
 	if projectID == "" {
 		return nil, NewValidationError("Pick a project first.", "project")
 	}
-	versions, err := s.manager().ModrinthVersions(ctx, projectID, kind, inst.MCVersion, string(inst.Loader))
+	versions, err := s.manager().ModrinthVersions(ctx, projectID, kind, mcVersion, loader)
 	if err != nil {
 		return nil, contentErr(err, "Unable to load versions from Modrinth.")
 	}
@@ -95,12 +92,9 @@ func (s *ContentService) ModrinthProject(ctx context.Context, projectID string) 
 	return project, nil
 }
 
-// ModrinthDependencies resolves one version's dependencies for the instance.
-func (s *ContentService) ModrinthDependencies(ctx context.Context, instanceID, versionID, kind string) ([]content.ResolvedDependency, error) {
-	inst, err := s.instance(instanceID)
-	if err != nil {
-		return nil, err
-	}
+// ModrinthDependencies resolves one version's dependencies using the
+// given Minecraft version and loader filters. Empty values mean "any".
+func (s *ContentService) ModrinthDependencies(ctx context.Context, instanceID, versionID, kind, mcVersion, loader string) ([]content.ResolvedDependency, error) {
 	if versionID == "" {
 		return nil, NewValidationError("Pick a version first.", "version")
 	}
@@ -108,16 +102,18 @@ func (s *ContentService) ModrinthDependencies(ctx context.Context, instanceID, v
 	if err != nil {
 		return nil, contentErr(err, "Unable to load the version from Modrinth.")
 	}
-	deps, err := s.manager().Modrinth().ResolveDependencies(ctx, version, kind, inst.MCVersion, string(inst.Loader))
+	deps, err := s.manager().Modrinth().ResolveDependencies(ctx, version, kind, mcVersion, loader)
 	if err != nil {
 		return nil, contentErr(err, "Unable to resolve dependencies.")
 	}
-	for i := range deps {
-		if deps[i].ProjectID == "" {
-			continue
-		}
-		if rec, ok := s.manager().FindInstalledByProject(instanceID, deps[i].ProjectID); ok {
-			deps[i].Installed = rec.VersionID == deps[i].VersionID || deps[i].VersionID == ""
+	if instanceID != "" {
+		for i := range deps {
+			if deps[i].ProjectID == "" {
+				continue
+			}
+			if rec, ok := s.manager().FindInstalledByProject(instanceID, deps[i].ProjectID); ok {
+				deps[i].Installed = rec.VersionID == deps[i].VersionID || deps[i].VersionID == ""
+			}
 		}
 	}
 	return deps, nil

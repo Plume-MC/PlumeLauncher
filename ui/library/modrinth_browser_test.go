@@ -217,3 +217,47 @@ func TestModrinthBrowserPagerShowsPages(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestModrinthFilterBarChangesVersionAndLoader(t *testing.T) {
+	a := appmodel.NewApp()
+	a.Modrinth.Set(appmodel.ModrinthState{
+		Kind:           "mod",
+		Sort:           appmodel.ModrinthSortRelevance,
+		Page:           1,
+		FilterVersion:  "1.21.4",
+		FilterLoader:   "fabric",
+		VersionOptions: []string{"1.21.4", "1.20.1"},
+	})
+	a.ModrinthOpen.Set(true)
+
+	tt := ui.NewTester(func() { ModrinthBrowserDialog(a) }, 1600, 900)
+	tt.Frame()
+	if !tt.HasText("1.21.4") || !tt.HasText("Fabric") {
+		t.Fatalf("filter defaults missing, texts=%q", tt.Texts())
+	}
+	if err := tt.Click("Loader filter"); err != nil {
+		t.Fatalf("open loader filter: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("Quilt"); err != nil {
+		t.Fatalf("pick Quilt: %v texts=%q", err, tt.Texts())
+	}
+	tt.Frame()
+	if got := a.Modrinth.Peek().FilterLoader; got != "quilt" {
+		t.Fatalf("loader filter = %q, want quilt", got)
+	}
+	if err := tt.Click("Minecraft version filter"); err != nil {
+		t.Fatalf("open version filter: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("Any version"); err != nil {
+		t.Fatalf("pick Any version: %v texts=%q", err, tt.Texts())
+	}
+	tt.Frame()
+	if got := a.Modrinth.Peek().FilterVersion; got != "" {
+		t.Fatalf("version filter = %q, want empty (any)", got)
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}

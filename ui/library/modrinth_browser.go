@@ -98,6 +98,7 @@ func ModrinthBrowserDialog(a *appmodel.App) {
 				}
 			})
 
+			modrinthFilterBar(a)
 			ui.Show(func() bool { return a.Modrinth.Get().Error != "" }, func() {
 				ui.Text(func() string { return a.Modrinth.Get().Error }).Style(errText, s.Padding(4, 20))
 			})
@@ -115,6 +116,93 @@ func ModrinthBrowserDialog(a *appmodel.App) {
 					modrinthDetail(a)
 				})
 			})
+		})
+	})
+}
+
+// modrinthFilterBar renders the Minecraft version + loader filters. The
+// loader filter only applies to mods and modpacks (Modrinth tags shaders
+// by renderer, and resource packs/datapacks carry no loader tag).
+func modrinthFilterBar(a *appmodel.App) {
+	ui.Row().Style(s.Gap(8), s.Wrap(true), s.Align(s.Center), s.Padding(4, 20)).Children(func() {
+		ui.Text("Filter").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+
+		vSig := ui.NewSignal(a.Modrinth.Peek().FilterVersion)
+		ui.Watch(func() string { return vSig.Get() }, func(v string, _ string) {
+			cur := a.Modrinth.Peek()
+			if cur.FilterVersion != v {
+				a.SetModrinthFilter(v, cur.FilterLoader)
+			}
+		})
+		ui.Watch(func() string { return a.Modrinth.Get().FilterVersion }, func(v string, _ string) {
+			if vSig.Peek() != v {
+				vSig.Set(v)
+			}
+		})
+		primitives.Select(vSig, "Minecraft version filter", primitives.SelectSmall,
+			func() string {
+				if v := vSig.Get(); v != "" {
+					return v
+				}
+				return "Any version"
+			},
+			func() []primitives.SelectOption[string] {
+				st := a.Modrinth.Peek()
+				opts := []primitives.SelectOption[string]{{Value: "", Label: "Any version"}}
+				seen := map[string]bool{"": true}
+				add := func(v string) {
+					if v != "" && !seen[v] {
+						seen[v] = true
+						opts = append(opts, primitives.SelectOption[string]{Value: v, Label: v})
+					}
+				}
+				add(st.FilterVersion)
+				for _, v := range st.VersionOptions {
+					add(v)
+				}
+				return opts
+			})
+
+		ui.Show(func() bool {
+			k := a.Modrinth.Get().Kind
+			return k == "mod" || k == "modpack"
+		}, func() {
+			loaderOptions := []struct{ value, label string }{
+				{"", "Any loader"},
+				{"fabric", "Fabric"},
+				{"quilt", "Quilt"},
+				{"forge", "Forge"},
+				{"neoforge", "NeoForge"},
+			}
+			loaderLabel := func(v string) string {
+				for _, o := range loaderOptions {
+					if o.value == v {
+						return o.label
+					}
+				}
+				return v
+			}
+			lSig := ui.NewSignal(a.Modrinth.Peek().FilterLoader)
+			ui.Watch(func() string { return lSig.Get() }, func(v string, _ string) {
+				cur := a.Modrinth.Peek()
+				if cur.FilterLoader != v {
+					a.SetModrinthFilter(cur.FilterVersion, v)
+				}
+			})
+			ui.Watch(func() string { return a.Modrinth.Get().FilterLoader }, func(v string, _ string) {
+				if lSig.Peek() != v {
+					lSig.Set(v)
+				}
+			})
+			primitives.Select(lSig, "Loader filter", primitives.SelectSmall,
+				func() string { return loaderLabel(lSig.Get()) },
+				func() []primitives.SelectOption[string] {
+					opts := make([]primitives.SelectOption[string], 0, len(loaderOptions))
+					for _, o := range loaderOptions {
+						opts = append(opts, primitives.SelectOption[string]{Value: o.value, Label: o.label})
+					}
+					return opts
+				})
 		})
 	})
 }

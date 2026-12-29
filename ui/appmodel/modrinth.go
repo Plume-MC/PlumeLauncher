@@ -25,6 +25,12 @@ type ModrinthState struct {
 	Kind       string
 	Query      string
 	Sort       string
+	// FilterVersion and FilterLoader narrow the search and version list.
+	// Empty means "any"; instance browsers default to the instance's
+	// Minecraft version and loader.
+	FilterVersion  string
+	FilterLoader   string
+	VersionOptions []string
 	// Page is the 1-based result page; Total is the API's total_hits.
 	Page    int
 	Total   int
@@ -56,7 +62,9 @@ type ModrinthState struct {
 
 func modrinthStatesEqual(x, y ModrinthState) bool {
 	return x.InstanceID == y.InstanceID && x.Kind == y.Kind && x.Query == y.Query &&
-		x.Sort == y.Sort && x.Page == y.Page && x.Total == y.Total &&
+		x.Sort == y.Sort && x.FilterVersion == y.FilterVersion && x.FilterLoader == y.FilterLoader &&
+		slices.Equal(x.VersionOptions, y.VersionOptions) &&
+		x.Page == y.Page && x.Total == y.Total &&
 		x.Loading == y.Loading && x.LoadingVersions == y.LoadingVersions && x.Installing == y.Installing &&
 		x.Error == y.Error && slices.EqualFunc(x.Results, y.Results, func(a, b content.SearchHit) bool { return reflect.DeepEqual(a, b) }) &&
 		bitmapsEqual(x.Icons, y.Icons) &&
@@ -83,6 +91,43 @@ func (a *App) modrinthInstanceID() string {
 	return ""
 }
 
+// modrinthInstanceDefaults returns the Minecraft version and loader of
+// an instance, used to pre-fill the browser filters.
+func (a *App) modrinthInstanceDefaults(id string) (mcVersion, loader string) {
+	if id == "" {
+		return "", ""
+	}
+	if a.Detail != nil && a.Detail.Peek().ID == id {
+		d := a.Detail.Peek()
+		return d.MCVersion, d.Loader
+	}
+	if a.Instances != nil {
+		if inst, err := a.Instances.Get(id); err == nil && inst != nil {
+			return inst.MCVersion, string(inst.Loader)
+		}
+	}
+	return "", ""
+}
+
+// loadModrinthVersionOptions fills the Minecraft version filter list.
+func (a *App) loadModrinthVersionOptions() {
+	if a.Modrinth == nil || a.Home == nil {
+		return
+	}
+	go func() {
+		versions, err := a.Home.SupportedVersions("vanilla")
+		if err != nil || len(versions) == 0 {
+			return
+		}
+		a.post(func() {
+			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+				s.VersionOptions = versions
+				return s
+			})
+		})
+	}()
+}
+
 // OpenModrinthBrowser opens the browser for one content kind and loads
 // the first result page.
 func (a *App) OpenModrinthBrowser(kind string) {
@@ -96,15 +141,39 @@ func (a *App) OpenModrinthBrowser(kind string) {
 	if kind == "" {
 		kind = "mod"
 	}
-	a.Modrinth.Set(ModrinthState{
-		InstanceID: id,
-		Kind:       kind,
-		Sort:       ModrinthSortRelevance,
-		Page:       1,
-	})
+	mcVersion, loader := a.modrinthInstanceDefaults(id)
+	state := ModrinthState{
+		InstanceID:    id,
+		Kind:          kind,
+		Sort:          ModrinthSortRelevance,
+		FilterVersion: mcVersion,
+		FilterLoader:  loader,
+		Page:          1,
+	}
+	if a.Modrinth != nil {
+		state.VersionOptions = a.Modrinth.Peek().VersionOptions
+	}
+	a.Modrinth.Set(state)
 	if a.ModrinthOpen != nil {
 		a.ModrinthOpen.Set(true)
 	}
+	a.loadModrinthVersionOptions()
+	a.SearchModrinthBrowser()
+}
+
+// SetModrinthFilter changes the Minecraft version / loader filter and
+// re-runs the search from page 1.
+func (a *App) SetModrinthFilter(version, loader string) {
+	if a.Modrinth == nil {
+		return
+	}
+	a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+		s.FilterVersion = version
+		s.FilterLoader = loader
+		s.Page = 1
+		s.Total = 0
+		return s
+	})
 	a.SearchModrinthBrowser()
 }
 
@@ -132,6 +201,7 @@ func (a *App) SetModrinthKind(kind string) {
 		s.Kind = kind
 		s.Page = 1
 		s.Total = 0
+		s.Query = s.Query
 		s.SelectedID = ""
 		s.Versions = nil
 		s.SelectedVersionID = ""
@@ -177,9 +247,6 @@ func (a *App) SearchModrinthBrowser() {
 		return
 	}
 	st := a.Modrinth.Peek()
-	if st.InstanceID == "" {
-		return
-	}
 	page := st.Page
 	if page < 1 {
 		page = 1
@@ -194,7 +261,8 @@ func (a *App) SearchModrinthBrowser() {
 		ctx := context.Background()
 		hits, total, err := svc.SearchModrinthWithTotal(ctx, st.InstanceID, content.SearchOptions{
 			Query: st.Query, Kind: st.Kind, Sort: st.Sort, Limit: ContentPageSize,
-			Offset: (page - 1) * ContentPageSize,
+			Offset:    (page - 1) * ContentPageSize,
+			MCVersion: st.FilterVersion, Loader: st.FilterLoader,
 		})
 		icons := map[string]*ui.Bitmap{}
 		if err == nil {
@@ -213,7 +281,7 @@ func (a *App) SearchModrinthBrowser() {
 		}
 		var worlds []content.World
 		world := st.World
-		if st.Kind == "datapack" {
+		if st.Kind == "datapack" && st.InstanceID != "" {
 			worlds, _ = svc.ListWorlds(st.InstanceID)
 			if world == "" {
 				for _, w := range worlds {
@@ -229,7 +297,9 @@ func (a *App) SearchModrinthBrowser() {
 		}
 		a.post(func() {
 			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
-				if s.InstanceID != st.InstanceID {
+				if s.InstanceID != st.InstanceID || s.Kind != st.Kind ||
+					s.FilterVersion != st.FilterVersion || s.FilterLoader != st.FilterLoader ||
+					s.Page != page {
 					return s
 				}
 				s.Loading = false
@@ -281,9 +351,9 @@ func (a *App) SelectModrinthProject(projectID string) {
 		return s
 	})
 	svc := a.ContentSvc
-	instanceID := st.InstanceID
+	filterVersion, filterLoader := st.FilterVersion, st.FilterLoader
 	go func() {
-		versions, err := svc.ModrinthVersions(context.Background(), instanceID, projectID, st.Kind)
+		versions, err := svc.ModrinthVersions(context.Background(), projectID, st.Kind, filterVersion, filterLoader)
 		a.post(func() {
 			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
 				if s.SelectedID != projectID {
@@ -315,10 +385,13 @@ func (a *App) loadModrinthDependencies(versionID string) {
 	svc := a.ContentSvc
 	go func() {
 		kind := ""
+		filterVersion, filterLoader := "", ""
 		if a.Modrinth != nil {
-			kind = a.Modrinth.Peek().Kind
+			cur := a.Modrinth.Peek()
+			kind = cur.Kind
+			filterVersion, filterLoader = cur.FilterVersion, cur.FilterLoader
 		}
-		deps, err := svc.ModrinthDependencies(context.Background(), st.InstanceID, versionID, kind)
+		deps, err := svc.ModrinthDependencies(context.Background(), st.InstanceID, versionID, kind, filterVersion, filterLoader)
 		a.post(func() {
 			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
 				if s.SelectedVersionID != versionID {
