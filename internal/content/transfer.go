@@ -36,6 +36,8 @@ func (m *Manager) ExportInstance(ctx context.Context, instanceID string, opts Ex
 	switch opts.Format {
 	case ExportFormatPlume:
 		return m.exportPlumeArchive(ctx, instanceID, opts, progress)
+	case ExportFormatMRPack:
+		return m.exportMRPack(ctx, instanceID, opts, progress)
 	default:
 		return ExportResult{}, ErrValidation
 	}
