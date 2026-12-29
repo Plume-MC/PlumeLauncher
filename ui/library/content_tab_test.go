@@ -1,0 +1,49 @@
+package library
+
+import (
+	"testing"
+	"time"
+
+	"plumelauncher/internal/content"
+	"plumelauncher/internal/instances"
+	"plumelauncher/ui/appmodel"
+
+	"github.com/egoist/mygo/ui"
+)
+
+func TestContentTabListsModsAndSwitches(t *testing.T) {
+	a := appmodel.NewApp()
+	a.SetInstances([]instances.Instance{
+		{ID: "a", Name: "Alpha", MCVersion: "1.21.4", Loader: instances.LoaderFabric, State: instances.StateReady, CreatedAt: time.Now()},
+	})
+	a.Content.Set(appmodel.ContentState{
+		InstanceID: "a",
+		Tab:        appmodel.ContentTabMods,
+		Entries: []content.Entry{
+			{Kind: content.KindMod, Name: "example.jar", FileName: "example.jar", Enabled: true, Valid: true, ModID: "example", ModName: "Example Mod", Version: "1.2.3"},
+		},
+	})
+
+	tt := ui.NewTester(func() { View(a) }, 1600, 900)
+	if err := tt.Click("Instance settings"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("Content") {
+		t.Fatalf("missing Content heading, texts=%q", tt.Texts())
+	}
+	if !tt.HasText("Example Mod") {
+		t.Fatalf("missing mod entry, texts=%q", tt.Texts())
+	}
+
+	if err := tt.Click("Worlds"); err != nil {
+		t.Fatalf("click Worlds tab: %v texts=%q", err, tt.Texts())
+	}
+	tt.Frame()
+	if !tt.HasText("No worlds listed yet.") {
+		t.Fatalf("worlds placeholder missing, texts=%q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}

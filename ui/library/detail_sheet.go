@@ -92,6 +92,7 @@ func DetailSheet(a *appmodel.App) {
 							displayLaunchSection(a)
 						})
 					})
+					contentSection(a)
 					ui.Show(func() bool { return a.Detail.Get().Error != "" }, func() {
 						ui.Text(func() string { return a.Detail.Get().Error }).Style(errText)
 					})
