@@ -53,6 +53,9 @@ type App struct {
 	Skin                 *ui.Signal[SkinState]
 	SkinOpen             *ui.Signal[bool]
 	InstancesSvc         *services.InstanceService
+	ContentSvc           *services.ContentService
+	Content              *ui.Signal[ContentState]
+	ContentConfirmOpen   *ui.Signal[bool]
 	Post                 func(func())
 	ApplyTheme           func(setting string)
 	ApplyMotion          func(mode string)
@@ -72,6 +75,7 @@ type App struct {
 	RemoveOpen           *ui.Signal[bool]
 	deviceGen            int
 	deviceGenCancel      func()
+	contentCancel        func()
 	browserLoginGen      int
 	browserLoginCancel   func()
 }
@@ -89,6 +93,7 @@ func NewApp() *App {
 	a.InitLibrary()
 	a.InitActivity()
 	a.InitDialogs()
+	a.InitContent()
 	a.InitSettings()
 	a.InitAccounts()
 	a.InitSkin()

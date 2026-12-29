@@ -14,6 +14,11 @@ func OpenFileManager(path string) error {
 	return exec.Command(explorerExecutable(os.Getenv), path).Start()
 }
 
+// OpenFile opens a file in its default application (ShellExecute "open").
+func OpenFile(path string) error {
+	return shellOpenURL(path)
+}
+
 // shellOpenURL opens a URL through the protocol handler. Tests replace it.
 // explorer.exe is not used: it treats '?' and '&' in an authorize URL as a
 // path and opens a folder instead of the browser.

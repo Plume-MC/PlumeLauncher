@@ -1,0 +1,538 @@
+package appmodel
+
+import (
+	"context"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"plumelauncher/internal/content"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// Content tab identifiers used by the instance detail content manager.
+const (
+	ContentTabSettings      = "settings"
+	ContentTabMods          = "mods"
+	ContentTabResourcePacks = "resourcepacks"
+	ContentTabShaderPacks   = "shaderpacks"
+	ContentTabDatapacks     = "datapacks"
+	ContentTabWorlds        = "worlds"
+	ContentTabServers       = "servers"
+	ContentTabScreenshots   = "screenshots"
+)
+
+// ContentState is the local content manager state for one instance detail.
+type ContentState struct {
+	InstanceID  string
+	Tab         string
+	Loading     bool
+	Busy        bool
+	Error       string
+	Entries     []content.Entry
+	Datapacks   []content.Entry
+	Worlds      []content.World
+	Backups     []string
+	Servers     []content.ServerEntry
+	Screenshots []content.Screenshot
+	// ScreenshotImages holds decoded thumbnails by screenshot name.
+	ScreenshotImages map[string]*ui.Bitmap
+	// ServerNameDraft and ServerAddressDraft are the server form fields;
+	// EditingServer is the list index being edited, or -1 for none.
+	ServerNameDraft    string
+	ServerAddressDraft string
+	EditingServer      int
+	// Pending confirmation for a destructive content action.
+	PendingAction  string
+	PendingKind    string
+	PendingName    string
+	PendingWorld   string
+	PendingTitle   string
+	PendingMessage string
+	PendingIndex   int
+}
+
+func bitmapsEqual(x, y map[string]*ui.Bitmap) bool {
+	if len(x) != len(y) {
+		return false
+	}
+	for k, v := range x {
+		if y[k] != v {
+			return false
+		}
+	}
+	return true
+}
+
+func contentStatesEqual(x, y ContentState) bool {
+	return x.InstanceID == y.InstanceID && x.Tab == y.Tab && x.Loading == y.Loading &&
+		x.Busy == y.Busy && x.Error == y.Error &&
+		slices.Equal(x.Entries, y.Entries) && slices.Equal(x.Datapacks, y.Datapacks) &&
+		slices.Equal(x.Worlds, y.Worlds) && slices.Equal(x.Backups, y.Backups) &&
+		slices.Equal(x.Servers, y.Servers) && slices.Equal(x.Screenshots, y.Screenshots) &&
+		bitmapsEqual(x.ScreenshotImages, y.ScreenshotImages) &&
+		x.ServerNameDraft == y.ServerNameDraft &&
+		x.ServerAddressDraft == y.ServerAddressDraft && x.EditingServer == y.EditingServer &&
+		x.PendingIndex == y.PendingIndex &&
+		x.PendingAction == y.PendingAction && x.PendingKind == y.PendingKind &&
+		x.PendingName == y.PendingName && x.PendingWorld == y.PendingWorld &&
+		x.PendingTitle == y.PendingTitle && x.PendingMessage == y.PendingMessage
+}
+
+// InitContent creates the content signals. Call in NewApp.
+func (a *App) InitContent() {
+	a.Content = ui.NewSignalFunc(ContentState{Tab: ContentTabSettings, EditingServer: -1, PendingIndex: -1}, contentStatesEqual)
+	a.ContentConfirmOpen = ui.NewSignal(false)
+}
+
+func validContentTab(tab string) bool {
+	switch tab {
+	case ContentTabSettings, ContentTabMods, ContentTabResourcePacks, ContentTabShaderPacks,
+		ContentTabDatapacks, ContentTabWorlds, ContentTabServers, ContentTabScreenshots:
+		return true
+	}
+	return false
+}
+
+// SetContentTab switches the visible content category.
+func (a *App) SetContentTab(tab string) {
+	if a.Content == nil || !validContentTab(tab) {
+		return
+	}
+	a.Content.Update(func(v ContentState) ContentState { v.Tab = tab; return v })
+}
+
+// LoadContent (re)loads the local content lists for one instance. It is a
+// no-op when no content service is wired (headless tests, early startup).
+func (a *App) LoadContent(instanceID string) {
+	if a.Content == nil || instanceID == "" {
+		return
+	}
+	prev := a.Content.Peek()
+	tab := prev.Tab
+	if prev.InstanceID != instanceID || !validContentTab(tab) {
+		tab = ContentTabSettings
+	}
+	if a.ContentSvc == nil {
+		if prev.InstanceID == instanceID {
+			a.Content.Update(func(v ContentState) ContentState { v.Loading = false; return v })
+		} else {
+			a.Content.Set(ContentState{InstanceID: instanceID, Tab: tab, EditingServer: -1, PendingIndex: -1})
+		}
+		return
+	}
+	a.Content.Set(ContentState{InstanceID: instanceID, Tab: tab, Loading: true, EditingServer: -1, PendingIndex: -1})
+	svc := a.ContentSvc
+	go func() {
+		mods, errMods := svc.ListContent(instanceID, "mod")
+		packs, errPacks := svc.ListContent(instanceID, "resourcepack")
+		shaders, errShaders := svc.ListContent(instanceID, "shaderpack")
+		datapacks, errDatapacks := svc.ListDatapacks(instanceID)
+		worlds, errWorlds := svc.ListWorlds(instanceID)
+		backups, errBackups := svc.ListWorldBackups(instanceID)
+		servers, errServers := svc.ListServers(instanceID)
+		screenshots, errScreenshots := svc.ListScreenshots(instanceID)
+		images := map[string]*ui.Bitmap{}
+		if errScreenshots == nil {
+			for i, shot := range screenshots {
+				if i >= 60 {
+					break
+				}
+				data, err := svc.ScreenshotBytes(instanceID, shot.Name)
+				if err != nil {
+					continue
+				}
+				if bmp, err := ui.DecodeBitmap(data); err == nil {
+					images[shot.Name] = bmp
+				}
+			}
+		}
+
+		entries := append(append(mods, packs...), shaders...)
+		if entries == nil {
+			entries = []content.Entry{}
+		}
+		if datapacks == nil {
+			datapacks = []content.Entry{}
+		}
+		if worlds == nil {
+			worlds = []content.World{}
+		}
+		if backups == nil {
+			backups = []string{}
+		}
+		if servers == nil {
+			servers = []content.ServerEntry{}
+		}
+		errText := ""
+		for _, err := range []error{errMods, errPacks, errShaders, errDatapacks, errWorlds, errBackups, errServers, errScreenshots} {
+			if err != nil {
+				errText = err.Error()
+				break
+			}
+		}
+		a.post(func() {
+			a.Content.Update(func(v ContentState) ContentState {
+				if v.InstanceID == instanceID {
+					v.Loading = false
+					v.Error = errText
+					v.Entries = entries
+					v.Datapacks = datapacks
+					v.Worlds = worlds
+					v.Backups = backups
+					v.Servers = servers
+					v.Screenshots = screenshots
+					v.ScreenshotImages = images
+				}
+				return v
+			})
+		})
+	}()
+}
+
+func (a *App) runContentOp(op func() error) {
+	a.runContentOpCtx(func(context.Context) error { return op() })
+}
+
+func (a *App) runContentOpCtx(op func(ctx context.Context) error) {
+	if a.Content == nil || a.ContentSvc == nil {
+		return
+	}
+	id := a.Content.Peek().InstanceID
+	a.Content.Update(func(v ContentState) ContentState { v.Busy = true; v.Error = ""; return v })
+	ctx, cancel := context.WithCancel(context.Background())
+	a.contentCancel = cancel
+	go func() {
+		err := op(ctx)
+		cancel()
+		a.post(func() {
+			a.contentCancel = nil
+			if err != nil {
+				a.Content.Update(func(v ContentState) ContentState {
+					v.Busy = false
+					v.Error = err.Error()
+					return v
+				})
+				return
+			}
+			a.LoadContent(id)
+		})
+	}()
+}
+
+// CancelContentOp cancels the running content operation, if any.
+func (a *App) CancelContentOp() {
+	if a.contentCancel != nil {
+		a.contentCancel()
+	}
+}
+
+func entryByFileName(entries []content.Entry, kind, name string) (content.Entry, bool) {
+	for _, e := range entries {
+		if string(e.Kind) == kind && (e.FileName == name || e.Name == name) {
+			return e, true
+		}
+	}
+	return content.Entry{}, false
+}
+
+// ToggleContent enables or disables one mod/resource pack/shader pack.
+func (a *App) ToggleContent(kind, name string) {
+	if a.Content == nil {
+		return
+	}
+	st := a.Content.Peek()
+	entry, ok := entryByFileName(st.Entries, kind, name)
+	if !ok {
+		return
+	}
+	id := st.InstanceID
+	target := !entry.Enabled
+	a.runContentOp(func() error {
+		return a.ContentSvc.SetContentEnabled(id, kind, entry.FileName, target)
+	})
+}
+
+// ToggleDatapack enables or disables one datapack.
+func (a *App) ToggleDatapack(world, name string) {
+	if a.Content == nil {
+		return
+	}
+	st := a.Content.Peek()
+	var found *content.Entry
+	for i := range st.Datapacks {
+		e := st.Datapacks[i]
+		if e.World == world && (e.FileName == name || e.Name == name) {
+			found = &e
+			break
+		}
+	}
+	if found == nil {
+		return
+	}
+	id := st.InstanceID
+	target := !found.Enabled
+	fileName := found.FileName
+	a.runContentOp(func() error {
+		return a.ContentSvc.SetDatapackEnabled(id, world, fileName, target)
+	})
+}
+
+// RequestRemoveContent asks for confirmation before removing a content file.
+func (a *App) RequestRemoveContent(kind, name string) {
+	if a.Content == nil || a.ContentConfirmOpen == nil {
+		return
+	}
+	title := name
+	if e, ok := entryByFileName(a.Content.Peek().Entries, kind, name); ok {
+		title = e.Name
+	}
+	a.Content.Update(func(v ContentState) ContentState {
+		v.PendingAction = "remove-content"
+		v.PendingKind = kind
+		v.PendingName = name
+		v.PendingWorld = ""
+		v.PendingTitle = "Remove content?"
+		v.PendingMessage = "This permanently removes " + title + " from this instance."
+		return v
+	})
+	a.ContentConfirmOpen.Set(true)
+}
+
+// RequestRemoveDatapack asks for confirmation before removing a datapack.
+func (a *App) RequestRemoveDatapack(world, name string) {
+	if a.Content == nil || a.ContentConfirmOpen == nil {
+		return
+	}
+	a.Content.Update(func(v ContentState) ContentState {
+		v.PendingAction = "remove-datapack"
+		v.PendingKind = "datapack"
+		v.PendingName = name
+		v.PendingWorld = world
+		v.PendingTitle = "Remove datapack?"
+		v.PendingMessage = "This permanently removes " + name + " from world " + world + "."
+		return v
+	})
+	a.ContentConfirmOpen.Set(true)
+}
+
+// CancelContentConfirm closes the confirmation without changing anything.
+func (a *App) CancelContentConfirm() {
+	if a.ContentConfirmOpen != nil {
+		a.ContentConfirmOpen.Set(false)
+	}
+	if a.Content != nil {
+		a.Content.Update(func(v ContentState) ContentState {
+			v.PendingAction = ""
+			v.PendingKind = ""
+			v.PendingName = ""
+			v.PendingWorld = ""
+			return v
+		})
+	}
+}
+
+// ConfirmContentAction runs the pending destructive action, if any.
+func (a *App) ConfirmContentAction() {
+	if a.Content == nil {
+		return
+	}
+	st := a.Content.Peek()
+	if a.ContentConfirmOpen != nil {
+		a.ContentConfirmOpen.Set(false)
+	}
+	action, kind, name, world := st.PendingAction, st.PendingKind, st.PendingName, st.PendingWorld
+	a.Content.Update(func(v ContentState) ContentState {
+		v.PendingAction = ""
+		v.PendingKind = ""
+		v.PendingName = ""
+		v.PendingWorld = ""
+		return v
+	})
+	id := st.InstanceID
+	switch action {
+	case "remove-content":
+		a.runContentOp(func() error { return a.ContentSvc.RemoveContent(id, kind, name) })
+	case "remove-datapack":
+		a.runContentOp(func() error { return a.ContentSvc.RemoveDatapack(id, world, name) })
+	case "delete-world":
+		a.runContentOpCtx(func(ctx context.Context) error {
+			_, err := a.ContentSvc.DeleteWorld(ctx, id, name)
+			return err
+		})
+	case "remove-server":
+		index := st.PendingIndex
+		a.runContentOp(func() error { return a.ContentSvc.RemoveServer(id, index) })
+	case "remove-screenshot":
+		a.runContentOp(func() error { return a.ContentSvc.RemoveScreenshot(id, name) })
+	}
+}
+
+// SetServerNameDraft updates the server form's name field.
+func (a *App) SetServerNameDraft(v string) {
+	if a.Content == nil {
+		return
+	}
+	a.Content.Update(func(s ContentState) ContentState { s.ServerNameDraft = v; return s })
+}
+
+// SetServerAddressDraft updates the server form's address field.
+func (a *App) SetServerAddressDraft(v string) {
+	if a.Content == nil {
+		return
+	}
+	a.Content.Update(func(s ContentState) ContentState { s.ServerAddressDraft = v; return s })
+}
+
+// StartEditServer loads one server entry into the form for editing.
+func (a *App) StartEditServer(index int) {
+	if a.Content == nil {
+		return
+	}
+	st := a.Content.Peek()
+	if index < 0 || index >= len(st.Servers) {
+		return
+	}
+	a.Content.Update(func(s ContentState) ContentState {
+		s.EditingServer = index
+		s.ServerNameDraft = st.Servers[index].Name
+		s.ServerAddressDraft = st.Servers[index].Address
+		return s
+	})
+}
+
+// CancelEditServer clears the server form.
+func (a *App) CancelEditServer() {
+	if a.Content == nil {
+		return
+	}
+	a.Content.Update(func(s ContentState) ContentState {
+		s.EditingServer = -1
+		s.ServerNameDraft = ""
+		s.ServerAddressDraft = ""
+		return s
+	})
+}
+
+// SaveServer adds or updates the server entry from the form drafts.
+func (a *App) SaveServer() {
+	if a.Content == nil || a.ContentSvc == nil {
+		return
+	}
+	st := a.Content.Peek()
+	id := st.InstanceID
+	name, address, editing := st.ServerNameDraft, st.ServerAddressDraft, st.EditingServer
+	a.runContentOp(func() error {
+		if editing >= 0 {
+			return a.ContentSvc.UpdateServer(id, editing, name, address)
+		}
+		return a.ContentSvc.AddServer(id, name, address)
+	})
+}
+
+// RequestRemoveServer asks for confirmation before removing a server entry.
+func (a *App) RequestRemoveServer(index int) {
+	if a.Content == nil || a.ContentConfirmOpen == nil {
+		return
+	}
+	st := a.Content.Peek()
+	if index < 0 || index >= len(st.Servers) {
+		return
+	}
+	a.Content.Update(func(v ContentState) ContentState {
+		v.PendingAction = "remove-server"
+		v.PendingKind = "server"
+		v.PendingName = st.Servers[index].Name
+		v.PendingWorld = ""
+		v.PendingIndex = index
+		v.PendingTitle = "Remove server?"
+		v.PendingMessage = "This removes " + st.Servers[index].Name + " from the server list."
+		return v
+	})
+	a.ContentConfirmOpen.Set(true)
+}
+
+// OpenScreenshot opens one screenshot in the OS image viewer.
+func (a *App) OpenScreenshot(name string) {
+	if a.Content == nil || a.ContentSvc == nil {
+		return
+	}
+	id := a.Content.Peek().InstanceID
+	if err := a.ContentSvc.OpenScreenshot(id, name); err != nil {
+		a.Content.Update(func(v ContentState) ContentState { v.Error = err.Error(); return v })
+	}
+}
+
+// RequestRemoveScreenshot asks for confirmation before deleting a screenshot.
+func (a *App) RequestRemoveScreenshot(name string) {
+	if a.Content == nil || a.ContentConfirmOpen == nil {
+		return
+	}
+	a.Content.Update(func(v ContentState) ContentState {
+		v.PendingAction = "remove-screenshot"
+		v.PendingKind = "screenshot"
+		v.PendingName = name
+		v.PendingWorld = ""
+		v.PendingTitle = "Remove screenshot?"
+		v.PendingMessage = "This permanently removes " + name + " from this instance."
+		return v
+	})
+	a.ContentConfirmOpen.Set(true)
+}
+
+// BackupWorld backs up one world in the background.
+func (a *App) BackupWorld(name string) {
+	if a.Content == nil {
+		return
+	}
+	id := a.Content.Peek().InstanceID
+	a.runContentOpCtx(func(ctx context.Context) error {
+		_, err := a.ContentSvc.BackupWorld(ctx, id, name)
+		return err
+	})
+}
+
+// RestoreWorld restores one backup archive as a world.
+func (a *App) RestoreWorld(archive string) {
+	if a.Content == nil {
+		return
+	}
+	id := a.Content.Peek().InstanceID
+	a.runContentOpCtx(func(ctx context.Context) error {
+		_, err := a.ContentSvc.RestoreWorld(ctx, id, archive)
+		return err
+	})
+}
+
+// ImportWorld imports a world from a picked zip file or folder path.
+func (a *App) ImportWorld(sourcePath string) {
+	if a.Content == nil {
+		return
+	}
+	id := a.Content.Peek().InstanceID
+	target := filepath.Base(sourcePath)
+	target = strings.TrimSuffix(target, filepath.Ext(target))
+	a.runContentOpCtx(func(ctx context.Context) error {
+		_, err := a.ContentSvc.ImportWorld(ctx, id, sourcePath, target)
+		return err
+	})
+}
+
+// RequestDeleteWorld asks for confirmation before deleting a world. The
+// delete itself backs the world up first (see ContentService.DeleteWorld).
+func (a *App) RequestDeleteWorld(name string) {
+	if a.Content == nil || a.ContentConfirmOpen == nil {
+		return
+	}
+	a.Content.Update(func(v ContentState) ContentState {
+		v.PendingAction = "delete-world"
+		v.PendingKind = "world"
+		v.PendingName = name
+		v.PendingWorld = ""
+		v.PendingTitle = "Delete world?"
+		v.PendingMessage = "This backs up " + name + " and then permanently removes it from this instance."
+		return v
+	})
+	a.ContentConfirmOpen.Set(true)
+}

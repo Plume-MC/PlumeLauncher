@@ -264,6 +264,7 @@ func (a *App) OpenDetail(inst instances.Instance) {
 	a.Detail.Set(d)
 	a.DetailOpen.Set(true)
 	a.ReloadIcon(inst.ID)
+	a.LoadContent(inst.ID)
 	if a.System != nil {
 		go func() {
 			major := a.System.RequiredJavaMajor(inst.MCVersion)
