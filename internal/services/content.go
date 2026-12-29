@@ -220,3 +220,48 @@ func (s *ContentService) DeleteWorld(ctx context.Context, instanceID, name strin
 	}
 	return archive, nil
 }
+
+// ListServers lists the instance's multiplayer server list.
+func (s *ContentService) ListServers(instanceID string) ([]content.ServerEntry, error) {
+	if instanceID == "" {
+		return nil, NewValidationError("Something went wrong. Restart the launcher and try again.", "id")
+	}
+	entries, err := s.manager().ListServers(instanceID)
+	if err != nil {
+		return nil, contentErr(err, "Unable to list servers.")
+	}
+	return entries, nil
+}
+
+// AddServer appends one entry to the server list.
+func (s *ContentService) AddServer(instanceID, name, address string) error {
+	if instanceID == "" || name == "" || address == "" {
+		return NewValidationError("Enter a server name and address.", "server")
+	}
+	if err := s.manager().AddServer(instanceID, name, address); err != nil {
+		return contentErr(err, "Unable to add the server.")
+	}
+	return nil
+}
+
+// UpdateServer changes one server list entry.
+func (s *ContentService) UpdateServer(instanceID string, index int, name, address string) error {
+	if instanceID == "" || name == "" || address == "" {
+		return NewValidationError("Enter a server name and address.", "server")
+	}
+	if err := s.manager().UpdateServer(instanceID, index, name, address); err != nil {
+		return contentErr(err, "Unable to save the server.")
+	}
+	return nil
+}
+
+// RemoveServer deletes one server list entry.
+func (s *ContentService) RemoveServer(instanceID string, index int) error {
+	if instanceID == "" {
+		return NewValidationError("Something went wrong. Restart the launcher and try again.", "id")
+	}
+	if err := s.manager().RemoveServer(instanceID, index); err != nil {
+		return contentErr(err, "Unable to remove the server.")
+	}
+	return nil
+}

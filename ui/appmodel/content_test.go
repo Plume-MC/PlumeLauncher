@@ -155,3 +155,34 @@ func TestContentBackupAction(t *testing.T) {
 	}
 	t.Fatalf("backup did not appear: %+v", a.Content.Peek())
 }
+
+func TestContentServerSaveAction(t *testing.T) {
+	dataRoot := t.TempDir()
+	mgr := instances.NewManager(dataRoot, instances.LauncherDefaults{})
+	inst, err := mgr.Create("Server UI", "1.21.4", instances.LoaderFabric)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a := NewApp()
+	a.ContentSvc = services.NewContentService(dataRoot, mgr)
+	a.LoadContent(inst.ID)
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) && a.Content.Peek().Loading {
+		time.Sleep(10 * time.Millisecond)
+	}
+
+	a.SetServerNameDraft("Mine")
+	a.SetServerAddressDraft("mc.example.org:25565")
+	a.SaveServer()
+	for time.Now().Before(deadline) {
+		if len(a.Content.Peek().Servers) == 1 {
+			if a.Content.Peek().Servers[0].Address != "mc.example.org:25565" {
+				t.Fatalf("server = %+v", a.Content.Peek().Servers[0])
+			}
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("server did not save: %+v", a.Content.Peek())
+}

@@ -80,7 +80,7 @@ func contentTabBody(a *appmodel.App) {
 		})
 	})
 	ui.Show(func() bool { return a.Content.Get().Tab == appmodel.ContentTabServers }, func() {
-		ui.DynamicOn(func() string { return a.Content.Get().Tab }, func(string) {
+		ui.DynamicOn(func() string { return serversListSignature(a.Content.Get()) }, func(string) {
 			serversBody(a, a.Content.Peek())
 		})
 	})
@@ -293,8 +293,77 @@ func worldsBody(a *appmodel.App, st appmodel.ContentState) {
 	})
 }
 
+func serversListSignature(st appmodel.ContentState) string {
+	var b strings.Builder
+	for _, srv := range st.Servers {
+		fmt.Fprintf(&b, "%s|%s;", srv.Name, srv.Address)
+	}
+	fmt.Fprintf(&b, "|busy:%v", st.Busy)
+	return b.String()
+}
+
+func serverDraftField(label, initial string, set func(string), external func() string) *ui.TextInputElement {
+	sig := ui.NewSignal(initial)
+	ui.Watch(func() string { return sig.Get() }, func(v string, _ string) { set(v) })
+	ui.Watch(external, func(v string, _ string) {
+		if sig.Peek() != v {
+			sig.Set(v)
+		}
+	})
+	el := primitives.Input(sig)
+	el.Element.Style(fieldInput)
+	el.Label(label).Placeholder(label)
+	return el
+}
+
 func serversBody(a *appmodel.App, st appmodel.ContentState) {
-	ui.Text("No servers listed yet.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	ui.Column().Style(s.Gap(10)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Start)).Children(func() {
+			ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+				serverDraftField("Server name", st.ServerNameDraft, a.SetServerNameDraft, func() string {
+					return a.Content.Get().ServerNameDraft
+				})
+			})
+			ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+				serverDraftField("Server address", st.ServerAddressDraft, a.SetServerAddressDraft, func() string {
+					return a.Content.Get().ServerAddressDraft
+				})
+			})
+			primitives.ButtonContent("Save server", primitives.ButtonPrimary, func() {
+				ui.Text(func() string {
+					if a.Content.Get().EditingServer >= 0 {
+						return "Save server"
+					}
+					return "Add server"
+				})
+			}).Style(saveSize).Disabled(func() bool {
+				c := a.Content.Get()
+				return c.Busy || c.ServerNameDraft == "" || c.ServerAddressDraft == ""
+			}).OnClick(func() { a.SaveServer() })
+			ui.Show(func() bool { return a.Content.Get().EditingServer >= 0 }, func() {
+				primitives.ButtonContent("Cancel edit", primitives.ButtonSoft, nil).Style(ghostSize).OnClick(func() { a.CancelEditServer() })
+			})
+		})
+		if len(st.Servers) == 0 {
+			ui.Text("No servers listed yet.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+		}
+		for i, srv := range st.Servers {
+			index := i
+			entry := srv
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12)).Children(func() {
+				ui.Column().Style(s.Gap(2), s.Grow(1), s.MinWidth(0)).Children(func() {
+					ui.Text(entry.Name).Style(s.FontSize(14), s.FontWeight(s.Medium), s.MaxLines(1))
+					ui.Text(entry.Address).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				})
+				primitives.ButtonContent("Edit", primitives.ButtonSoft, nil).Style(ghostSize).Disabled(func() bool {
+					return a.Content.Get().Busy
+				}).OnClick(func() { a.StartEditServer(index) })
+				primitives.ButtonContent("Remove", primitives.ButtonDangerGhost, nil).Style(ghostSize).Disabled(func() bool {
+					return a.Content.Get().Busy
+				}).OnClick(func() { a.RequestRemoveServer(index) })
+			})
+		}
+	})
 }
 
 func screenshotsBody(a *appmodel.App, st appmodel.ContentState) {

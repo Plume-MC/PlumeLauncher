@@ -33,6 +33,12 @@ type ContentState struct {
 	Datapacks  []content.Entry
 	Worlds     []content.World
 	Backups    []string
+	Servers    []content.ServerEntry
+	// ServerNameDraft and ServerAddressDraft are the server form fields;
+	// EditingServer is the list index being edited, or -1 for none.
+	ServerNameDraft    string
+	ServerAddressDraft string
+	EditingServer      int
 	// Pending confirmation for a destructive content action.
 	PendingAction  string
 	PendingKind    string
@@ -40,6 +46,7 @@ type ContentState struct {
 	PendingWorld   string
 	PendingTitle   string
 	PendingMessage string
+	PendingIndex   int
 }
 
 func contentStatesEqual(x, y ContentState) bool {
@@ -47,6 +54,9 @@ func contentStatesEqual(x, y ContentState) bool {
 		x.Busy == y.Busy && x.Error == y.Error &&
 		slices.Equal(x.Entries, y.Entries) && slices.Equal(x.Datapacks, y.Datapacks) &&
 		slices.Equal(x.Worlds, y.Worlds) && slices.Equal(x.Backups, y.Backups) &&
+		slices.Equal(x.Servers, y.Servers) && x.ServerNameDraft == y.ServerNameDraft &&
+		x.ServerAddressDraft == y.ServerAddressDraft && x.EditingServer == y.EditingServer &&
+		x.PendingIndex == y.PendingIndex &&
 		x.PendingAction == y.PendingAction && x.PendingKind == y.PendingKind &&
 		x.PendingName == y.PendingName && x.PendingWorld == y.PendingWorld &&
 		x.PendingTitle == y.PendingTitle && x.PendingMessage == y.PendingMessage
@@ -54,7 +64,7 @@ func contentStatesEqual(x, y ContentState) bool {
 
 // InitContent creates the content signals. Call in NewApp.
 func (a *App) InitContent() {
-	a.Content = ui.NewSignalFunc(ContentState{Tab: ContentTabMods}, contentStatesEqual)
+	a.Content = ui.NewSignalFunc(ContentState{Tab: ContentTabMods, EditingServer: -1, PendingIndex: -1}, contentStatesEqual)
 	a.ContentConfirmOpen = ui.NewSignal(false)
 }
 
@@ -90,11 +100,11 @@ func (a *App) LoadContent(instanceID string) {
 		if prev.InstanceID == instanceID {
 			a.Content.Update(func(v ContentState) ContentState { v.Loading = false; return v })
 		} else {
-			a.Content.Set(ContentState{InstanceID: instanceID, Tab: tab})
+			a.Content.Set(ContentState{InstanceID: instanceID, Tab: tab, EditingServer: -1, PendingIndex: -1})
 		}
 		return
 	}
-	a.Content.Set(ContentState{InstanceID: instanceID, Tab: tab, Loading: true})
+	a.Content.Set(ContentState{InstanceID: instanceID, Tab: tab, Loading: true, EditingServer: -1, PendingIndex: -1})
 	svc := a.ContentSvc
 	go func() {
 		mods, errMods := svc.ListContent(instanceID, "mod")
@@ -103,6 +113,7 @@ func (a *App) LoadContent(instanceID string) {
 		datapacks, errDatapacks := svc.ListDatapacks(instanceID)
 		worlds, errWorlds := svc.ListWorlds(instanceID)
 		backups, errBackups := svc.ListWorldBackups(instanceID)
+		servers, errServers := svc.ListServers(instanceID)
 
 		entries := append(append(mods, packs...), shaders...)
 		if entries == nil {
@@ -117,8 +128,11 @@ func (a *App) LoadContent(instanceID string) {
 		if backups == nil {
 			backups = []string{}
 		}
+		if servers == nil {
+			servers = []content.ServerEntry{}
+		}
 		errText := ""
-		for _, err := range []error{errMods, errPacks, errShaders, errDatapacks, errWorlds, errBackups} {
+		for _, err := range []error{errMods, errPacks, errShaders, errDatapacks, errWorlds, errBackups, errServers} {
 			if err != nil {
 				errText = err.Error()
 				break
@@ -133,6 +147,7 @@ func (a *App) LoadContent(instanceID string) {
 					v.Datapacks = datapacks
 					v.Worlds = worlds
 					v.Backups = backups
+					v.Servers = servers
 				}
 				return v
 			})
@@ -310,7 +325,94 @@ func (a *App) ConfirmContentAction() {
 			_, err := a.ContentSvc.DeleteWorld(ctx, id, name)
 			return err
 		})
+	case "remove-server":
+		index := st.PendingIndex
+		a.runContentOp(func() error { return a.ContentSvc.RemoveServer(id, index) })
 	}
+}
+
+// SetServerNameDraft updates the server form's name field.
+func (a *App) SetServerNameDraft(v string) {
+	if a.Content == nil {
+		return
+	}
+	a.Content.Update(func(s ContentState) ContentState { s.ServerNameDraft = v; return s })
+}
+
+// SetServerAddressDraft updates the server form's address field.
+func (a *App) SetServerAddressDraft(v string) {
+	if a.Content == nil {
+		return
+	}
+	a.Content.Update(func(s ContentState) ContentState { s.ServerAddressDraft = v; return s })
+}
+
+// StartEditServer loads one server entry into the form for editing.
+func (a *App) StartEditServer(index int) {
+	if a.Content == nil {
+		return
+	}
+	st := a.Content.Peek()
+	if index < 0 || index >= len(st.Servers) {
+		return
+	}
+	a.Content.Update(func(s ContentState) ContentState {
+		s.EditingServer = index
+		s.ServerNameDraft = st.Servers[index].Name
+		s.ServerAddressDraft = st.Servers[index].Address
+		return s
+	})
+}
+
+// CancelEditServer clears the server form.
+func (a *App) CancelEditServer() {
+	if a.Content == nil {
+		return
+	}
+	a.Content.Update(func(s ContentState) ContentState {
+		s.EditingServer = -1
+		s.ServerNameDraft = ""
+		s.ServerAddressDraft = ""
+		return s
+	})
+}
+
+// SaveServer adds or updates the server entry from the form drafts.
+func (a *App) SaveServer() {
+	if a.Content == nil || a.ContentSvc == nil {
+		return
+	}
+	st := a.Content.Peek()
+	id := st.InstanceID
+	name, address, editing := st.ServerNameDraft, st.ServerAddressDraft, st.EditingServer
+	a.runContentOp(func() error {
+		if editing >= 0 {
+			return a.ContentSvc.UpdateServer(id, editing, name, address)
+		}
+		return a.ContentSvc.AddServer(id, name, address)
+	})
+}
+
+// RequestRemoveServer asks for confirmation before removing a server entry.
+func (a *App) RequestRemoveServer(index int) {
+	if a.Content == nil || a.ContentConfirmOpen == nil {
+		return
+	}
+	st := a.Content.Peek()
+	if index < 0 || index >= len(st.Servers) {
+		return
+	}
+	a.Content.Update(func(v ContentState) ContentState {
+		v.PendingAction = "remove-server"
+		v.PendingKind = "server"
+		v.PendingName = st.Servers[index].Name
+		v.PendingWorld = ""
+		v.PendingIndex = index
+		v.PendingTitle = "Remove server?"
+		v.PendingMessage = "This removes " + st.Servers[index].Name + " from the server list."
+		return v
+	})
+	a.ContentConfirmOpen.Set(true)
 }
 
 // BackupWorld backs up one world in the background.

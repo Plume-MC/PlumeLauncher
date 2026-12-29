@@ -108,3 +108,29 @@ func TestContentServiceWorldBackupAndDelete(t *testing.T) {
 		t.Fatalf("ListWorldBackups = %v, %v", backups, err)
 	}
 }
+
+func TestContentServiceServerCrud(t *testing.T) {
+	svc, id, _ := newContentServiceFixture(t)
+
+	if err := svc.AddServer(id, "Mine", "mc.example.org:25565"); err != nil {
+		t.Fatalf("AddServer: %v", err)
+	}
+	entries, err := svc.ListServers(id)
+	if err != nil || len(entries) != 1 || entries[0].Name != "Mine" {
+		t.Fatalf("ListServers = %+v, %v", entries, err)
+	}
+	if err := svc.UpdateServer(id, 0, "Mine 2", "mc2.example.org"); err != nil {
+		t.Fatalf("UpdateServer: %v", err)
+	}
+	entries, _ = svc.ListServers(id)
+	if len(entries) != 1 || entries[0].Address != "mc2.example.org" {
+		t.Fatalf("after update = %+v", entries)
+	}
+	if err := svc.RemoveServer(id, 0); err != nil {
+		t.Fatalf("RemoveServer: %v", err)
+	}
+	entries, _ = svc.ListServers(id)
+	if len(entries) != 0 {
+		t.Fatalf("after remove = %+v", entries)
+	}
+}
