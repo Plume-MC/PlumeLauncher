@@ -58,7 +58,8 @@ func (m *Manager) exportPrism(ctx context.Context, instanceID string, opts Expor
 	}
 	var cfg strings.Builder
 	cfg.WriteString("InstanceType=OneSix\n")
-	cfg.WriteString("name=" + inst.Name + "\n")
+	safeName := strings.NewReplacer("\r", " ", "\n", " ").Replace(inst.Name)
+	cfg.WriteString("name=" + safeName + "\n")
 	if inst.Settings.MinRamMB != nil && *inst.Settings.MinRamMB > 0 {
 		fmt.Fprintf(&cfg, "MinMemAlloc=%d\n", *inst.Settings.MinRamMB)
 	}

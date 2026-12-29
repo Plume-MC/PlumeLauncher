@@ -36,6 +36,13 @@ func formatTransferBytes(n int64) string {
 	return fmt.Sprintf("%.1f MB", float64(n)/(1024*1024))
 }
 
+func transferLoaderLabel(loader string) string {
+	if loader == "" || loader == "vanilla" {
+		return "Vanilla"
+	}
+	return loaderLabel(loader)
+}
+
 func transferFormatLabel(format string) string {
 	switch format {
 	case content.ExportFormatPlume:
@@ -147,7 +154,7 @@ func importPreviewBody(a *appmodel.App) {
 			})
 			ui.Text(func() string {
 				p := a.Import.Get().Preview
-				return "Minecraft " + p.MCVersion + " · " + loaderLabel(p.Loader)
+				return "Minecraft " + p.MCVersion + " · " + transferLoaderLabel(p.Loader)
 			}).Style(infoLine)
 			ui.Show(func() bool { return a.Import.Get().Preview.LoaderVersion != "" }, func() {
 				ui.Text(func() string { return "Loader version " + a.Import.Get().Preview.LoaderVersion }).Style(infoLine)
