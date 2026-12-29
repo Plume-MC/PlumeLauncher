@@ -68,6 +68,7 @@ func View(a *appmodel.App) {
 		CreateDialog(a)
 		DetailSheet(a)
 		DeleteDialog(a)
+		ImportDialog(a)
 	})
 }
 
@@ -86,10 +87,13 @@ func header(a *appmodel.App) {
 				ui.Text(func() string { return appmodel.LiveStatus(a.Store.Get()) }).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(theme.Info))
 			})
 		})
-		primitives.ButtonContent("New Instance", primitives.ButtonSoft, func() {
-			ui.Icon(assets.Icon("plus")).Style(s.Width(16), s.Height(16))
-			ui.Text("New Instance")
-		}).Style(createSize).OnClick(func() { a.OpenCreate() })
+		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+			primitives.Button("Import", primitives.ButtonSoft).Style(createSize).OnClick(func() { a.OpenImport() })
+			primitives.ButtonContent("New Instance", primitives.ButtonSoft, func() {
+				ui.Icon(assets.Icon("plus")).Style(s.Width(16), s.Height(16))
+				ui.Text("New Instance")
+			}).Style(createSize).OnClick(func() { a.OpenCreate() })
+		})
 	})
 }
 
