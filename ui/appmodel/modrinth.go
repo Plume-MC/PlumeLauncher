@@ -2,11 +2,13 @@ package appmodel
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"slices"
 	"strings"
 
 	"plumelauncher/internal/content"
+	"plumelauncher/internal/services"
 
 	"github.com/egoist/mygo/ui"
 	// Modrinth serves most project icons as WebP; register the decoder
@@ -22,6 +24,19 @@ const (
 	ModrinthSortNewest    = "newest"
 	ModrinthSortUpdated   = "updated"
 )
+
+// PackInstallState tracks a Modrinth modpack install running in the
+// background. It lives outside the modal/search state so closing and
+// reopening the New Instance dialog does not hide or reset it.
+type PackInstallState struct {
+	Active       bool
+	PackTitle    string
+	Version      string
+	InstanceName string
+	Done         int64
+	Total        int64
+	Error        string
+}
 
 // ModrinthState is the Modrinth browser dialog state for one instance.
 type ModrinthState struct {
@@ -87,6 +102,7 @@ func modrinthStatesEqual(x, y ModrinthState) bool {
 func (a *App) InitModrinth() {
 	a.Modrinth = ui.NewSignalFunc(ModrinthState{Sort: ModrinthSortRelevance, Page: 1}, modrinthStatesEqual)
 	a.ModrinthOpen = ui.NewSignal(false)
+	a.PackInstall = ui.NewSignal(PackInstallState{})
 }
 
 func (a *App) modrinthInstanceID() string {
@@ -519,33 +535,45 @@ func (a *App) CancelModrinthInstall() {
 }
 
 func (a *App) installSelectedModpack(st ModrinthState) {
+	if a.PackInstall == nil || a.PackInstall.Peek().Active {
+		return
+	}
 	svc := a.ContentSvc
 	versionID := st.SelectedVersionID
-
-	a.Modrinth.Update(func(s ModrinthState) ModrinthState {
-		s.Installing = true
-		s.Error = ""
-		s.ProgressDone = 0
-		s.ProgressTotal = 0
-		return s
-	})
-	if a.Content != nil {
-		a.Content.Update(func(v ContentState) ContentState { v.Busy = true; return v })
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	a.contentCancel = cancel
-
 	name := ""
 	if st.ForCreate && a.Create != nil {
 		name = strings.TrimSpace(a.Create.Peek().Name)
 	}
+	versionLabel := ""
+	for _, v := range st.Versions {
+		if v.ID == versionID {
+			versionLabel = v.VersionNumber
+			if versionLabel == "" {
+				versionLabel = v.Name
+			}
+			break
+		}
+	}
+	packTitle := st.SelectedTitle
+	if packTitle == "" {
+		packTitle = name
+	}
+
+	a.PackInstall.Set(PackInstallState{
+		Active:       true,
+		PackTitle:    packTitle,
+		Version:      versionLabel,
+		InstanceName: name,
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	a.contentCancel = cancel
 
 	progress := func(done, total int64) {
 		a.post(func() {
-			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
-				s.ProgressDone = done
-				s.ProgressTotal = total
-				return s
+			a.PackInstall.Update(func(p PackInstallState) PackInstallState {
+				p.Done = done
+				p.Total = total
+				return p
 			})
 		})
 	}
@@ -554,21 +582,25 @@ func (a *App) installSelectedModpack(st ModrinthState) {
 		cancel()
 		a.post(func() {
 			a.contentCancel = nil
-			if a.Content != nil {
-				a.Content.Update(func(v ContentState) ContentState { v.Busy = false; return v })
-			}
-			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
-				s.Installing = false
-				if err != nil {
-					s.Error = err.Error()
+			cancelled := isCancelledServiceError(err)
+			a.PackInstall.Update(func(p PackInstallState) PackInstallState {
+				p.Active = false
+				if err != nil && !cancelled {
+					p.Error = err.Error()
 				}
-				return s
+				return p
 			})
 			if err != nil {
+				if cancelled {
+					return
+				}
+				if a.CreateOpen != nil && a.CreateOpen.Peek() {
+					a.Create.Update(func(c CreateState) CreateState { c.Error = err.Error(); return c })
+				}
 				return
 			}
 			a.CloseModrinthBrowser()
-			if st.ForCreate && a.CreateOpen != nil {
+			if st.ForCreate && a.CreateOpen != nil && a.CreateOpen.Peek() {
 				a.CloseCreate()
 			}
 			if a.Home == nil {
@@ -591,6 +623,25 @@ func (a *App) installSelectedModpack(st ModrinthState) {
 			}()
 		})
 	}()
+}
+
+func isCancelledServiceError(err error) bool {
+	if err == nil {
+		return false
+	}
+	var se *services.ServiceError
+	return errors.As(err, &se) && se.Code == services.ErrCodeCancelled
+}
+
+// ClearPackInstallError dismisses a finished modpack install failure.
+func (a *App) ClearPackInstallError() {
+	if a.PackInstall == nil {
+		return
+	}
+	a.PackInstall.Update(func(p PackInstallState) PackInstallState {
+		p.Error = ""
+		return p
+	})
 }
 
 // SetModrinthPage jumps to a 1-based Modrinth results page and loads it.

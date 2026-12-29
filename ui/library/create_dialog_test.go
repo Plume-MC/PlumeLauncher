@@ -113,3 +113,20 @@ func TestCreateDialogModrinthShowsSelectedPack(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestCreateModrinthShowsPackInstallBanner(t *testing.T) {
+	a := appmodel.NewApp()
+	a.OpenCreate()
+	a.SetCreateMode(appmodel.CreateModeModrinth)
+	a.PackInstall.Set(appmodel.PackInstallState{Active: true, PackTitle: "Demo Pack", Version: "1.0", Done: 5 << 20, Total: 10 << 20})
+	tt := ui.NewTester(func() { View(a) }, 1600, 900)
+	tt.Frame()
+	for _, want := range []string{"Installing modpack", "Demo Pack · 1.0", "Downloading 5.0 MB of 10.0 MB", "Cancel install"} {
+		if !tt.HasText(want) {
+			t.Errorf("create dialog missing %q, texts %q", want, tt.Texts())
+		}
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}

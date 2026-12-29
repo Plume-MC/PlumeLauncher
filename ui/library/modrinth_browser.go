@@ -66,6 +66,14 @@ func ModrinthBrowserDialog(a *appmodel.App) {
 				}).Style(ghostSize).OnClick(func() { a.CloseModrinthBrowser() })
 			})
 
+			ui.Show(func() bool {
+				return a.PackInstall != nil && (a.PackInstall.Get().Active || a.PackInstall.Get().Error != "")
+			}, func() {
+				ui.Column().Style(s.Width(s.Fill), s.Padding(0, 20), s.Gap(6)).Children(func() {
+					packInstallBanner(a)
+					packInstallFailed(a)
+				})
+			})
 			ui.Column().Style(s.Width(s.Fill), s.Gap(6), s.Padding(8, 20)).Children(func() {
 				modrinthSearchRow(a)
 				ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
@@ -476,6 +484,9 @@ func modrinthDetailBody(a *appmodel.App, st appmodel.ModrinthState) {
 				if c.Installing || c.SelectedVersionID == "" {
 					return true
 				}
+				if a.PackInstall != nil && a.PackInstall.Get().Active {
+					return true
+				}
 				if c.Kind == "datapack" && c.World == "" {
 					return true
 				}
@@ -491,6 +502,67 @@ func modrinthDetailBody(a *appmodel.App, st appmodel.ModrinthState) {
 			}).OnClick(func() { a.InstallSelectedModrinth() })
 		})
 	})
+}
+
+// packInstallBanner shows the background modpack install progress when
+// one is running, regardless of which modal is open.
+func packInstallBanner(a *appmodel.App) {
+	if a.PackInstall == nil {
+		return
+	}
+	ui.Show(func() bool { return a.PackInstall.Get().Active }, func() {
+		ui.DynamicOn(func() string {
+			p := a.PackInstall.Get()
+			return fmt.Sprintf("%v|%d|%d", p.Active, p.Done, p.Total)
+		}, func(string) {
+			p := a.PackInstall.Peek()
+			ui.Column().Style(s.Width(s.Fill), s.Padding(10, 12), s.Gap(8), s.Radius(10), s.Background(theme.MetaStrip)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(10)).Children(func() {
+					ui.Column().Style(s.Gap(2), s.Grow(1), s.MinWidth(0)).Children(func() {
+						ui.Text("Installing modpack").Style(s.FontSize(13), s.FontWeight(s.Semibold))
+						ui.Text(p.PackTitle+packVersionSuffix(p.Version)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+					})
+					primitives.ButtonContent("Cancel install", primitives.ButtonSoft, nil).Style(ghostSize).OnClick(func() { a.CancelModrinthInstall() })
+				})
+				ui.ProgressBar(func() float64 {
+					if p.Total > 0 {
+						return float64(p.Done) / float64(p.Total)
+					}
+					return 0
+				}).Label("Modpack download progress").Style(s.Height(8), s.Radius(4))
+				ui.Text(func() string {
+					if p.Total > 0 {
+						return fmt.Sprintf("Downloading %s of %s", formatBytes(p.Done), formatBytes(p.Total))
+					}
+					return "Working..."
+				}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			})
+		})
+	})
+}
+
+// packInstallFailed shows the error of a finished modpack install when
+// there is no other modal open to carry it.
+func packInstallFailed(a *appmodel.App) {
+	if a.PackInstall == nil {
+		return
+	}
+	ui.Show(func() bool {
+		p := a.PackInstall.Get()
+		return !p.Active && p.Error != ""
+	}, func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(10), s.Padding(8, 12), s.Radius(10), s.Background(theme.DangerTint)).Children(func() {
+			ui.Text(func() string { return a.PackInstall.Get().Error }).Style(errText, s.Grow(1), s.MinWidth(0))
+			primitives.ButtonContent("Dismiss install error", primitives.ButtonSoft, nil).Style(ghostSize).OnClick(func() { a.ClearPackInstallError() })
+		})
+	})
+}
+
+func packVersionSuffix(v string) string {
+	if v == "" {
+		return ""
+	}
+	return " · " + v
 }
 
 func formatDownloads(n int64) string {

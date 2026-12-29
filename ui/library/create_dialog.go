@@ -188,6 +188,12 @@ func createModrinthView(a *appmodel.App, name *ui.Signal[string]) {
 			el.Label("Name")
 		})
 		ui.Column().Style(s.Padding(6, 22, 0, 22), s.Gap(8)).Children(func() {
+			ui.Show(func() bool {
+				return a.PackInstall != nil && (a.PackInstall.Get().Active || a.PackInstall.Get().Error != "")
+			}, func() {
+				packInstallBanner(a)
+				packInstallFailed(a)
+			})
 			modrinthSearchRow(a)
 			modrinthSortRow(a)
 			modrinthFilterBar(a)

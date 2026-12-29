@@ -58,6 +58,7 @@ type App struct {
 	ContentConfirmOpen   *ui.Signal[bool]
 	Modrinth             *ui.Signal[ModrinthState]
 	ModrinthOpen         *ui.Signal[bool]
+	PackInstall          *ui.Signal[PackInstallState]
 	Post                 func(func())
 	ApplyTheme           func(setting string)
 	ApplyMotion          func(mode string)
@@ -463,6 +464,9 @@ func (a *App) ActivityCount() int {
 		if activeJavaDownload(jp.Status) {
 			n++
 		}
+	}
+	if a.PackInstall != nil && a.PackInstall.Get().Active {
+		n++
 	}
 	return n
 }

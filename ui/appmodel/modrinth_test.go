@@ -242,3 +242,39 @@ func TestModrinthWebPIconsDecode(t *testing.T) {
 		t.Fatalf("DecodeBitmap(webp): %v", err)
 	}
 }
+
+func TestPackInstallStateSurvivesModalReopen(t *testing.T) {
+	a := NewApp()
+	a.PackInstall.Set(PackInstallState{Active: true, PackTitle: "Demo Pack", Version: "1.0", Done: 5, Total: 10})
+	if !a.HasBusyWork() {
+		t.Fatal("active pack install must count as busy work")
+	}
+	if a.ActivityCount() != 1 {
+		t.Fatalf("ActivityCount = %d, want 1 while a modpack installs", a.ActivityCount())
+	}
+
+	// Closing and reopening the New Instance dialog must not reset the
+	// pack install: it reopens in Modrinth mode with the state intact.
+	a.OpenCreate()
+	if a.Create.Peek().Mode != CreateModeModrinth {
+		t.Fatalf("reopen mode = %q, want modrinth while a pack is installing", a.Create.Peek().Mode)
+	}
+	if p := a.PackInstall.Peek(); !p.Active || p.Done != 5 {
+		t.Fatalf("pack install state lost on reopen: %+v", p)
+	}
+
+	a.CloseCreate()
+	a.SetCreateMode(CreateModeManual)
+	a.SetCreateMode(CreateModeModrinth)
+	if p := a.PackInstall.Peek(); !p.Active || p.Total != 10 {
+		t.Fatalf("pack install state lost after mode switches: %+v", p)
+	}
+
+	a.PackInstall.Update(func(p PackInstallState) PackInstallState { p.Active = false; return p })
+	if a.HasBusyWork() {
+		t.Fatal("finished pack install must not count as busy work")
+	}
+	if a.ActivityCount() != 0 {
+		t.Fatalf("ActivityCount = %d, want 0 after finish", a.ActivityCount())
+	}
+}

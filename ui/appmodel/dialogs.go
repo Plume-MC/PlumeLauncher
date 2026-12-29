@@ -126,8 +126,16 @@ func (a *App) post(fn func()) {
 // OpenCreate resets the form and loads the Minecraft versions for the
 // current loader.
 func (a *App) OpenCreate() {
-	a.Create.Set(CreateState{Open: true, Loader: "vanilla", Mode: CreateModeManual})
+	mode := CreateModeManual
+	if a.PackInstall != nil && a.PackInstall.Peek().Active {
+		mode = CreateModeModrinth
+	}
+	a.Create.Set(CreateState{Open: true, Loader: "vanilla", Mode: mode})
 	a.CreateOpen.Set(true)
+	if mode == CreateModeModrinth {
+		a.OpenModrinthModpacksForCreate()
+		return
+	}
 	a.loadCreateVersions()
 }
 
