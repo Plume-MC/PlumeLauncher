@@ -155,3 +155,25 @@ func TestContentServiceScreenshotRemove(t *testing.T) {
 		t.Fatal("open missing screenshot must error")
 	}
 }
+
+func TestContentServiceBackupCancelledMapsCode(t *testing.T) {
+	svc, id, gameDir := newContentServiceFixture(t)
+	worldDir := filepath.Join(gameDir, "saves", "CancelWorld")
+	if err := os.MkdirAll(worldDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(worldDir, "level.dat"), []byte("level"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := svc.BackupWorld(ctx, id, "CancelWorld")
+	var serr *services.ServiceError
+	if !errors.As(err, &serr) || serr.Code != services.ErrCodeCancelled {
+		t.Fatalf("err = %v, want CANCELLED ServiceError", err)
+	}
+	if _, err := os.Stat(filepath.Join(worldDir, "level.dat")); err != nil {
+		t.Fatalf("world must survive cancelled backup: %v", err)
+	}
+}
