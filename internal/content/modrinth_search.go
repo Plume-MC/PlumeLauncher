@@ -39,13 +39,16 @@ func projectTypeForKind(kind string) (string, bool) {
 }
 
 // BuildSearchFacets builds the AND-of-OR facet groups for a search.
+// Modrinth exposes loaders as "categories" tags (categories:fabric), and
+// only mods and modpacks carry them; adding the facet to resource packs,
+// shaders, or datapacks filters almost everything out.
 func BuildSearchFacets(projectType, mcVersion, loader string) [][]string {
 	facets := [][]string{{"project_type:" + projectType}}
 	if mcVersion != "" {
 		facets = append(facets, []string{"versions:" + mcVersion})
 	}
-	if loader != "" && loader != "vanilla" {
-		facets = append(facets, []string{"loader:" + loader})
+	if loader != "" && loader != "vanilla" && (projectType == "mod" || projectType == "modpack") {
+		facets = append(facets, []string{"categories:" + loader})
 	}
 	return facets
 }

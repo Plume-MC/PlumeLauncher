@@ -13,7 +13,7 @@ func TestBuildSearchFacets(t *testing.T) {
 	want := [][]string{
 		{"project_type:mod"},
 		{"versions:1.21.4"},
-		{"loader:fabric"},
+		{"categories:fabric"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("facets = %v, want %v", got, want)
@@ -22,6 +22,12 @@ func TestBuildSearchFacets(t *testing.T) {
 	got = BuildSearchFacets("shader", "1.21.4", "vanilla")
 	if len(got) != 2 {
 		t.Errorf("vanilla facets = %v, want no loader facet", got)
+	}
+	for _, kind := range []string{"resourcepack", "shader", "datapack", "world"} {
+		got = BuildSearchFacets(kind, "1.21.4", "fabric")
+		if len(got) != 2 {
+			t.Errorf("%s facets = %v, want no loader facet", kind, got)
+		}
 	}
 }
 
@@ -34,7 +40,7 @@ func TestSearchSendsFacetsAndFiltersServerTypes(t *testing.T) {
 		if err := json.Unmarshal([]byte(r.URL.Query().Get("facets")), &facets); err != nil {
 			t.Fatalf("facets param: %v (%q)", err, r.URL.Query().Get("facets"))
 		}
-		want := [][]string{{"project_type:mod"}, {"versions:1.21.4"}, {"loader:fabric"}}
+		want := [][]string{{"project_type:mod"}, {"versions:1.21.4"}, {"categories:fabric"}}
 		if !reflect.DeepEqual(facets, want) {
 			t.Errorf("facets = %v, want %v", facets, want)
 		}
