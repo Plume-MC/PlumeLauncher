@@ -326,6 +326,10 @@ func (a *App) InstallSelectedModrinth() {
 		})
 		return
 	}
+	if st.Kind == "modpack" {
+		a.installSelectedModpack(st)
+		return
+	}
 	instanceID := st.InstanceID
 	req := content.InstallRequest{Kind: st.Kind, VersionID: st.SelectedVersionID, World: st.World}
 	svc := a.ContentSvc
@@ -380,4 +384,71 @@ func (a *App) CancelModrinthInstall() {
 	if a.contentCancel != nil {
 		a.contentCancel()
 	}
+}
+
+func (a *App) installSelectedModpack(st ModrinthState) {
+	svc := a.ContentSvc
+	versionID := st.SelectedVersionID
+
+	a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+		s.Installing = true
+		s.Error = ""
+		s.ProgressDone = 0
+		s.ProgressTotal = 0
+		return s
+	})
+	if a.Content != nil {
+		a.Content.Update(func(v ContentState) ContentState { v.Busy = true; return v })
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	a.contentCancel = cancel
+
+	progress := func(done, total int64) {
+		a.post(func() {
+			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+				s.ProgressDone = done
+				s.ProgressTotal = total
+				return s
+			})
+		})
+	}
+	go func() {
+		result, err := svc.InstallModpack(ctx, versionID, progress)
+		cancel()
+		a.post(func() {
+			a.contentCancel = nil
+			if a.Content != nil {
+				a.Content.Update(func(v ContentState) ContentState { v.Busy = false; return v })
+			}
+			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+				s.Installing = false
+				if err != nil {
+					s.Error = err.Error()
+				}
+				return s
+			})
+			if err != nil {
+				return
+			}
+			a.CloseModrinthBrowser()
+			if a.Home == nil {
+				return
+			}
+			if list, listErr := a.Home.ListInstances(); listErr == nil {
+				a.SetInstances(list)
+			}
+			if a.Selected != nil {
+				a.Selected.Set(result.InstanceID)
+			}
+			newID := result.InstanceID
+			go func() {
+				_ = a.Home.InstallInstance(newID)
+				a.post(func() {
+					if list, listErr := a.Home.ListInstances(); listErr == nil {
+						a.SetInstances(list)
+					}
+				})
+			}()
+		})
+	}()
 }

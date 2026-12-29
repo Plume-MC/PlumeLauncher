@@ -188,3 +188,18 @@ type instanceView struct {
 	MCVersion string
 	Loader    string
 }
+
+// InstallModpack installs a Modrinth modpack version as a new instance.
+func (s *ContentService) InstallModpack(ctx context.Context, versionID string, progress content.DownloadProgressFunc) (content.ModpackInstallResult, error) {
+	if versionID == "" {
+		return content.ModpackInstallResult{}, NewValidationError("Pick a modpack version first.", "version")
+	}
+	result, err := s.manager().InstallModpack(ctx, versionID, progress)
+	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			return content.ModpackInstallResult{}, NewCancelledError("Modpack install cancelled.")
+		}
+		return content.ModpackInstallResult{}, contentErr(err, "Unable to install the modpack from Modrinth.")
+	}
+	return result, nil
+}
