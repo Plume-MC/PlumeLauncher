@@ -70,9 +70,9 @@ with [MyGo](https://github.com/egoist/mygo); it has no WebView or browser runtim
 
 ### Modrinth browser
 
-- Search Modrinth without leaving the instance: browse mods, resource packs, shader packs, datapacks, worlds, and modpacks filtered to the instance's Minecraft version and loader.
+- Search Modrinth from an instance's Content tab: browse mods, resource packs, shader packs, and datapacks with a Minecraft version and loader filter (defaulting to the instance's own).
 - Install a version with its required dependencies; downloads are hash-verified before they are committed, and files installed from Modrinth are tracked so updates and installed badges stay accurate.
-- Install a modpack as a new instance, including its client files and overrides; packs that need Forge or NeoForge are shown but cannot be installed yet.
+- Install a Modrinth modpack from New Instance → Modrinth: pick a pack and version, edit the instance name, and the pack's client files and overrides become a new instance (packs that need Forge or NeoForge are shown but cannot be installed yet).
 
 ### Download and repair
 
