@@ -3,6 +3,8 @@ package main
 import (
 	"testing"
 
+	"github.com/egoist/mygo"
+
 	"plumelauncher/ui/appmodel"
 	"plumelauncher/ui/shell"
 
@@ -36,6 +38,17 @@ func TestInitialWindowSizeFitsWorkArea(t *testing.T) {
 		if w != c.wantW || h != c.wantH || mw != c.wantMinW || mh != c.wantMinH {
 			t.Errorf("%s: got (%d,%d,%d,%d), want (%d,%d,%d,%d)", c.name, w, h, mw, mh, c.wantW, c.wantH, c.wantMinW, c.wantMinH)
 		}
+	}
+}
+
+func TestForceMaximized(t *testing.T) {
+	states := map[string]mygo.WindowState{
+		"main": {Width: 1280, Height: 720, FullScreen: true},
+	}
+	forceMaximized(states)
+	st := states["main"]
+	if !st.Maximized || st.FullScreen || st.Width != 1280 || st.Height != 720 {
+		t.Fatalf("got %+v", st)
 	}
 }
 

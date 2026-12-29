@@ -1,9 +1,11 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"log"
 	"os"
+	"path/filepath"
 	"time"
 
 	"plumelauncher/assets"
@@ -211,6 +213,21 @@ func main() {
 	})
 
 	var win *mygo.Window
+	a.MinimizeWindow = func() {
+		if win != nil {
+			win.Minimize()
+		}
+	}
+	a.ToggleMaximizeWindow = func() {
+		if win != nil {
+			win.ToggleMaximize()
+		}
+	}
+	a.CloseWindow = func() {
+		if win != nil {
+			win.Close()
+		}
+	}
 	mygo.App.WhenReady(func() {
 		display := mygo.Screen.PrimaryDisplay()
 		width, height, minWidth, minHeight := initialWindowSize(display.WorkArea.Width, display.WorkArea.Height)
@@ -222,7 +239,13 @@ func main() {
 			Height:    height,
 			MinWidth:  minWidth,
 			MinHeight: minHeight,
+			Maximized: true,
 			StateKey:  "main",
+			// Hidden title bar keeps the shadow and resize edges. The view
+			// draws its own caption buttons.
+			TitleBarStyle:     mygo.TitleBarHidden,
+			HideWindowButtons: true,
+			TitleBarHeight:    60,
 			Content: ui.View(func() {
 				winCtx = ui.Current()
 				winCtx.SetTheme(theme.ForSetting(defaults.Theme))
@@ -250,6 +273,8 @@ func main() {
 				)
 			}),
 		})
+		win.OnMaximize(func() { a.Post(func() { a.Maximized.Set(true) }) })
+		win.OnUnmaximize(func() { a.Post(func() { a.Maximized.Set(false) }) })
 		win.OnClose(func(e *mygo.CloseEvent) {
 			if !shouldAskBeforeClose(allowClose, busy()) {
 				return
@@ -258,6 +283,9 @@ func main() {
 			askClose.Set(true)
 		})
 	})
+	// StateKey would reopen the last restored size. Force maximized on load;
+	// the saved bounds are what unmaximize returns to.
+	mygo.App.SetWindowStateStore(openMaximizedStore{})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
@@ -269,6 +297,51 @@ func main() {
 // destructive button, after work has been stopped.
 func shouldAskBeforeClose(allowClose, busy bool) bool {
 	return busy && !allowClose
+}
+
+const windowStateFile = "window-state.json"
+
+// openMaximizedStore is the StateKey file with maximized forced on load.
+type openMaximizedStore struct{}
+
+func (openMaximizedStore) LoadWindowStates() (map[string]mygo.WindowState, error) {
+	dir, err := mygo.App.Path(mygo.PathUserData)
+	if err != nil {
+		return nil, err
+	}
+	data, err := os.ReadFile(filepath.Join(dir, windowStateFile))
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var states map[string]mygo.WindowState
+	if err := json.Unmarshal(data, &states); err != nil {
+		return nil, nil
+	}
+	forceMaximized(states)
+	return states, nil
+}
+
+func (openMaximizedStore) SaveWindowStates(states map[string]mygo.WindowState) error {
+	dir, err := mygo.App.Path(mygo.PathUserData)
+	if err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(states, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, windowStateFile), data, 0o644)
+}
+
+func forceMaximized(states map[string]mygo.WindowState) {
+	for key, st := range states {
+		st.Maximized = true
+		st.FullScreen = false
+		states[key] = st
+	}
 }
 
 // stopAllWork synchronously stops the game, running operations and JDK

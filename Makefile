@@ -1,7 +1,7 @@
 APP_NAME := plume-launcher
 VERSION := 1.3.0
 
-.PHONY: help deps doctor dev build windows linux package-linux arch all run package test test-coverage check check-all checksums
+.PHONY: help deps doctor dev build windows package-windows linux package-linux arch all run package test test-coverage check check-all checksums
 
 .DEFAULT_GOAL := help
 
@@ -11,7 +11,8 @@ help:
 	@echo "  make doctor        Check the MyGo development environment"
 	@echo "  make dev           Run the app in MyGo dev mode"
 	@echo "  make build         Build the host platform (packaged)"
-	@echo "  make windows       Cross-build the Windows portable .exe (from Linux too)"
+	@echo "  make windows       Build the Windows portable .exe and NSIS setup"
+	@echo "  make package-windows Build Windows setup and portable zip"
 	@echo "  make linux         Build Linux packages (.deb/.rpm/PKGBUILD/AppImage + tarball)"
 	@echo "  make package-linux Build Linux packages + portable tarball (A-14)"
 	@echo "  make arch          Build the Arch Linux package (.pkg.tar.zst)"
@@ -34,7 +35,10 @@ build:
 	go tool mygo build -skip-installer
 
 windows:
-	go tool mygo build -platform windows/amd64 -skip-installer
+	go tool mygo build -platform windows/amd64
+
+package-windows: windows
+	powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows-portable.ps1
 
 linux:
 	go tool mygo build -platform linux/amd64 -skip-installer

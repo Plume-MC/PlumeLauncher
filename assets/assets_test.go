@@ -14,7 +14,7 @@ func TestIconSetCoversManifest(t *testing.T) {
 	if len(names) < 38 {
 		t.Fatalf("icons = %d, want at least the 38 manifest icons", len(names))
 	}
-	for _, want := range []string{"player-play", "player-stop", "download", "settings", "trash", "search"} {
+	for _, want := range []string{"player-play", "player-stop", "download", "settings", "trash", "search", "minus", "maximize", "minimize"} {
 		if Icon(want) == nil {
 			t.Errorf("icon %q missing", want)
 		}
