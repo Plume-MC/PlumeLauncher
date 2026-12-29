@@ -96,16 +96,59 @@ func ImportDialog(a *appmodel.App) {
 				})
 				primitives.IconButton("Close import dialog", func() {
 					ui.Icon(assets.Icon("x")).Style(s.Width(18), s.Height(18))
-				}).Style(ghostSize).Disabled(func() bool { return a.Import.Get().Busy }).OnClick(func() { a.CloseImport() })
+				}).Style(ghostSize).OnClick(func() { a.CloseImport() })
 			})
 			ui.ScrollView().Style(transferBody).Children(func() {
 				ui.Column().Style(s.Gap(12)).Children(func() {
-					importSourceRow(a)
-					importPreviewBody(a)
+					ui.Show(func() bool {
+						return a.ImportJob != nil && a.ImportJob.Get().Active
+					}, func() {
+						importActiveSection(a)
+					}, func() {
+						importSourceRow(a)
+						importPreviewBody(a)
+					})
 				})
 			})
 			importFooter(a)
 		})
+	})
+}
+
+func importActiveSection(a *appmodel.App) {
+	ui.Column().Style(infoCard).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Gap(10)).Children(func() {
+			ui.Text(func() string {
+				j := a.ImportJob.Get()
+				return "Importing " + transferFormatLabel(j.Format)
+			}).Style(infoValue)
+			ui.Text(func() string {
+				j := a.ImportJob.Get()
+				if j.Total > 0 {
+					return fmt.Sprintf("%s / %s", formatTransferBytes(j.Done), formatTransferBytes(j.Total))
+				}
+				return ""
+			}).Style(infoLine)
+		})
+		ui.Text(func() string {
+			j := a.ImportJob.Get()
+			line := j.SourcePath
+			if line == "" {
+				line = j.SourceName
+			}
+			if j.InstanceName != "" {
+				line += " → " + j.InstanceName
+			}
+			return line
+		}).Style(infoLine, s.MaxLines(2))
+		ui.ProgressBar(func() float64 {
+			j := a.ImportJob.Get()
+			if j.Total > 0 {
+				return float64(j.Done) / float64(j.Total)
+			}
+			return 0
+		}).Label("Import progress").Style(s.Height(8), s.Radius(4))
+		ui.Text("You can close this dialog; the import keeps running in Activity → Downloads.").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -181,54 +224,43 @@ func importPreviewBody(a *appmodel.App) {
 			ui.Text("Worlds travel only when this is on and the source contains them.").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 		})
 	})
-	ui.Show(func() bool { return a.Import.Get().Error != "" }, func() {
-		ui.Text(func() string { return a.Import.Get().Error }).Style(errText)
+	ui.Show(func() bool { return importErrorText(a) != "" }, func() {
+		ui.Text(func() string { return importErrorText(a) }).Style(errText)
 	})
-	ui.Show(func() bool { return a.Import.Get().Busy }, func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
-			ui.Text(func() string {
-				st := a.Import.Get()
-				if st.Total > 0 {
-					return fmt.Sprintf("Importing... %s / %s", formatTransferBytes(st.Done), formatTransferBytes(st.Total))
-				}
-				return "Importing..."
-			}).Style(infoLine)
-			primitives.Button("Cancel", primitives.ButtonSoft).Style(ghostSize).OnClick(func() { a.CancelTransfer() })
-		})
-	})
+}
+
+func importErrorText(a *appmodel.App) string {
+	if a.ImportJob != nil && a.ImportJob.Get().Error != "" {
+		return a.ImportJob.Get().Error
+	}
+	return a.Import.Get().Error
 }
 
 func importFooter(a *appmodel.App) {
 	ui.Row().Style(transferFoot).Children(func() {
 		ui.Text(func() string {
-			st := a.Import.Get()
-			switch {
-			case st.Busy:
-				return "Keep the launcher open while the archive is copied."
-			case st.HasPreview:
-				return "A new instance is created; existing instances are never overwritten."
-			default:
-				return "Pick a source to validate it before importing."
+			if a.ImportJob != nil && a.ImportJob.Get().Active {
+				return "Closing this dialog keeps the import running in Activity → Downloads."
 			}
+			st := a.Import.Get()
+			if st.HasPreview {
+				return "A new instance is created; existing instances are never overwritten."
+			}
+			return "Pick a source to validate it before importing."
 		}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-			primitives.Button("Cancel", primitives.ButtonGhost).Style(createG).Disabled(func() bool {
-				return a.Import.Get().Busy
-			}).OnClick(func() { a.CloseImport() })
-			primitives.ButtonContent("Import", primitives.ButtonPrimary, func() {
-				ui.Text(func() string {
-					if a.Import.Get().Busy {
-						return "Importing..."
+			primitives.Button("Close", primitives.ButtonGhost).Style(createG).OnClick(func() { a.CloseImport() })
+			ui.Show(func() bool { return a.ImportJob != nil && a.ImportJob.Get().Active }, func() {
+				primitives.Button("Cancel import", primitives.ButtonDanger).Style(createP).OnClick(func() { a.CancelImport() })
+			}, func() {
+				primitives.Button("Import", primitives.ButtonPrimary).Style(createP).Disabled(func() bool {
+					st := a.Import.Get()
+					return st.Busy || !st.HasPreview || strings.TrimSpace(st.SourcePath) == ""
+				}).OnClick(func() {
+					if a.Import.Peek().HasPreview && !a.Import.Peek().Busy {
+						a.SubmitImport()
 					}
-					return "Import"
 				})
-			}).Style(createP).Disabled(func() bool {
-				st := a.Import.Get()
-				return st.Busy || !st.HasPreview || strings.TrimSpace(st.SourcePath) == ""
-			}).OnClick(func() {
-				if a.Import.Peek().HasPreview && !a.Import.Peek().Busy {
-					a.SubmitImport()
-				}
 			})
 		})
 	})

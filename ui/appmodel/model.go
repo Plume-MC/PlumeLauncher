@@ -62,6 +62,7 @@ type App struct {
 	PackInstall          *ui.Signal[PackInstallState]
 	Import               *ui.Signal[ImportState]
 	ImportOpen           *ui.Signal[bool]
+	ImportJob            *ui.Signal[ImportJobState]
 	Export               *ui.Signal[ExportState]
 	ExportOpen           *ui.Signal[bool]
 	modrinthIcons        map[string]*ui.Bitmap
@@ -476,6 +477,9 @@ func (a *App) ActivityCount() int {
 		}
 	}
 	if a.PackInstall != nil && a.PackInstall.Get().Active {
+		n++
+	}
+	if a.ImportJob != nil && a.ImportJob.Get().Active {
 		n++
 	}
 	return n

@@ -35,6 +35,20 @@ func importStatesEqual(x, y ImportState) bool {
 		x.Done == y.Done && x.Total == y.Total && x.Error == y.Error
 }
 
+// ImportJobState tracks an import running in the background. It lives
+// outside the dialog state so closing the modal keeps the import and its
+// Activity progress visible.
+type ImportJobState struct {
+	Active       bool
+	SourcePath   string
+	SourceName   string
+	Format       string
+	InstanceName string
+	Done         int64
+	Total        int64
+	Error        string
+}
+
 // ExportState is the instance-detail Export dialog state.
 type ExportState struct {
 	Open          bool
@@ -60,6 +74,7 @@ func exportStatesEqual(x, y ExportState) bool {
 func (a *App) InitTransfer() {
 	a.Import = ui.NewSignalFunc(ImportState{}, importStatesEqual)
 	a.ImportOpen = ui.NewSignal(false)
+	a.ImportJob = ui.NewSignal(ImportJobState{})
 	a.Export = ui.NewSignalFunc(ExportState{}, exportStatesEqual)
 	a.ExportOpen = ui.NewSignal(false)
 	a.transferBusy = false
@@ -105,18 +120,21 @@ func (a *App) OpenImport() {
 	a.ImportOpen.Set(true)
 }
 
-// CloseImport hides the Import dialog unless an import is running.
+// CloseImport hides the Import dialog. An active import keeps running in
+// the background and stays visible in Activity → Downloads.
 func (a *App) CloseImport() {
-	if a.Import == nil || a.Import.Peek().Busy {
+	if a.Import == nil {
 		return
 	}
-	a.ImportOpen.Set(false)
+	if a.ImportOpen != nil {
+		a.ImportOpen.Set(false)
+	}
 	a.Import.Update(func(st ImportState) ImportState { st.Open = false; return st })
 }
 
 // PreviewImportSource validates a chosen folder or archive without writing.
 func (a *App) PreviewImportSource(path string) {
-	if a.Import == nil || a.ContentSvc == nil || a.Import.Peek().Busy {
+	if a.Import == nil || a.ContentSvc == nil || a.Import.Peek().Busy || (a.ImportJob != nil && a.ImportJob.Peek().Active) {
 		return
 	}
 	path = strings.TrimSpace(path)
@@ -132,6 +150,9 @@ func (a *App) PreviewImportSource(path string) {
 		st.Error = ""
 		return st
 	})
+	if a.ImportJob != nil {
+		a.ImportJob.Update(func(j ImportJobState) ImportJobState { j.Error = ""; return j })
+	}
 	svc := a.ContentSvc
 	go func() {
 		preview, err := svc.PreviewImport(context.Background(), path)
@@ -180,6 +201,9 @@ func (a *App) ClearImportError() {
 		return
 	}
 	a.Import.Update(func(st ImportState) ImportState { st.Error = ""; return st })
+	if a.ImportJob != nil {
+		a.ImportJob.Update(func(j ImportJobState) ImportJobState { j.Error = ""; return j })
+	}
 }
 
 // SubmitImport commits the previewed source as a new instance.
@@ -188,7 +212,7 @@ func (a *App) SubmitImport() {
 		return
 	}
 	st := a.Import.Peek()
-	if st.Busy || !st.HasPreview || strings.TrimSpace(st.SourcePath) == "" {
+	if st.Busy || (a.ImportJob != nil && a.ImportJob.Peek().Active) || !st.HasPreview || strings.TrimSpace(st.SourcePath) == "" {
 		return
 	}
 	svc := a.ContentSvc
@@ -198,6 +222,17 @@ func (a *App) SubmitImport() {
 	source := st.SourcePath
 	name := strings.TrimSpace(st.Name)
 	includeWorlds := st.IncludeWorlds
+	sourceName := filepath.Base(source)
+	format := st.Preview.Format
+	if a.ImportJob != nil {
+		a.ImportJob.Set(ImportJobState{
+			Active:       true,
+			SourcePath:   source,
+			SourceName:   sourceName,
+			Format:       format,
+			InstanceName: name,
+		})
+	}
 	a.Import.Update(func(s ImportState) ImportState {
 		s.Busy = true
 		s.Error = ""
@@ -215,6 +250,16 @@ func (a *App) SubmitImport() {
 				s.Total = total
 				return s
 			})
+			if a.ImportJob != nil {
+				a.ImportJob.Update(func(j ImportJobState) ImportJobState {
+					if !j.Active {
+						return j
+					}
+					j.Done = done
+					j.Total = total
+					return j
+				})
+			}
 		})
 	}
 	go func() {
@@ -223,13 +268,23 @@ func (a *App) SubmitImport() {
 		a.post(func() {
 			a.transferCancel = nil
 			a.transferBusy = false
+			cancelled := isCancelledServiceError(err)
 			a.Import.Update(func(s ImportState) ImportState {
 				s.Busy = false
-				if err != nil && !isCancelledServiceError(err) {
+				if err != nil && !cancelled {
 					s.Error = err.Error()
 				}
 				return s
 			})
+			if a.ImportJob != nil {
+				a.ImportJob.Update(func(j ImportJobState) ImportJobState {
+					j.Active = false
+					if err != nil && !cancelled {
+						j.Error = err.Error()
+					}
+					return j
+				})
+			}
 			if err != nil {
 				return
 			}
@@ -263,6 +318,14 @@ func (a *App) CancelTransfer() {
 	if a.transferCancel != nil {
 		a.transferCancel()
 	}
+}
+
+// CancelImport cancels the active background import, if any.
+func (a *App) CancelImport() {
+	if a.ImportJob != nil && !a.ImportJob.Peek().Active {
+		return
+	}
+	a.CancelTransfer()
 }
 
 // OpenExport opens the Export dialog for the instance shown in detail.

@@ -161,3 +161,40 @@ func TestExportDialogFailureShowsError(t *testing.T) {
 		t.Fatal("export dialog should close after failure")
 	}
 }
+
+func TestImportJobSurvivesDialogCloseAndCountsActivity(t *testing.T) {
+	app := NewApp()
+	app.OpenImport()
+	app.ImportJob.Set(ImportJobState{Active: true, SourcePath: "/tmp/big.mrpack", SourceName: "big.mrpack", Format: "mrpack", InstanceName: "Big", Done: 25 << 20, Total: 100 << 20})
+	app.CloseImport()
+	if app.ImportOpen.Peek() {
+		t.Fatal("dialog should close")
+	}
+	if !app.ImportJob.Peek().Active {
+		t.Fatal("closing the dialog must not cancel the background import")
+	}
+	if !app.HasBusyWork() {
+		t.Fatal("background import must count as busy work")
+	}
+	if app.ActivityCount() == 0 {
+		t.Fatal("background import must count toward activity badge")
+	}
+	cancelled := false
+	app.transferCancel = func() { cancelled = true }
+	app.CancelImport()
+	if !cancelled {
+		t.Fatal("CancelImport must invoke the operation cancel")
+	}
+}
+
+func TestImportFailureStaysInJobErrorUntilCleared(t *testing.T) {
+	app := NewApp()
+	app.ImportJob.Set(ImportJobState{Active: false, SourceName: "bad.zip", Error: "broken archive"})
+	if app.HasBusyWork() {
+		t.Fatal("failed import must not count as busy")
+	}
+	app.ClearImportError()
+	if app.ImportJob.Peek().Error != "" {
+		t.Fatal("ClearImportError must clear job error")
+	}
+}

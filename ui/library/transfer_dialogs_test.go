@@ -70,3 +70,58 @@ func TestLibraryHeaderHasImportButton(t *testing.T) {
 		t.Fatal("Import button must open the dialog")
 	}
 }
+
+func TestImportDialogActiveJobUsesBackgroundProgress(t *testing.T) {
+	a := appmodel.NewApp()
+	a.Import.Set(appmodel.ImportState{
+		Open:       true,
+		SourcePath: "/tmp/big.mrpack",
+		HasPreview: true,
+		Preview:    content.ImportPreview{Format: content.ExportFormatMRPack, Name: "Big", MCVersion: "1.20.1", Loader: "fabric"},
+		Name:       "Big",
+		Busy:       true,
+	})
+	a.ImportJob.Set(appmodel.ImportJobState{
+		Active: true, SourcePath: "/tmp/big.mrpack", SourceName: "big.mrpack",
+		Format: content.ExportFormatMRPack, InstanceName: "Big", Done: 25 << 20, Total: 100 << 20,
+	})
+	a.ImportOpen.Set(true)
+	tt := ui.NewTester(func() { View(a) }, 1600, 900)
+	tt.Frame()
+	for _, want := range []string{"Importing .mrpack", "big.mrpack", "25.0 MB / 100.0 MB", "You can close this dialog; the import keeps running in Activity → Downloads.", "Closing this dialog keeps the import running in Activity → Downloads.", "Cancel import"} {
+		if !tt.HasText(want) {
+			t.Fatalf("missing %q, texts=%q", want, tt.Texts())
+		}
+	}
+	if tt.HasText("Pick file") {
+		t.Fatal("source picker should be hidden while a background import is active")
+	}
+	if err := tt.Click("Close import dialog"); err != nil {
+		t.Fatalf("close import dialog: %v", err)
+	}
+	tt.Frame()
+	if a.ImportOpen.Peek() {
+		t.Fatal("import dialog should close while import keeps running")
+	}
+	if !a.ImportJob.Peek().Active || !a.Import.Peek().Busy {
+		t.Fatal("closing dialog must keep import job active")
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}
+
+func TestImportDialogShowsFailureFromBackgroundJob(t *testing.T) {
+	a := appmodel.NewApp()
+	a.OpenImport()
+	a.ImportJob.Set(appmodel.ImportJobState{Active: false, SourceName: "bad.zip", Error: "broken archive"})
+	a.ImportOpen.Set(true)
+	tt := ui.NewTester(func() { View(a) }, 1600, 900)
+	tt.Frame()
+	if !tt.HasText("broken archive") {
+		t.Fatalf("job error missing, texts=%q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}
