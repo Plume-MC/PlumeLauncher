@@ -105,3 +105,15 @@ func TestInstallModpackCancelledMapsCode(t *testing.T) {
 		t.Fatalf("err = %v, want CANCELLED ServiceError", err)
 	}
 }
+
+func TestSearchModrinthRateLimitedMapsUpstream(t *testing.T) {
+	svc, id, _ := stubModrinthService(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusTooManyRequests)
+	})
+
+	_, err := svc.SearchModrinth(context.Background(), id, content.SearchOptions{Kind: "mod"})
+	var serr *services.ServiceError
+	if !errors.As(err, &serr) || serr.Code != services.ErrCodeUpstream {
+		t.Fatalf("err = %v, want UPSTREAM ServiceError", err)
+	}
+}
