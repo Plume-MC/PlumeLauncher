@@ -3,6 +3,7 @@ package appmodel
 import (
 	"crypto/sha1"
 	"crypto/sha512"
+	"encoding/base64"
 	"encoding/hex"
 	"fmt"
 	"net/http"
@@ -17,6 +18,8 @@ import (
 	"plumelauncher/internal/content"
 	"plumelauncher/internal/instances"
 	"plumelauncher/internal/services"
+
+	"github.com/egoist/mygo/ui"
 )
 
 func TestModrinthBrowserSearchSelectInstall(t *testing.T) {
@@ -226,5 +229,16 @@ func TestCreateModrinthModeSearchesAndPrefillsName(t *testing.T) {
 	}
 	if got := a.Create.Peek().Name; got != "Demo Pack" {
 		t.Errorf("prefilled instance name = %q, want Demo Pack", got)
+	}
+}
+
+func TestModrinthWebPIconsDecode(t *testing.T) {
+	// 1x1 lossless WebP, the format Modrinth serves for most icons.
+	data, err := base64.StdEncoding.DecodeString("UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ui.DecodeBitmap(data); err != nil {
+		t.Fatalf("DecodeBitmap(webp): %v", err)
 	}
 }

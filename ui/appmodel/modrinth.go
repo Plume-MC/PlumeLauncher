@@ -9,6 +9,9 @@ import (
 	"plumelauncher/internal/content"
 
 	"github.com/egoist/mygo/ui"
+	// Modrinth serves most project icons as WebP; register the decoder
+	// so ui.DecodeBitmap can decode them.
+	_ "golang.org/x/image/webp"
 )
 
 // Sort identifiers for Modrinth search.
