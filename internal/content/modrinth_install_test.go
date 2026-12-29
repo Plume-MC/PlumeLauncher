@@ -29,7 +29,7 @@ func installStub(t *testing.T, mgr *Manager) {
 		}
 	})
 	mgr.ModrinthClient = client
-	mgr.validateURL = func(string) error { return nil }
+	mgr.ValidateURL = func(string) error { return nil }
 }
 
 func itoa(n int) string {

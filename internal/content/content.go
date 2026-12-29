@@ -100,9 +100,9 @@ type Manager struct {
 	// ModrinthClient is the Modrinth API client; nil means the default
 	// public-API client is created lazily.
 	ModrinthClient *ModrinthClient
-	// validateURL overrides download URL validation in tests; nil means
+	// ValidateURL overrides download URL validation in tests; nil means
 	// security.ValidateArtifactURL.
-	validateURL func(string) error
+	ValidateURL func(string) error
 }
 
 func (m *Manager) modrinth() *ModrinthClient {

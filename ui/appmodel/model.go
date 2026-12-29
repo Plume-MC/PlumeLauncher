@@ -56,6 +56,8 @@ type App struct {
 	ContentSvc           *services.ContentService
 	Content              *ui.Signal[ContentState]
 	ContentConfirmOpen   *ui.Signal[bool]
+	Modrinth             *ui.Signal[ModrinthState]
+	ModrinthOpen         *ui.Signal[bool]
 	Post                 func(func())
 	ApplyTheme           func(setting string)
 	ApplyMotion          func(mode string)

@@ -84,6 +84,7 @@ func contentStatesEqual(x, y ContentState) bool {
 func (a *App) InitContent() {
 	a.Content = ui.NewSignalFunc(ContentState{Tab: ContentTabSettings, EditingServer: -1, PendingIndex: -1}, contentStatesEqual)
 	a.ContentConfirmOpen = ui.NewSignal(false)
+	a.InitModrinth()
 }
 
 func validContentTab(tab string) bool {

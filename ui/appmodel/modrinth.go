@@ -1,0 +1,383 @@
+package appmodel
+
+import (
+	"context"
+	"reflect"
+	"slices"
+
+	"plumelauncher/internal/content"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// Sort identifiers for Modrinth search.
+const (
+	ModrinthSortRelevance = "relevance"
+	ModrinthSortDownloads = "downloads"
+	ModrinthSortFollows   = "follows"
+	ModrinthSortNewest    = "newest"
+	ModrinthSortUpdated   = "updated"
+)
+
+// ModrinthState is the Modrinth browser dialog state for one instance.
+type ModrinthState struct {
+	InstanceID string
+	Kind       string
+	Query      string
+	Sort       string
+	Loading    bool
+	Installing bool
+	Error      string
+
+	Results []content.SearchHit
+	Icons   map[string]*ui.Bitmap
+
+	SelectedID        string
+	SelectedSlug      string
+	SelectedTitle     string
+	Versions          []content.Version
+	SelectedVersionID string
+	Dependencies      []content.ResolvedDependency
+
+	// Worlds and World are used when Kind is datapack: the destination
+	// world the datapack will be installed into.
+	Worlds []content.World
+	World  string
+
+	ProgressDone  int64
+	ProgressTotal int64
+}
+
+func modrinthStatesEqual(x, y ModrinthState) bool {
+	return x.InstanceID == y.InstanceID && x.Kind == y.Kind && x.Query == y.Query &&
+		x.Sort == y.Sort && x.Loading == y.Loading && x.Installing == y.Installing &&
+		x.Error == y.Error && slices.EqualFunc(x.Results, y.Results, func(a, b content.SearchHit) bool { return reflect.DeepEqual(a, b) }) &&
+		bitmapsEqual(x.Icons, y.Icons) &&
+		x.SelectedID == y.SelectedID && x.SelectedSlug == y.SelectedSlug &&
+		x.SelectedTitle == y.SelectedTitle && slices.EqualFunc(x.Versions, y.Versions, func(a, b content.Version) bool { return reflect.DeepEqual(a, b) }) &&
+		x.SelectedVersionID == y.SelectedVersionID && slices.Equal(x.Dependencies, y.Dependencies) &&
+		slices.Equal(x.Worlds, y.Worlds) && x.World == y.World &&
+		x.ProgressDone == y.ProgressDone && x.ProgressTotal == y.ProgressTotal
+}
+
+// InitModrinth creates the browser signals. Called from InitContent.
+func (a *App) InitModrinth() {
+	a.Modrinth = ui.NewSignalFunc(ModrinthState{Sort: ModrinthSortRelevance}, modrinthStatesEqual)
+	a.ModrinthOpen = ui.NewSignal(false)
+}
+
+func (a *App) modrinthInstanceID() string {
+	if a.Detail != nil && a.Detail.Peek().ID != "" {
+		return a.Detail.Peek().ID
+	}
+	if a.Selected != nil {
+		return a.Selected.Peek()
+	}
+	return ""
+}
+
+// OpenModrinthBrowser opens the browser for one content kind and loads
+// the first result page.
+func (a *App) OpenModrinthBrowser(kind string) {
+	if a.Modrinth == nil || a.ContentSvc == nil {
+		return
+	}
+	id := a.modrinthInstanceID()
+	if id == "" {
+		return
+	}
+	if kind == "" {
+		kind = "mod"
+	}
+	a.Modrinth.Set(ModrinthState{
+		InstanceID: id,
+		Kind:       kind,
+		Sort:       ModrinthSortRelevance,
+	})
+	if a.ModrinthOpen != nil {
+		a.ModrinthOpen.Set(true)
+	}
+	a.SearchModrinthBrowser()
+}
+
+// CloseModrinthBrowser hides the browser dialog.
+func (a *App) CloseModrinthBrowser() {
+	if a.ModrinthOpen != nil {
+		a.ModrinthOpen.Set(false)
+	}
+}
+
+// SetModrinthQuery updates the search text.
+func (a *App) SetModrinthQuery(v string) {
+	if a.Modrinth == nil {
+		return
+	}
+	a.Modrinth.Update(func(s ModrinthState) ModrinthState { s.Query = v; return s })
+}
+
+// SetModrinthKind switches the browsed project type and re-searches.
+func (a *App) SetModrinthKind(kind string) {
+	if a.Modrinth == nil {
+		return
+	}
+	a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+		s.Kind = kind
+		s.SelectedID = ""
+		s.Versions = nil
+		s.SelectedVersionID = ""
+		s.Dependencies = nil
+		return s
+	})
+	a.SearchModrinthBrowser()
+}
+
+// SetModrinthSort switches result ordering and re-searches.
+func (a *App) SetModrinthSort(sort string) {
+	if a.Modrinth == nil {
+		return
+	}
+	a.Modrinth.Update(func(s ModrinthState) ModrinthState { s.Sort = sort; return s })
+	a.SearchModrinthBrowser()
+}
+
+// SetModrinthVersion selects a version and reloads its dependencies.
+func (a *App) SetModrinthVersion(versionID string) {
+	if a.Modrinth == nil {
+		return
+	}
+	a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+		s.SelectedVersionID = versionID
+		s.Dependencies = nil
+		return s
+	})
+	a.loadModrinthDependencies(versionID)
+}
+
+// SetModrinthWorld selects the destination world for datapack installs.
+func (a *App) SetModrinthWorld(name string) {
+	if a.Modrinth == nil {
+		return
+	}
+	a.Modrinth.Update(func(s ModrinthState) ModrinthState { s.World = name; return s })
+}
+
+// SearchModrinthBrowser runs the current search in the background.
+func (a *App) SearchModrinthBrowser() {
+	if a.Modrinth == nil || a.ContentSvc == nil {
+		return
+	}
+	st := a.Modrinth.Peek()
+	if st.InstanceID == "" {
+		return
+	}
+	a.Modrinth.Update(func(s ModrinthState) ModrinthState { s.Loading = true; s.Error = ""; return s })
+	svc := a.ContentSvc
+	go func() {
+		ctx := context.Background()
+		hits, err := svc.SearchModrinth(ctx, st.InstanceID, content.SearchOptions{
+			Query: st.Query, Kind: st.Kind, Sort: st.Sort, Limit: 30,
+		})
+		icons := map[string]*ui.Bitmap{}
+		if err == nil {
+			for _, hit := range hits {
+				if hit.IconURL == "" {
+					continue
+				}
+				data, err := svc.ModrinthIconBytes(ctx, hit.IconURL)
+				if err != nil {
+					continue
+				}
+				if bmp, derr := ui.DecodeBitmap(data); derr == nil {
+					icons[hit.ProjectID] = bmp
+				}
+			}
+		}
+		var worlds []content.World
+		world := st.World
+		if st.Kind == "datapack" {
+			worlds, _ = svc.ListWorlds(st.InstanceID)
+			if world == "" {
+				for _, w := range worlds {
+					if w.HasLevelDat {
+						world = w.Name
+						break
+					}
+				}
+				if world == "" && len(worlds) > 0 {
+					world = worlds[0].Name
+				}
+			}
+		}
+		a.post(func() {
+			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+				if s.InstanceID != st.InstanceID {
+					return s
+				}
+				s.Loading = false
+				if err != nil {
+					s.Error = err.Error()
+					return s
+				}
+				s.Results = hits
+				s.Icons = icons
+				if st.Kind == "datapack" {
+					s.Worlds = worlds
+					s.World = world
+				}
+				return s
+			})
+			if err == nil && len(hits) > 0 {
+				a.SelectModrinthProject(hits[0].ProjectID)
+			}
+		})
+	}()
+}
+
+// SelectModrinthProject selects a result and loads its versions.
+func (a *App) SelectModrinthProject(projectID string) {
+	if a.Modrinth == nil || a.ContentSvc == nil {
+		return
+	}
+	st := a.Modrinth.Peek()
+	var hit *content.SearchHit
+	for i := range st.Results {
+		if st.Results[i].ProjectID == projectID {
+			hit = &st.Results[i]
+			break
+		}
+	}
+	if hit == nil {
+		return
+	}
+	a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+		s.SelectedID = hit.ProjectID
+		s.SelectedSlug = hit.Slug
+		s.SelectedTitle = hit.Title
+		s.Versions = nil
+		s.SelectedVersionID = ""
+		s.Dependencies = nil
+		s.Error = ""
+		return s
+	})
+	svc := a.ContentSvc
+	instanceID := st.InstanceID
+	go func() {
+		versions, err := svc.ModrinthVersions(context.Background(), instanceID, projectID)
+		a.post(func() {
+			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+				if s.SelectedID != projectID {
+					return s
+				}
+				if err != nil {
+					s.Error = err.Error()
+					return s
+				}
+				s.Versions = versions
+				if len(versions) > 0 {
+					s.SelectedVersionID = versions[0].ID
+				}
+				return s
+			})
+			if err == nil && len(versions) > 0 {
+				a.loadModrinthDependencies(versions[0].ID)
+			}
+		})
+	}()
+}
+
+func (a *App) loadModrinthDependencies(versionID string) {
+	if a.Modrinth == nil || a.ContentSvc == nil || versionID == "" {
+		return
+	}
+	st := a.Modrinth.Peek()
+	svc := a.ContentSvc
+	go func() {
+		deps, err := svc.ModrinthDependencies(context.Background(), st.InstanceID, versionID)
+		a.post(func() {
+			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+				if s.SelectedVersionID != versionID {
+					return s
+				}
+				if err != nil {
+					s.Error = err.Error()
+					return s
+				}
+				s.Dependencies = deps
+				return s
+			})
+		})
+	}()
+}
+
+// InstallSelectedModrinth installs the selected version (with required
+// dependencies) into the instance.
+func (a *App) InstallSelectedModrinth() {
+	if a.Modrinth == nil || a.ContentSvc == nil {
+		return
+	}
+	st := a.Modrinth.Peek()
+	if st.Installing || st.SelectedVersionID == "" || st.InstanceID == "" {
+		return
+	}
+	if st.Kind == "datapack" && st.World == "" {
+		a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+			s.Error = "Pick a world for this datapack first."
+			return s
+		})
+		return
+	}
+	instanceID := st.InstanceID
+	req := content.InstallRequest{Kind: st.Kind, VersionID: st.SelectedVersionID, World: st.World}
+	svc := a.ContentSvc
+
+	a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+		s.Installing = true
+		s.Error = ""
+		s.ProgressDone = 0
+		s.ProgressTotal = 0
+		return s
+	})
+	if a.Content != nil {
+		a.Content.Update(func(v ContentState) ContentState { v.Busy = true; return v })
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	a.contentCancel = cancel
+
+	progress := func(done, total int64) {
+		a.post(func() {
+			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+				s.ProgressDone = done
+				s.ProgressTotal = total
+				return s
+			})
+		})
+	}
+	go func() {
+		_, err := svc.InstallModrinthContent(ctx, instanceID, req, progress)
+		cancel()
+		a.post(func() {
+			a.contentCancel = nil
+			if a.Content != nil {
+				a.Content.Update(func(v ContentState) ContentState { v.Busy = false; return v })
+			}
+			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+				s.Installing = false
+				if err != nil {
+					s.Error = err.Error()
+				}
+				return s
+			})
+			if err == nil {
+				a.LoadContent(instanceID)
+				a.SearchModrinthBrowser()
+			}
+		})
+	}()
+}
+
+// CancelModrinthInstall cancels the running browser install, if any.
+func (a *App) CancelModrinthInstall() {
+	if a.contentCancel != nil {
+		a.contentCancel()
+	}
+}

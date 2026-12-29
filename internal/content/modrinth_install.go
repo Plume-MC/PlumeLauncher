@@ -21,8 +21,8 @@ type InstallRequest struct {
 }
 
 func (m *Manager) validateDownloadURL(raw string) error {
-	if m.validateURL != nil {
-		return m.validateURL(raw)
+	if m.ValidateURL != nil {
+		return m.ValidateURL(raw)
 	}
 	return security.ValidateArtifactURL(raw)
 }
