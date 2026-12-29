@@ -226,3 +226,148 @@ func importFooter(a *appmodel.App) {
 		})
 	})
 }
+
+func pickExportDestination(a *appmodel.App) {
+	st := a.Export.Peek()
+	go func() {
+		path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
+			Title:       "Save export",
+			DefaultPath: st.Destination,
+		})
+		if err != nil || path == "" {
+			return
+		}
+		a.PostUI(func() { a.SetExportDestination(path) })
+	}()
+}
+
+var exportFormats = []struct {
+	id, label string
+}{
+	{content.ExportFormatPlume, "Plume archive"},
+	{content.ExportFormatMRPack, "Modrinth .mrpack"},
+	{content.ExportFormatPrism, "Prism / MultiMC"},
+}
+
+// ExportDialog writes the instance shown in detail to a portable archive
+// after the user picks a format and destination.
+func ExportDialog(a *appmodel.App) {
+	if a.Export == nil || a.ExportOpen == nil {
+		return
+	}
+	primitives.Modal(a.ExportOpen, transferPanel, func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(0)).Children(func() {
+			ui.Row().Style(transferHead).Children(func() {
+				ui.Column().Style(s.Gap(2)).Children(func() {
+					ui.Text("Export instance").Style(s.FontSize(20), s.FontWeight(s.Bold))
+					ui.Text(func() string { return a.Export.Get().InstanceName }).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+				})
+				primitives.IconButton("Close export dialog", func() {
+					ui.Icon(assets.Icon("x")).Style(s.Width(18), s.Height(18))
+				}).Style(ghostSize).Disabled(func() bool { return a.Export.Get().Busy }).OnClick(func() { a.CloseExport() })
+			})
+			ui.ScrollView().Style(transferBody).Children(func() {
+				ui.Column().Style(s.Gap(12)).Children(func() {
+					ui.Column().Style(s.Gap(6)).Children(func() {
+						ui.Text("Format").Style(fieldLabel)
+						ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
+							for _, f := range exportFormats {
+								format := f
+								primitives.SegmentButton(format.label, func() bool {
+									return a.Export.Get().Format == format.id
+								}, func() { a.SetExportFormat(format.id) })
+							}
+						})
+					})
+					ui.Column().Style(s.Gap(6)).Children(func() {
+						ui.Text("Save to").Style(fieldLabel)
+						dest := ui.NewSignal(a.Export.Peek().Destination)
+						ui.Watch(func() string { return dest.Get() }, func(v string, _ string) { a.SetExportDestination(v) })
+						ui.Watch(func() string { return a.Export.Get().Destination }, func(v string, _ string) {
+							if dest.Peek() != v {
+								dest.Set(v)
+							}
+						})
+						ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+							ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+								el := primitives.Input(dest)
+								el.Element.Style(fieldInput)
+								el.Label("Export destination")
+							})
+							primitives.Button("Choose...", primitives.ButtonSoft).Style(ghostSize).Disabled(func() bool {
+								return a.Export.Get().Busy
+							}).OnClick(func() { pickExportDestination(a) })
+						})
+					})
+					ui.Show(func() bool { return a.Export.Get().Format != content.ExportFormatMRPack }, func() {
+						ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+							primitives.ToggleChip("Include worlds", func() bool { return a.Export.Get().IncludeWorlds }, func() {
+								a.SetExportIncludeWorlds(!a.Export.Peek().IncludeWorlds)
+							})
+							ui.Text("Worlds and saves are copied only when this is on.").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+						})
+					})
+					ui.Show(func() bool { return a.Export.Get().Format == content.ExportFormatMRPack }, func() {
+						ui.Text("Worlds, screenshots, and logs are never included in .mrpack exports.").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+					})
+					ui.Text(func() string {
+						switch a.Export.Get().Format {
+						case content.ExportFormatMRPack:
+							return "Mods tracked from Modrinth keep download links; other content and configs travel in overrides."
+						case content.ExportFormatPrism:
+							return "Writes instance.cfg, mmc-pack.json, and the selected .minecraft content."
+						default:
+							return "Writes a versioned Plume manifest with the selected content; vanilla game files are not bundled."
+						}
+					}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+					ui.Show(func() bool { return a.Export.Get().Error != "" }, func() {
+						ui.Text(func() string { return a.Export.Get().Error }).Style(errText)
+					})
+					ui.Show(func() bool { return a.Export.Get().Result != "" }, func() {
+						ui.Text(func() string { return "Exported to " + a.Export.Get().Result }).Style(s.FontSize(13), s.TextColor(s.Palette.Success))
+					})
+					ui.Show(func() bool { return a.Export.Get().Busy }, func() {
+						ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
+							ui.Text(func() string {
+								st := a.Export.Get()
+								if st.Total > 0 {
+									return fmt.Sprintf("Exporting... %s / %s", formatTransferBytes(st.Done), formatTransferBytes(st.Total))
+								}
+								return "Exporting..."
+							}).Style(infoLine)
+							primitives.Button("Cancel", primitives.ButtonSoft).Style(ghostSize).OnClick(func() { a.CancelTransfer() })
+						})
+					})
+				})
+			})
+			ui.Row().Style(transferFoot).Children(func() {
+				ui.Text(func() string {
+					if a.Export.Get().Busy {
+						return "Keep the launcher open while the archive is written."
+					}
+					return "No account tokens, logs, or screenshots are exported."
+				}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+					primitives.Button("Close", primitives.ButtonGhost).Style(createG).Disabled(func() bool {
+						return a.Export.Get().Busy
+					}).OnClick(func() { a.CloseExport() })
+					primitives.ButtonContent("Export", primitives.ButtonPrimary, func() {
+						ui.Text(func() string {
+							if a.Export.Get().Busy {
+								return "Exporting..."
+							}
+							return "Export"
+						})
+					}).Style(createP).Disabled(func() bool {
+						st := a.Export.Get()
+						return st.Busy || st.InstanceID == "" || strings.TrimSpace(st.Destination) == ""
+					}).OnClick(func() {
+						if st := a.Export.Peek(); !st.Busy && st.InstanceID != "" {
+							a.SubmitExport()
+						}
+					})
+				})
+			})
+		})
+	})
+}
