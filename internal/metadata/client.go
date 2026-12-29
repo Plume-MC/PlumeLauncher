@@ -14,9 +14,11 @@ import (
 	"plumelauncher/internal/security"
 )
 
-const (
-	manifestURL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
-)
+// var, not const, so tests can point FetchManifest at a stub server.
+var manifestURL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+
+// manifestCacheTTL bounds how long a cached manifest is trusted before a refresh is attempted.
+const manifestCacheTTL = time.Hour
 
 // Client fetches and caches Mojang version metadata.
 type Client struct {
@@ -72,29 +74,38 @@ func (c *Client) FetchAssetObjects(ctx context.Context, index AssetIndex) (map[s
 	return payload.Objects, nil
 }
 
-// FetchManifest returns the version manifest, using disk cache when fresh.
+// FetchManifest returns the version manifest, using the disk cache while it
+// is younger than manifestCacheTTL and refreshing it once it is stale. A
+// failed refresh falls back to the stale cache when one is available.
 func (c *Client) FetchManifest(ctx context.Context) (*VersionManifest, error) {
 	cachePath := filepath.Join(c.cacheDir, "manifest.json")
 
-	// Try disk cache
+	var stale *VersionManifest
 	if data, err := os.ReadFile(cachePath); err == nil {
-		var manifest VersionManifest
-		if err := json.Unmarshal(data, &manifest); err == nil {
-			return &manifest, nil
+		var cached VersionManifest
+		if err := json.Unmarshal(data, &cached); err == nil {
+			stale = &cached
+			if info, err := os.Stat(cachePath); err == nil && time.Since(info.ModTime()) < manifestCacheTTL {
+				return &cached, nil
+			}
 		}
 	}
 
-	// Fetch fresh
 	data, err := c.fetchURL(ctx, manifestURL)
 	if err != nil {
+		if stale != nil {
+			return stale, nil
+		}
 		return nil, fmt.Errorf("fetch manifest: %w", err)
 	}
 
-	// Write cache
 	os.WriteFile(cachePath, data, 0o644)
 
 	var manifest VersionManifest
 	if err := json.Unmarshal(data, &manifest); err != nil {
+		if stale != nil {
+			return stale, nil
+		}
 		return nil, fmt.Errorf("unmarshal manifest: %w", err)
 	}
 	return &manifest, nil
