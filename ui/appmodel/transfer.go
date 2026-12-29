@@ -243,6 +243,17 @@ func (a *App) SubmitImport() {
 			if a.Selected != nil && result.InstanceID != "" {
 				a.Selected.Set(result.InstanceID)
 			}
+			if a.Home != nil && a.Home.Registry != nil && result.InstanceID != "" {
+				newID := result.InstanceID
+				go func() {
+					_ = a.Home.InstallInstance(newID)
+					a.post(func() {
+						if list, listErr := a.Home.ListInstances(); listErr == nil {
+							a.SetInstances(list)
+						}
+					})
+				}()
+			}
 		})
 	}()
 }
