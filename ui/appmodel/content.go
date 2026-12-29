@@ -65,16 +65,20 @@ func (a *App) LoadContent(instanceID string) {
 	if a.Content == nil || instanceID == "" {
 		return
 	}
-	prevTab := a.Content.Peek().Tab
-	tab := prevTab
-	if a.Content.Peek().InstanceID != instanceID || !validContentTab(tab) {
+	prev := a.Content.Peek()
+	tab := prev.Tab
+	if prev.InstanceID != instanceID || !validContentTab(tab) {
 		tab = ContentTabMods
 	}
-	a.Content.Set(ContentState{InstanceID: instanceID, Tab: tab, Loading: true})
 	if a.ContentSvc == nil {
-		a.Content.Update(func(v ContentState) ContentState { v.Loading = false; return v })
+		if prev.InstanceID == instanceID {
+			a.Content.Update(func(v ContentState) ContentState { v.Loading = false; return v })
+		} else {
+			a.Content.Set(ContentState{InstanceID: instanceID, Tab: tab})
+		}
 		return
 	}
+	a.Content.Set(ContentState{InstanceID: instanceID, Tab: tab, Loading: true})
 	svc := a.ContentSvc
 	go func() {
 		mods, errMods := svc.ListContent(instanceID, "mod")

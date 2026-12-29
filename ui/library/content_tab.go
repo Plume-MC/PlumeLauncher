@@ -38,7 +38,7 @@ func contentSection(a *appmodel.App) {
 				t := tab
 				primitives.SegmentButton(t.label, func() bool {
 					return a.Content.Get().Tab == t.id
-				}, func() { a.SetContentTab(t.id) }).Style(chipPreset)
+				}, func() { a.SetContentTab(t.id) })
 			}
 		})
 		ui.Show(func() bool { return a.Content.Get().Loading }, func() {
@@ -52,34 +52,62 @@ func contentSection(a *appmodel.App) {
 }
 
 func contentTabBody(a *appmodel.App) {
-	st := a.Content.Peek()
-	switch st.Tab {
-	case appmodel.ContentTabDatapacks:
-		datapackList(a, st)
-	case appmodel.ContentTabWorlds:
-		worldsBody(a, st)
-	case appmodel.ContentTabServers:
-		serversBody(a, st)
-	case appmodel.ContentTabScreenshots:
-		screenshotsBody(a, st)
-	default:
-		simpleContentList(a, st)
-	}
+	ui.Show(func() bool { return a.Content.Get().Tab == appmodel.ContentTabMods }, func() {
+		ui.DynamicOn(func() string { return entriesSignature(a.Content.Get(), content.KindMod) }, func(string) {
+			simpleContentList(a, a.Content.Peek(), content.KindMod)
+		})
+	})
+	ui.Show(func() bool { return a.Content.Get().Tab == appmodel.ContentTabResourcePacks }, func() {
+		ui.DynamicOn(func() string { return entriesSignature(a.Content.Get(), content.KindResourcePack) }, func(string) {
+			simpleContentList(a, a.Content.Peek(), content.KindResourcePack)
+		})
+	})
+	ui.Show(func() bool { return a.Content.Get().Tab == appmodel.ContentTabShaderPacks }, func() {
+		ui.DynamicOn(func() string { return entriesSignature(a.Content.Get(), content.KindShaderPack) }, func(string) {
+			simpleContentList(a, a.Content.Peek(), content.KindShaderPack)
+		})
+	})
+	ui.Show(func() bool { return a.Content.Get().Tab == appmodel.ContentTabDatapacks }, func() {
+		ui.DynamicOn(func() string { return datapacksSignature(a.Content.Get()) }, func(string) {
+			datapackList(a, a.Content.Peek())
+		})
+	})
+	ui.Show(func() bool { return a.Content.Get().Tab == appmodel.ContentTabWorlds }, func() {
+		ui.DynamicOn(func() string { return a.Content.Get().Tab }, func(string) {
+			worldsBody(a, a.Content.Peek())
+		})
+	})
+	ui.Show(func() bool { return a.Content.Get().Tab == appmodel.ContentTabServers }, func() {
+		ui.DynamicOn(func() string { return a.Content.Get().Tab }, func(string) {
+			serversBody(a, a.Content.Peek())
+		})
+	})
+	ui.Show(func() bool { return a.Content.Get().Tab == appmodel.ContentTabScreenshots }, func() {
+		ui.DynamicOn(func() string { return a.Content.Get().Tab }, func(string) {
+			screenshotsBody(a, a.Content.Peek())
+		})
+	})
 }
 
-func kindForTab(tab string) content.Kind {
-	switch tab {
-	case appmodel.ContentTabResourcePacks:
-		return content.KindResourcePack
-	case appmodel.ContentTabShaderPacks:
-		return content.KindShaderPack
-	default:
-		return content.KindMod
+func entriesSignature(st appmodel.ContentState, kind content.Kind) string {
+	var b strings.Builder
+	for _, e := range st.Entries {
+		if e.Kind == kind {
+			fmt.Fprintf(&b, "%s|%v|%s|%s;", e.FileName, e.Enabled, e.ModID, e.Issue)
+		}
 	}
+	return b.String()
 }
 
-func simpleContentList(a *appmodel.App, st appmodel.ContentState) {
-	kind := kindForTab(st.Tab)
+func datapacksSignature(st appmodel.ContentState) string {
+	var b strings.Builder
+	for _, e := range st.Datapacks {
+		fmt.Fprintf(&b, "%s/%s|%v|%d|%s;", e.World, e.FileName, e.Enabled, e.PackFormat, e.Issue)
+	}
+	return b.String()
+}
+
+func simpleContentList(a *appmodel.App, st appmodel.ContentState, kind content.Kind) {
 	emptyText := map[content.Kind]string{
 		content.KindMod:          "No mods installed.",
 		content.KindResourcePack: "No resource packs installed.",
