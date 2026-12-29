@@ -87,3 +87,31 @@ func TestModrinthDetailVersionPickerAndUpdateLabel(t *testing.T) {
 	}
 	_ = content.KindMod
 }
+
+func TestModrinthPackUnsupportedLoaderGate(t *testing.T) {
+	a := appmodel.NewApp()
+	a.Modrinth.Set(appmodel.ModrinthState{
+		Kind:              "modpack",
+		Sort:              appmodel.ModrinthSortRelevance,
+		SelectedID:        "pack-1",
+		SelectedSlug:      "demo-pack",
+		SelectedTitle:     "Demo Pack",
+		SelectedVersionID: "packv-forge",
+		Versions: []content.Version{
+			{ID: "packv-forge", VersionNumber: "1.0", GameVersions: []string{"1.21.4"}, Loaders: []string{"forge"}},
+		},
+	})
+	a.ModrinthOpen.Set(true)
+
+	tt := ui.NewTester(func() { ModrinthBrowserDialog(a) }, 1600, 900)
+	tt.Frame()
+	if !tt.HasText("This pack needs Forge or NeoForge, which is not supported yet.") {
+		t.Fatalf("unsupported loader notice missing, texts=%q", tt.Texts())
+	}
+	if !tt.HasText("Install modpack") {
+		t.Fatalf("install modpack action missing, texts=%q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}

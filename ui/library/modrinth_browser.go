@@ -173,11 +173,38 @@ func modrinthDetailSignature(st appmodel.ModrinthState) string {
 		st.Installing, st.ProgressDone, st.ProgressTotal, st.World, len(st.Worlds))
 }
 
+func unsupportedPackLoader(st appmodel.ModrinthState) bool {
+	if st.Kind != "modpack" {
+		return false
+	}
+	for _, v := range st.Versions {
+		if v.ID != st.SelectedVersionID {
+			continue
+		}
+		for _, loader := range v.Loaders {
+			if loader == "forge" || loader == "neoforge" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func modrinthDetailBody(a *appmodel.App, st appmodel.ModrinthState) {
 	ui.Column().Style(s.Gap(12), s.Height(s.Fill)).Children(func() {
 		ui.Text(st.SelectedTitle).Style(s.FontSize(17), s.FontWeight(s.Bold), s.MaxLines(2))
 		if st.SelectedSlug != "" {
 			ui.Text(st.SelectedSlug).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+		}
+		if st.Kind == "modpack" {
+			for _, v := range st.Versions {
+				if v.ID == st.SelectedVersionID && (len(v.GameVersions) > 0 || len(v.Loaders) > 0) {
+					ui.Text("Minecraft "+strings.Join(v.GameVersions, ", ")+" · "+strings.Join(v.Loaders, ", ")).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				}
+			}
+			ui.Show(func() bool { return unsupportedPackLoader(a.Modrinth.Get()) }, func() {
+				ui.Text("This pack needs Forge or NeoForge, which is not supported yet.").Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
+			})
 		}
 
 		if st.Kind == "datapack" {
@@ -281,6 +308,9 @@ func modrinthDetailBody(a *appmodel.App, st appmodel.ModrinthState) {
 				return true
 			}
 			if c.Kind == "datapack" && c.World == "" {
+				return true
+			}
+			if unsupportedPackLoader(c) {
 				return true
 			}
 			for _, hit := range c.Results {
