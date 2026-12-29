@@ -20,6 +20,7 @@ type contentTabDef struct {
 }
 
 var contentTabs = []contentTabDef{
+	{appmodel.ContentTabSettings, "Settings"},
 	{appmodel.ContentTabMods, "Mods"},
 	{appmodel.ContentTabResourcePacks, "Resource packs"},
 	{appmodel.ContentTabShaderPacks, "Shader packs"},
@@ -34,7 +35,6 @@ func contentSection(a *appmodel.App) {
 		return
 	}
 	ui.Column().Style(s.Gap(12)).Children(func() {
-		ui.Text("Content").Style(sectionTitle)
 		ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
 			for _, tab := range contentTabs {
 				t := tab
@@ -43,10 +43,16 @@ func contentSection(a *appmodel.App) {
 				}, func() { a.SetContentTab(t.id) })
 			}
 		})
-		ui.Show(func() bool { return a.Content.Get().Loading }, func() {
+		ui.Show(func() bool {
+			c := a.Content.Get()
+			return c.Tab != appmodel.ContentTabSettings && c.Loading
+		}, func() {
 			ui.Text("Loading content...").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		})
-		ui.Show(func() bool { return a.Content.Get().Error != "" }, func() {
+		ui.Show(func() bool {
+			c := a.Content.Get()
+			return c.Tab != appmodel.ContentTabSettings && c.Error != ""
+		}, func() {
 			ui.Text(func() string { return a.Content.Get().Error }).Style(errText)
 		})
 		contentTabBody(a)
@@ -54,6 +60,9 @@ func contentSection(a *appmodel.App) {
 }
 
 func contentTabBody(a *appmodel.App) {
+	ui.Show(func() bool { return a.Content.Get().Tab == appmodel.ContentTabSettings }, func() {
+		settingsSections(a)
+	})
 	ui.Show(func() bool { return a.Content.Get().Tab == appmodel.ContentTabMods }, func() {
 		ui.DynamicOn(func() string { return entriesSignature(a.Content.Get(), content.KindMod) }, func(string) {
 			simpleContentList(a, a.Content.Peek(), content.KindMod)

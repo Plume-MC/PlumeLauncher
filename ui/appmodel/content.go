@@ -13,6 +13,7 @@ import (
 
 // Content tab identifiers used by the instance detail content manager.
 const (
+	ContentTabSettings      = "settings"
 	ContentTabMods          = "mods"
 	ContentTabResourcePacks = "resourcepacks"
 	ContentTabShaderPacks   = "shaderpacks"
@@ -81,13 +82,13 @@ func contentStatesEqual(x, y ContentState) bool {
 
 // InitContent creates the content signals. Call in NewApp.
 func (a *App) InitContent() {
-	a.Content = ui.NewSignalFunc(ContentState{Tab: ContentTabMods, EditingServer: -1, PendingIndex: -1}, contentStatesEqual)
+	a.Content = ui.NewSignalFunc(ContentState{Tab: ContentTabSettings, EditingServer: -1, PendingIndex: -1}, contentStatesEqual)
 	a.ContentConfirmOpen = ui.NewSignal(false)
 }
 
 func validContentTab(tab string) bool {
 	switch tab {
-	case ContentTabMods, ContentTabResourcePacks, ContentTabShaderPacks,
+	case ContentTabSettings, ContentTabMods, ContentTabResourcePacks, ContentTabShaderPacks,
 		ContentTabDatapacks, ContentTabWorlds, ContentTabServers, ContentTabScreenshots:
 		return true
 	}
@@ -111,7 +112,7 @@ func (a *App) LoadContent(instanceID string) {
 	prev := a.Content.Peek()
 	tab := prev.Tab
 	if prev.InstanceID != instanceID || !validContentTab(tab) {
-		tab = ContentTabMods
+		tab = ContentTabSettings
 	}
 	if a.ContentSvc == nil {
 		if prev.InstanceID == instanceID {

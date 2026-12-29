@@ -29,8 +29,8 @@ func TestContentTabListsModsAndSwitches(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !tt.HasText("Content") {
-		t.Fatalf("missing Content heading, texts=%q", tt.Texts())
+	if !tt.HasText("Settings") {
+		t.Fatalf("missing Settings tab, texts=%q", tt.Texts())
 	}
 	if !tt.HasText("Example Mod") {
 		t.Fatalf("missing mod entry, texts=%q", tt.Texts())
@@ -111,6 +111,41 @@ func TestContentTabsEmptyStates(t *testing.T) {
 		if !tt.HasText(step.want) {
 			t.Fatalf("after %s want %q, texts=%q", step.tab, step.want, tt.Texts())
 		}
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}
+
+func TestDetailSettingsIsDefaultTab(t *testing.T) {
+	a := appmodel.NewApp()
+	a.SetInstances([]instances.Instance{
+		{ID: "a", Name: "Alpha", MCVersion: "1.21.4", Loader: instances.LoaderFabric, State: instances.StateReady, CreatedAt: time.Now()},
+	})
+
+	tt := ui.NewTester(func() { View(a) }, 1600, 900)
+	if err := tt.Click("Instance settings"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("Identity") || !tt.HasText("Memory") {
+		t.Fatalf("settings tab should be default and visible, texts=%q", tt.Texts())
+	}
+
+	if err := tt.Click("Mods"); err != nil {
+		t.Fatalf("click Mods tab: %v texts=%q", err, tt.Texts())
+	}
+	tt.Frame()
+	if !tt.HasText("No mods installed.") {
+		t.Fatalf("mods tab body missing, texts=%q", tt.Texts())
+	}
+
+	if err := tt.Click("Settings"); err != nil {
+		t.Fatalf("click Settings tab: %v texts=%q", err, tt.Texts())
+	}
+	tt.Frame()
+	if !tt.HasText("Identity") {
+		t.Fatalf("settings tab body missing after returning, texts=%q", tt.Texts())
 	}
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("untracked reads: %v", u)

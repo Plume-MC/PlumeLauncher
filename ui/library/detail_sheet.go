@@ -80,18 +80,6 @@ func DetailSheet(a *appmodel.App) {
 			detailBanner(a)
 			ui.ScrollView().Style(studioBody).Children(func() {
 				ui.Column().Style(s.Gap(18)).Children(func() {
-					identitySection(a)
-					ui.Row().Style(s.Width(s.Fill), s.Gap(20), s.Align(s.Start)).Children(func() {
-						ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-							ui.Column().Style(s.Gap(16)).Children(func() {
-								memorySection(a)
-								launchJavaSection(a)
-							})
-						})
-						ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-							displayLaunchSection(a)
-						})
-					})
 					contentSection(a)
 					ui.Show(func() bool { return a.Detail.Get().Error != "" }, func() {
 						ui.Text(func() string { return a.Detail.Get().Error }).Style(errText)
@@ -103,6 +91,23 @@ func DetailSheet(a *appmodel.App) {
 	})
 	DiscardDialog(a)
 	ContentConfirmDialog(a)
+}
+
+// settingsSections is the Settings tab body: identity plus the
+// memory/java and display/launch columns it always had.
+func settingsSections(a *appmodel.App) {
+	identitySection(a)
+	ui.Row().Style(s.Width(s.Fill), s.Gap(20), s.Align(s.Start)).Children(func() {
+		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+			ui.Column().Style(s.Gap(16)).Children(func() {
+				memorySection(a)
+				launchJavaSection(a)
+			})
+		})
+		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+			displayLaunchSection(a)
+		})
+	})
 }
 
 func detailBanner(a *appmodel.App) {
