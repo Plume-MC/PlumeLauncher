@@ -67,6 +67,12 @@ with [MyGo](https://github.com/egoist/mygo); it has no WebView or browser runtim
 - Add, edit, and remove multiplayer servers in the instance's server list.
 - Browse screenshots with previews, and open or remove them.
 
+### Modrinth browser
+
+- Search Modrinth without leaving the instance: browse mods, resource packs, shader packs, datapacks, worlds, and modpacks filtered to the instance's Minecraft version and loader.
+- Install a version with its required dependencies; downloads are hash-verified before they are committed, and files installed from Modrinth are tracked so updates and installed badges stay accurate.
+- Install a modpack as a new instance, including its client files and overrides; packs that need Forge or NeoForge are shown but cannot be installed yet.
+
 ### Download and repair
 
 - Install instance files with visible file progress.
