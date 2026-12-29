@@ -105,7 +105,7 @@ func validatePlumeManifest(m *PlumeArchiveManifest) error {
 	case instances.LoaderVanilla:
 		m.Instance.LoaderVersion = ""
 	case instances.LoaderFabric, instances.LoaderQuilt:
-		if strings.TrimSpace(m.Instance.LoaderVersion) == "" || strings.ContainsAny(m.Instance.LoaderVersion, "/\\") {
+		if strings.ContainsAny(m.Instance.LoaderVersion, "/\\") || strings.ContainsRune(m.Instance.LoaderVersion, 0) {
 			return ErrValidation
 		}
 	default:
