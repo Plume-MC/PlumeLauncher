@@ -98,6 +98,9 @@ type Manager struct {
 	DataRoot       string
 	Instances      *instances.Manager
 	modrinthClient *ModrinthClient
+	// validateURL overrides download URL validation in tests; nil means
+	// security.ValidateArtifactURL.
+	validateURL func(string) error
 }
 
 func (m *Manager) modrinth() *ModrinthClient {
