@@ -151,3 +151,31 @@ func TestModrinthDetailShowsProjectIcon(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestModrinthBrowserLoadingStates(t *testing.T) {
+	a := appmodel.NewApp()
+	a.Modrinth.Set(appmodel.ModrinthState{
+		Kind:            "mod",
+		Sort:            appmodel.ModrinthSortRelevance,
+		Loading:         true,
+		SelectedID:      "proj-x",
+		SelectedTitle:   "X Mod",
+		LoadingVersions: true,
+	})
+	a.ModrinthOpen.Set(true)
+
+	tt := ui.NewTester(func() { ModrinthBrowserDialog(a) }, 1600, 900)
+	tt.Frame()
+	if !tt.HasText("Searching Modrinth...") {
+		t.Fatalf("search loading missing, texts=%q", tt.Texts())
+	}
+	if !tt.HasText("Loading versions...") {
+		t.Fatalf("versions loading missing, texts=%q", tt.Texts())
+	}
+	if tt.HasText("No compatible versions for this instance.") {
+		t.Fatalf("must not flash no-compatible while loading, texts=%q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}

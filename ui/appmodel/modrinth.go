@@ -26,8 +26,11 @@ type ModrinthState struct {
 	Query      string
 	Sort       string
 	Loading    bool
-	Installing bool
-	Error      string
+	// LoadingVersions is true while a selected project's version list
+	// is being fetched (distinct from search Loading).
+	LoadingVersions bool
+	Installing      bool
+	Error           string
 
 	Results []content.SearchHit
 	Icons   map[string]*ui.Bitmap
@@ -50,7 +53,7 @@ type ModrinthState struct {
 
 func modrinthStatesEqual(x, y ModrinthState) bool {
 	return x.InstanceID == y.InstanceID && x.Kind == y.Kind && x.Query == y.Query &&
-		x.Sort == y.Sort && x.Loading == y.Loading && x.Installing == y.Installing &&
+		x.Sort == y.Sort && x.Loading == y.Loading && x.LoadingVersions == y.LoadingVersions && x.Installing == y.Installing &&
 		x.Error == y.Error && slices.EqualFunc(x.Results, y.Results, func(a, b content.SearchHit) bool { return reflect.DeepEqual(a, b) }) &&
 		bitmapsEqual(x.Icons, y.Icons) &&
 		x.SelectedID == y.SelectedID && x.SelectedSlug == y.SelectedSlug &&
@@ -256,6 +259,7 @@ func (a *App) SelectModrinthProject(projectID string) {
 		s.Versions = nil
 		s.SelectedVersionID = ""
 		s.Dependencies = nil
+		s.LoadingVersions = true
 		s.Error = ""
 		return s
 	})
@@ -268,6 +272,7 @@ func (a *App) SelectModrinthProject(projectID string) {
 				if s.SelectedID != projectID {
 					return s
 				}
+				s.LoadingVersions = false
 				if err != nil {
 					s.Error = err.Error()
 					return s

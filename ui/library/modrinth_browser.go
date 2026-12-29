@@ -107,17 +107,16 @@ func ModrinthBrowserDialog(a *appmodel.App) {
 }
 
 func modrinthResults(a *appmodel.App) {
-	st := a.Modrinth.Peek()
-	if st.Loading {
-		ui.Text("Searching Modrinth...").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-		return
-	}
-	if len(st.Results) == 0 {
-		ui.Text("No results. Try a different search.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-		return
-	}
 	ui.DynamicOn(func() string { return modrinthResultsSignature(a.Modrinth.Get()) }, func(string) {
 		snapshot := a.Modrinth.Peek()
+		if snapshot.Loading {
+			ui.Text("Searching Modrinth...").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+			return
+		}
+		if len(snapshot.Results) == 0 {
+			ui.Text("No results. Try a different search.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+			return
+		}
 		ui.Column().Style(s.Gap(6)).Children(func() {
 			for _, hit := range snapshot.Results {
 				current := hit
@@ -150,6 +149,7 @@ func modrinthResults(a *appmodel.App) {
 
 func modrinthResultsSignature(st appmodel.ModrinthState) string {
 	var b strings.Builder
+	fmt.Fprintf(&b, "loading:%v;", st.Loading)
 	for _, hit := range st.Results {
 		fmt.Fprintf(&b, "%s|%v|%d;", hit.ProjectID, hit.Installed, len(st.Icons))
 	}
@@ -168,9 +168,9 @@ func modrinthDetail(a *appmodel.App) {
 }
 
 func modrinthDetailSignature(st appmodel.ModrinthState) string {
-	return fmt.Sprintf("%s|%s|%d|%d|%v|%d/%d|%s|%d",
+	return fmt.Sprintf("%s|%s|%d|%d|%v|%d/%d|%s|%d|%v",
 		st.SelectedID, st.SelectedVersionID, len(st.Versions), len(st.Dependencies),
-		st.Installing, st.ProgressDone, st.ProgressTotal, st.World, len(st.Worlds))
+		st.Installing, st.ProgressDone, st.ProgressTotal, st.World, len(st.Worlds), st.LoadingVersions)
 }
 
 func unsupportedPackLoader(st appmodel.ModrinthState) bool {
@@ -234,7 +234,9 @@ func modrinthDetailBody(a *appmodel.App, st appmodel.ModrinthState) {
 
 		ui.Text("Version").Style(fieldLabel)
 		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.Height(0)).Children(func() {
-			if len(st.Versions) == 0 {
+			if st.LoadingVersions {
+				ui.Text("Loading versions...").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+			} else if len(st.Versions) == 0 {
 				ui.Text("No compatible versions for this instance.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 			} else {
 				ui.Column().Style(s.Gap(6)).Children(func() {
