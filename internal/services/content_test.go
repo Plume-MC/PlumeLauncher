@@ -134,3 +134,24 @@ func TestContentServiceServerCrud(t *testing.T) {
 		t.Fatalf("after remove = %+v", entries)
 	}
 }
+
+func TestContentServiceScreenshotRemove(t *testing.T) {
+	svc, id, gameDir := newContentServiceFixture(t)
+	shotsDir := filepath.Join(gameDir, "screenshots")
+	if err := os.MkdirAll(shotsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(shotsDir, "svc-shot.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// Non-image files are not listed, but removal by name still works.
+	if err := svc.RemoveScreenshot(id, "svc-shot.txt"); err != nil {
+		t.Fatalf("RemoveScreenshot: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(shotsDir, "svc-shot.txt")); !os.IsNotExist(err) {
+		t.Fatalf("screenshot should be removed, stat err = %v", err)
+	}
+	if err := svc.OpenScreenshot(id, "missing.png"); err == nil {
+		t.Fatal("open missing screenshot must error")
+	}
+}

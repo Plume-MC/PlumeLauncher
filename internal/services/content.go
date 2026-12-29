@@ -265,3 +265,37 @@ func (s *ContentService) RemoveServer(instanceID string, index int) error {
 	}
 	return nil
 }
+
+// ListScreenshots lists the instance's screenshots.
+func (s *ContentService) ListScreenshots(instanceID string) ([]content.Screenshot, error) {
+	if instanceID == "" {
+		return nil, NewValidationError("Something went wrong. Restart the launcher and try again.", "id")
+	}
+	shots, err := s.manager().ListScreenshots(instanceID)
+	if err != nil {
+		return nil, contentErr(err, "Unable to list screenshots.")
+	}
+	return shots, nil
+}
+
+// OpenScreenshot opens one screenshot in the OS image viewer.
+func (s *ContentService) OpenScreenshot(instanceID, name string) error {
+	if instanceID == "" || name == "" {
+		return NewValidationError("Something went wrong. Restart the launcher and try again.", "content")
+	}
+	if err := s.manager().OpenScreenshot(instanceID, name); err != nil {
+		return contentErr(err, "Unable to open the screenshot.")
+	}
+	return nil
+}
+
+// RemoveScreenshot deletes one screenshot file.
+func (s *ContentService) RemoveScreenshot(instanceID, name string) error {
+	if instanceID == "" || name == "" {
+		return NewValidationError("Something went wrong. Restart the launcher and try again.", "content")
+	}
+	if err := s.manager().RemoveScreenshot(instanceID, name); err != nil {
+		return contentErr(err, "Unable to remove the screenshot.")
+	}
+	return nil
+}
