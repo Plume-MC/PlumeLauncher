@@ -15,6 +15,9 @@ func (m *Manager) PreviewImport(ctx context.Context, sourcePath string) (ImportP
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	if err := ctx.Err(); err != nil {
+		return ImportPreview{}, err
+	}
 	sourcePath = strings.TrimSpace(sourcePath)
 	if sourcePath == "" {
 		return ImportPreview{}, ErrValidation
@@ -294,6 +297,12 @@ func (m *Manager) previewPrismFolder(dir string) (ImportPreview, error) {
 // ImportInstance detects the source format, previews it, and commits the
 // matching importer.
 func (m *Manager) ImportInstance(ctx context.Context, sourcePath string, opts ImportOptions, progress DownloadProgressFunc) (ImportResult, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return ImportResult{}, err
+	}
 	preview, err := m.PreviewImport(ctx, sourcePath)
 	if err != nil {
 		return ImportResult{}, err
