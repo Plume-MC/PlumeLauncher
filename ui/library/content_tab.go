@@ -35,7 +35,7 @@ func contentSection(a *appmodel.App) {
 	}
 	ui.Column().Style(s.Gap(12)).Children(func() {
 		ui.Text("Content").Style(sectionTitle)
-		ui.Row().Style(s.Gap(8)).Children(func() {
+		ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
 			for _, tab := range contentTabs {
 				t := tab
 				primitives.SegmentButton(t.label, func() bool {
@@ -132,10 +132,14 @@ func simpleContentList(a *appmodel.App, st appmodel.ContentState, kind content.K
 				if !e.Enabled {
 					toggleLabel = "Enable"
 				}
-				primitives.ButtonContent(toggleLabel, primitives.ButtonSoft, nil).Style(ghostSize).Disabled(func() bool {
+				primitives.ButtonContent(toggleLabel+" "+e.FileName, primitives.ButtonSoft, func() {
+					ui.Text(toggleLabel)
+				}).Style(ghostSize).Disabled(func() bool {
 					return a.Content.Get().Busy
 				}).OnClick(func() { a.ToggleContent(string(e.Kind), e.FileName) })
-				primitives.ButtonContent("Remove", primitives.ButtonDangerGhost, nil).Style(ghostSize).Disabled(func() bool {
+				primitives.ButtonContent("Remove "+e.FileName, primitives.ButtonDangerGhost, func() {
+					ui.Text("Remove")
+				}).Style(ghostSize).Disabled(func() bool {
 					return a.Content.Get().Busy
 				}).OnClick(func() { a.RequestRemoveContent(string(e.Kind), e.FileName) })
 			})
@@ -155,10 +159,14 @@ func datapackList(a *appmodel.App, st appmodel.ContentState) {
 				if !e.Enabled {
 					toggleLabel = "Enable"
 				}
-				primitives.ButtonContent(toggleLabel, primitives.ButtonSoft, nil).Style(ghostSize).Disabled(func() bool {
+				primitives.ButtonContent(toggleLabel+" "+e.FileName, primitives.ButtonSoft, func() {
+					ui.Text(toggleLabel)
+				}).Style(ghostSize).Disabled(func() bool {
 					return a.Content.Get().Busy
 				}).OnClick(func() { a.ToggleDatapack(e.World, e.FileName) })
-				primitives.ButtonContent("Remove", primitives.ButtonDangerGhost, nil).Style(ghostSize).Disabled(func() bool {
+				primitives.ButtonContent("Remove "+e.FileName, primitives.ButtonDangerGhost, func() {
+					ui.Text("Remove")
+				}).Style(ghostSize).Disabled(func() bool {
 					return a.Content.Get().Busy
 				}).OnClick(func() { a.RequestRemoveDatapack(e.World, e.FileName) })
 			})
@@ -397,8 +405,12 @@ func screenshotsBody(a *appmodel.App, st appmodel.ContentState) {
 					ui.Text(current.Name).Style(s.FontSize(14), s.FontWeight(s.Medium), s.MaxLines(1))
 					ui.Text(meta).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 				})
-				primitives.ButtonContent("Open", primitives.ButtonSoft, nil).Style(ghostSize).OnClick(func() { a.OpenScreenshot(current.Name) })
-				primitives.ButtonContent("Remove", primitives.ButtonDangerGhost, nil).Style(ghostSize).Disabled(func() bool {
+				primitives.ButtonContent("Open "+current.Name, primitives.ButtonSoft, func() {
+					ui.Text("Open")
+				}).Style(ghostSize).OnClick(func() { a.OpenScreenshot(current.Name) })
+				primitives.ButtonContent("Remove "+current.Name, primitives.ButtonDangerGhost, func() {
+					ui.Text("Remove")
+				}).Style(ghostSize).Disabled(func() bool {
 					return a.Content.Get().Busy
 				}).OnClick(func() { a.RequestRemoveScreenshot(current.Name) })
 			})

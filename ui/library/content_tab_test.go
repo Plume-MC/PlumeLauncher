@@ -79,3 +79,40 @@ func TestContentScreenshotsTabListsEntries(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestContentTabsEmptyStates(t *testing.T) {
+	a := appmodel.NewApp()
+	a.SetInstances([]instances.Instance{
+		{ID: "a", Name: "Alpha", MCVersion: "1.21.4", Loader: instances.LoaderFabric, State: instances.StateReady, CreatedAt: time.Now()},
+	})
+	a.Content.Set(appmodel.ContentState{InstanceID: "a", Tab: appmodel.ContentTabMods})
+
+	tt := ui.NewTester(func() { View(a) }, 1600, 900)
+	if err := tt.Click("Instance settings"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("No mods installed.") {
+		t.Fatalf("mods empty state missing, texts=%q", tt.Texts())
+	}
+
+	steps := []struct{ tab, want string }{
+		{"Resource packs", "No resource packs installed."},
+		{"Shader packs", "No shader packs installed."},
+		{"Datapacks", "No datapacks installed."},
+		{"Servers", "No servers listed yet."},
+		{"Screenshots", "No screenshots yet."},
+	}
+	for _, step := range steps {
+		if err := tt.Click(step.tab); err != nil {
+			t.Fatalf("click %s: %v texts=%q", step.tab, err, tt.Texts())
+		}
+		tt.Frame()
+		if !tt.HasText(step.want) {
+			t.Fatalf("after %s want %q, texts=%q", step.tab, step.want, tt.Texts())
+		}
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}
