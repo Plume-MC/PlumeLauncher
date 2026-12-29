@@ -15,6 +15,17 @@ import (
 
 var (
 	browserPanel = s.Of(s.Width(s.Percent(94)), s.MaxWidth(1200), s.Height(s.Percent(90)), s.Radius(16), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}))
+	// Result rows are left-aligned cards, like the reference content tab.
+	rowCard = s.Of(
+		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Justify(s.Start), s.NoShrink(false),
+		s.Padding(10, 12), s.Gap(10), s.Radius(10), s.Background(theme.Strip),
+		primitives.LuxeAnimate,
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Pressed(s.Scale(0.99)),
+	)
+	rowSelected  = s.Of(s.Background(theme.MetaStrip), s.BorderWidth(1), s.BorderColor(s.Palette.Accent))
+	iconSlot     = s.Of(s.Width(40), s.Height(40), s.Radius(8), s.NoShrink(true), s.Overflow(s.Clip), s.Align(s.Center), s.Justify(s.Center), s.Background(theme.MetaStrip))
+	detailPane   = s.Of(s.Width(400), s.MinWidth(320), s.NoShrink(true), s.Height(s.Fill), s.Padding(14), s.Radius(12), s.Background(theme.MetaStrip), s.Overflow(s.Clip))
 	browserKinds = []struct{ id, label string }{
 		{"mod", "Mods"},
 		{"resourcepack", "Resource packs"},
@@ -60,7 +71,7 @@ func ModrinthBrowserDialog(a *appmodel.App) {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Padding(8, 20)).Children(func() {
 				q := ui.NewSignal(a.Modrinth.Peek().Query)
 				ui.Watch(func() string { return q.Get() }, func(v string, _ string) { a.SetModrinthQuery(v) })
-				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+				ui.Box().Style(s.Grow(1), s.Width(0), s.MinWidth(0)).Children(func() {
 					el := primitives.Input(q)
 					el.Element.Style(fieldInput)
 					el.Label("Search Modrinth").Placeholder("Search Modrinth")
@@ -93,16 +104,29 @@ func ModrinthBrowserDialog(a *appmodel.App) {
 			})
 
 			ui.Row().Style(s.Width(s.Fill), s.Grow(1), s.Height(0), s.Gap(16), s.Padding(8, 20, 16, 20), s.Align(s.Start)).Children(func() {
-				ui.Box().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
-					ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-						modrinthResults(a)
+				ui.Box().Style(s.Grow(1), s.Width(0), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
+					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(8)).Children(func() {
+						ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.Height(0)).Children(func() {
+							modrinthResults(a)
+						})
+						modrinthPager(a)
 					})
 				})
-				ui.Box().Style(s.Width(380), s.MinWidth(280), s.Height(s.Fill)).Children(func() {
+				ui.Box().Style(detailPane).Children(func() {
 					modrinthDetail(a)
 				})
 			})
 		})
+	})
+}
+
+func modrinthPager(a *appmodel.App) {
+	ui.DynamicOn(func() string {
+		st := a.Modrinth.Get()
+		return fmt.Sprintf("pager:%d|%d", st.Page, st.Total)
+	}, func(string) {
+		st := a.Modrinth.Peek()
+		pageBar(st.Page, st.Total, a.SetModrinthPage)
 	})
 }
 
@@ -117,40 +141,52 @@ func modrinthResults(a *appmodel.App) {
 			ui.Text("No results. Try a different search.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 			return
 		}
-		ui.Column().Style(s.Gap(6)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
 			for _, hit := range snapshot.Results {
 				current := hit
-				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(12)).Children(func() {
-					if bmp := snapshot.Icons[current.ProjectID]; bmp != nil {
-						ui.Box().Style(s.Width(40), s.Height(40), s.Radius(8), s.Overflow(s.Clip)).Children(func() {
+				row := ui.ButtonBase().Label(current.Title).BaseStyle(rowCard)
+				if snapshot.SelectedID == current.ProjectID {
+					row.Style(rowSelected)
+				}
+				row.Children(func() {
+					ui.Box().Style(iconSlot).Children(func() {
+						if bmp := snapshot.Icons[current.ProjectID]; bmp != nil {
 							ui.Image(func() ui.ImageSource { return bmp }).Fit(ui.Cover).Style(s.Width(s.Fill), s.Height(s.Fill))
-						})
-					}
-					ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-						primitives.ButtonContent(current.Title, primitives.ButtonGhost, func() {
-							ui.Column().Style(s.Gap(2), s.Align(s.Start)).Children(func() {
-								ui.Text(current.Title).Style(s.FontSize(15), s.FontWeight(s.Medium), s.MaxLines(1))
-								meta := formatDownloads(current.Downloads)
-								if current.Description != "" {
-									meta += " · " + current.Description
-								}
-								ui.Text(meta).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
-							})
-						}).Style(s.Width(s.Fill)).OnClick(func() { a.SelectModrinthProject(current.ProjectID) })
+						} else {
+							initial := ""
+							if r := []rune(current.Title); len(r) > 0 {
+								initial = strings.ToUpper(string(r[0]))
+							}
+							ui.Text(initial).Style(s.FontSize(16), s.FontWeight(s.Bold), s.TextColor(s.Palette.TextMuted))
+						}
 					})
-					if current.Installed {
-						ui.Text("Installed").Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Accent))
-					}
+					ui.Box().Style(s.Grow(1), s.Width(0), s.MinWidth(0)).Children(func() {
+						ui.Column().Style(s.Gap(2)).Children(func() {
+							ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
+								ui.Text(current.Title).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.MaxLines(1))
+								if current.Author != "" {
+									ui.Text("by "+current.Author).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+								}
+								primitives.Badge(formatDownloads(current.Downloads), primitives.BadgeNeutral)
+								if current.Installed {
+									primitives.Badge("Installed", primitives.BadgeSuccess)
+								}
+							})
+							if current.Description != "" {
+								ui.Text(current.Description).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
+							}
+						})
+					})
 				})
+				row.OnClick(func() { a.SelectModrinthProject(current.ProjectID) })
 			}
 		})
-		pageBar(snapshot.Page, snapshot.Total, a.SetModrinthPage)
 	})
 }
 
 func modrinthResultsSignature(st appmodel.ModrinthState) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "loading:%v|page:%d|total:%d;", st.Loading, st.Page, st.Total)
+	fmt.Fprintf(&b, "loading:%v|page:%d|total:%d|sel:%s;", st.Loading, st.Page, st.Total, st.SelectedID)
 	for _, hit := range st.Results {
 		fmt.Fprintf(&b, "%s|%v|%d;", hit.ProjectID, hit.Installed, len(st.Icons))
 	}
@@ -192,13 +228,15 @@ func unsupportedPackLoader(st appmodel.ModrinthState) bool {
 }
 
 func modrinthDetailBody(a *appmodel.App, st appmodel.ModrinthState) {
-	ui.Column().Style(s.Gap(12), s.Height(s.Fill)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(10)).Children(func() {
 		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
-			if bmp := st.Icons[st.SelectedID]; bmp != nil {
-				ui.Box().Style(s.Width(56), s.Height(56), s.Radius(10), s.Overflow(s.Clip)).Children(func() {
+			ui.Box().Style(s.Width(56), s.Height(56), s.Radius(10), s.NoShrink(true), s.Overflow(s.Clip), s.Background(theme.Card), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				if bmp := st.Icons[st.SelectedID]; bmp != nil {
 					ui.Image(func() ui.ImageSource { return bmp }).Fit(ui.Cover).Style(s.Width(s.Fill), s.Height(s.Fill))
-				})
-			}
+				} else {
+					ui.Text("").Style(s.Width(8), s.Height(8))
+				}
+			})
 			ui.Column().Style(s.Gap(2), s.Grow(1), s.MinWidth(0)).Children(func() {
 				ui.Text(st.SelectedTitle).Style(s.FontSize(17), s.FontWeight(s.Bold), s.MaxLines(2))
 				if st.SelectedSlug != "" {
@@ -240,46 +278,53 @@ func modrinthDetailBody(a *appmodel.App, st appmodel.ModrinthState) {
 			} else if len(st.Versions) == 0 {
 				ui.Text("No compatible versions for this instance.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 			} else {
-				ui.Column().Style(s.Gap(6)).Children(func() {
-					for _, version := range st.Versions {
-						v := version
-						variant := primitives.ButtonGhost
-						if v.ID == st.SelectedVersionID {
-							variant = primitives.ButtonPrimary
+				shown := st.Versions
+				if len(shown) > 8 {
+					shown = shown[:8]
+				}
+				ui.Column().Style(s.Gap(10)).Children(func() {
+					ui.Row().Style(s.Gap(6), s.Wrap(true)).Children(func() {
+						for _, version := range shown {
+							v := version
+							label := v.VersionNumber
+							if label == "" {
+								label = v.Name
+							}
+							if label == "" {
+								label = v.ID
+							}
+							primitives.ToggleChip(label, func() bool {
+								return a.Modrinth.Get().SelectedVersionID == v.ID
+							}, func() { a.SetModrinthVersion(v.ID) })
 						}
-						meta := ""
-						if len(v.GameVersions) > 0 {
-							meta = v.GameVersions[0]
-						}
-						primitives.ButtonContent(v.VersionNumber, variant, func() {
-							ui.Column().Style(s.Gap(2), s.Align(s.Start)).Children(func() {
-								ui.Text(v.VersionNumber).Style(s.FontSize(14), s.FontWeight(s.Medium), s.MaxLines(1))
-								if meta != "" {
-									ui.Text(meta).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-								}
-							})
-						}).Style(s.Width(s.Fill)).Disabled(func() bool {
-							return a.Modrinth.Get().Installing
-						}).OnClick(func() { a.SetModrinthVersion(v.ID) })
+					})
+					if len(st.Versions) > len(shown) {
+						ui.Text(fmt.Sprintf("%d more versions hidden", len(st.Versions)-len(shown))).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 					}
-				})
-			}
-
-			if len(st.Dependencies) > 0 {
-				ui.Text("Dependencies").Style(fieldLabel)
-				ui.Column().Style(s.Gap(4)).Children(func() {
-					for _, dep := range st.Dependencies {
-						title := dep.ProjectTitle
-						if title == "" {
-							title = dep.ProjectID
+					for _, v := range st.Versions {
+						if v.ID != st.SelectedVersionID {
+							continue
 						}
-						meta := dep.DependencyType
-						if dep.Installed {
-							meta += " · Installed"
+						if len(v.GameVersions) > 0 || len(v.Loaders) > 0 {
+							ui.Text("Minecraft "+strings.Join(v.GameVersions, ", ")+" · "+strings.Join(v.Loaders, ", ")).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
 						}
-						ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-							ui.Text(title).Style(s.FontSize(13), s.MaxLines(1))
-							ui.Text(meta).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+					}
+					if len(st.Dependencies) > 0 {
+						ui.Text("Dependencies").Style(fieldLabel)
+						ui.Column().Style(s.Gap(4)).Children(func() {
+							for _, dep := range st.Dependencies {
+								title := dep.ProjectTitle
+								if title == "" {
+									title = dep.ProjectID
+								}
+								ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
+									ui.Text(title).Style(s.FontSize(13), s.MaxLines(1))
+									primitives.Badge(dep.DependencyType, primitives.BadgeNeutral)
+									if dep.Installed {
+										primitives.Badge("Installed", primitives.BadgeSuccess)
+									}
+								})
+							}
 						})
 					}
 				})
@@ -314,24 +359,26 @@ func modrinthDetailBody(a *appmodel.App, st appmodel.ModrinthState) {
 		if st.Kind == "modpack" {
 			installLabel = "Install modpack"
 		}
-		primitives.ButtonContent(installLabel, primitives.ButtonPrimary, nil).Style(saveSize).Disabled(func() bool {
-			c := a.Modrinth.Get()
-			if c.Installing || c.SelectedVersionID == "" {
-				return true
-			}
-			if c.Kind == "datapack" && c.World == "" {
-				return true
-			}
-			if unsupportedPackLoader(c) {
-				return true
-			}
-			for _, hit := range c.Results {
-				if hit.ProjectID == c.SelectedID && hit.InstalledVersionID != "" && hit.InstalledVersionID == c.SelectedVersionID {
+		ui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
+			primitives.ButtonContent(installLabel, primitives.ButtonPrimary, nil).Style(saveSize).Disabled(func() bool {
+				c := a.Modrinth.Get()
+				if c.Installing || c.SelectedVersionID == "" {
 					return true
 				}
-			}
-			return false
-		}).OnClick(func() { a.InstallSelectedModrinth() })
+				if c.Kind == "datapack" && c.World == "" {
+					return true
+				}
+				if unsupportedPackLoader(c) {
+					return true
+				}
+				for _, hit := range c.Results {
+					if hit.ProjectID == c.SelectedID && hit.InstalledVersionID != "" && hit.InstalledVersionID == c.SelectedVersionID {
+						return true
+					}
+				}
+				return false
+			}).OnClick(func() { a.InstallSelectedModrinth() })
+		})
 	})
 }
 
