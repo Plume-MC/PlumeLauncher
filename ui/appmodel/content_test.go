@@ -1,0 +1,59 @@
+package appmodel
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"plumelauncher/internal/instances"
+	"plumelauncher/internal/services"
+)
+
+func TestLoadContentPopulatesMods(t *testing.T) {
+	dataRoot := t.TempDir()
+	mgr := instances.NewManager(dataRoot, instances.LauncherDefaults{})
+	inst, err := mgr.Create("Content UI", "1.21.4", instances.LoaderFabric)
+	if err != nil {
+		t.Fatal(err)
+	}
+	instDir, err := mgr.Dir(inst.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(instDir, ".minecraft", "mods"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(instDir, ".minecraft", "mods", "ui-mod.jar"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	a := NewApp()
+	a.ContentSvc = services.NewContentService(dataRoot, mgr)
+	a.LoadContent(inst.ID)
+
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		st := a.Content.Peek()
+		if !st.Loading && len(st.Entries) == 1 {
+			if st.Entries[0].Name != "ui-mod.jar" {
+				t.Fatalf("entry = %+v", st.Entries[0])
+			}
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("content did not load: %+v", a.Content.Peek())
+}
+
+func TestSetContentTabValidation(t *testing.T) {
+	a := NewApp()
+	a.SetContentTab(ContentTabWorlds)
+	if a.Content.Peek().Tab != ContentTabWorlds {
+		t.Fatalf("tab = %q", a.Content.Peek().Tab)
+	}
+	a.SetContentTab("bogus")
+	if a.Content.Peek().Tab != ContentTabWorlds {
+		t.Fatalf("bogus tab must be ignored, tab = %q", a.Content.Peek().Tab)
+	}
+}

@@ -147,6 +147,7 @@ func main() {
 	skinSvc.Logger = logger
 	a.Skins = skinSvc
 	a.InstancesSvc = instanceService
+	a.ContentSvc = services.NewContentService(config.DataRoot, instanceManager)
 	a.System = systemSvc
 	a.Accounts = accountService
 	presenceSvc := &services.PresenceService{Presence: presenceClient}
