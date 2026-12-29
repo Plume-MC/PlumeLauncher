@@ -75,7 +75,7 @@ func TestResolveAndInstallDependencies(t *testing.T) {
 			_ = versions
 		}
 	})
-	mgr.modrinthClient = client
+	mgr.ModrinthClient = client
 	mgr.validateURL = func(string) error { return nil }
 
 	record, err := mgr.InstallWithDependencies(context.Background(), id, InstallRequest{Kind: "mod", VersionID: "root"}, nil)

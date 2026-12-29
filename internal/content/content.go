@@ -95,24 +95,31 @@ type Screenshot struct {
 // Manager resolves and operates on an instance's local content. It owns
 // no state beyond the data root and the instance registry lookup.
 type Manager struct {
-	DataRoot       string
-	Instances      *instances.Manager
-	modrinthClient *ModrinthClient
+	DataRoot  string
+	Instances *instances.Manager
+	// ModrinthClient is the Modrinth API client; nil means the default
+	// public-API client is created lazily.
+	ModrinthClient *ModrinthClient
 	// validateURL overrides download URL validation in tests; nil means
 	// security.ValidateArtifactURL.
 	validateURL func(string) error
 }
 
 func (m *Manager) modrinth() *ModrinthClient {
-	if m.modrinthClient == nil {
-		m.modrinthClient = NewModrinthClient()
+	if m.ModrinthClient == nil {
+		m.ModrinthClient = NewModrinthClient()
 	}
-	return m.modrinthClient
+	return m.ModrinthClient
 }
 
 // NewManager creates a content manager for a data root.
 func NewManager(dataRoot string, inst *instances.Manager) *Manager {
 	return &Manager{DataRoot: dataRoot, Instances: inst}
+}
+
+// Modrinth returns the manager's Modrinth API client.
+func (m *Manager) Modrinth() *ModrinthClient {
+	return m.modrinth()
 }
 
 const disabledSuffix = ".disabled"

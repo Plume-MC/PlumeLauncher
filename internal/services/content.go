@@ -40,6 +40,10 @@ func contentErr(err error, fallback string) error {
 		return NewConflictError("That file already exists.")
 	case errors.Is(err, content.ErrValidation):
 		return NewValidationError("That content request is not valid.", "content")
+	case errors.Is(err, content.ErrUpstream):
+		return NewUpstreamError(fallback)
+	case errors.Is(err, content.ErrIntegrity):
+		return NewIntegrityError("Downloaded file failed its integrity check.")
 	default:
 		return NewInternalError(fallback)
 	}

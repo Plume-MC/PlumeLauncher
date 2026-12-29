@@ -122,3 +122,35 @@ func hashFileBoth(path string) (string, string, error) {
 	}
 	return hex.EncodeToString(h512.Sum(nil)), hex.EncodeToString(h1.Sum(nil)), nil
 }
+
+// DownloadBytes GETs a small resource (project icons) with the
+// Modrinth User-Agent. The caller validates the URL host first.
+func (c *ModrinthClient) DownloadBytes(ctx context.Context, rawURL string, maxBytes int64) ([]byte, error) {
+	if rawURL == "" || maxBytes <= 0 {
+		return nil, ErrValidation
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", c.userAgent)
+	resp, err := c.downloadHTTPClient().Do(req)
+	if err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, fmt.Errorf("%w: %v", ErrUpstream, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%w: modrinth status %d", ErrUpstream, resp.StatusCode)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrUpstream, err)
+	}
+	if int64(len(data)) > maxBytes {
+		return nil, ErrValidation
+	}
+	return data, nil
+}

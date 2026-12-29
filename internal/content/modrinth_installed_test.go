@@ -90,7 +90,7 @@ func TestDetectInstalledByHash(t *testing.T) {
 		}
 		_ = json.NewEncoder(w).Encode(resp)
 	})
-	mgr.modrinthClient = client
+	mgr.ModrinthClient = client
 
 	detected, err := mgr.DetectInstalledByHash(context.Background(), id, KindMod)
 	if err != nil {

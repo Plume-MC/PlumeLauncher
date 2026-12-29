@@ -28,7 +28,7 @@ func installStub(t *testing.T, mgr *Manager) {
 			http.NotFound(w, r)
 		}
 	})
-	mgr.modrinthClient = client
+	mgr.ModrinthClient = client
 	mgr.validateURL = func(string) error { return nil }
 }
 
