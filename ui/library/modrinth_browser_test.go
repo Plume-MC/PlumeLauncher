@@ -45,3 +45,45 @@ func TestModrinthBrowserDialogRendersResults(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestModrinthDetailVersionPickerAndUpdateLabel(t *testing.T) {
+	a := appmodel.NewApp()
+	a.Modrinth.Set(appmodel.ModrinthState{
+		Kind:              "mod",
+		Sort:              appmodel.ModrinthSortRelevance,
+		SelectedID:        "proj-x",
+		SelectedSlug:      "x",
+		SelectedTitle:     "X Mod",
+		SelectedVersionID: "v1",
+		Results: []content.SearchHit{
+			{ProjectID: "proj-x", Slug: "x", Title: "X Mod", ProjectType: "mod", Installed: true, InstalledVersionID: "v1"},
+		},
+		Versions: []content.Version{
+			{ID: "v2", VersionNumber: "2.0", GameVersions: []string{"1.21.4"}, Loaders: []string{"fabric"}},
+			{ID: "v1", VersionNumber: "1.0", GameVersions: []string{"1.21.4"}, Loaders: []string{"fabric"}},
+		},
+	})
+	a.ModrinthOpen.Set(true)
+
+	tt := ui.NewTester(func() { ModrinthBrowserDialog(a) }, 1600, 900)
+	tt.Frame()
+	if !tt.HasText("2.0") || !tt.HasText("1.0") {
+		t.Fatalf("versions missing, texts=%q", tt.Texts())
+	}
+	// v1 is selected and installed, so the primary action is disabled.
+	// Switching to v2 turns it into Update.
+	if err := tt.Click("2.0"); err != nil {
+		t.Fatalf("click version 2.0: %v texts=%q", err, tt.Texts())
+	}
+	tt.Frame()
+	if a.Modrinth.Peek().SelectedVersionID != "v2" {
+		t.Fatalf("selected version = %q, want v2", a.Modrinth.Peek().SelectedVersionID)
+	}
+	if !tt.HasText("Update") {
+		t.Fatalf("update action missing, texts=%q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+	_ = content.KindMod
+}
