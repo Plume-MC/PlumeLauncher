@@ -60,6 +60,10 @@ type App struct {
 	Modrinth             *ui.Signal[ModrinthState]
 	ModrinthOpen         *ui.Signal[bool]
 	PackInstall          *ui.Signal[PackInstallState]
+	Import               *ui.Signal[ImportState]
+	ImportOpen           *ui.Signal[bool]
+	Export               *ui.Signal[ExportState]
+	ExportOpen           *ui.Signal[bool]
 	modrinthIcons        map[string]*ui.Bitmap
 	modrinthIconsMu      sync.Mutex
 	Post                 func(func())
@@ -82,6 +86,8 @@ type App struct {
 	deviceGen            int
 	deviceGenCancel      func()
 	contentCancel        func()
+	transferCancel       func()
+	transferBusy         bool
 	browserLoginGen      int
 	browserLoginCancel   func()
 }
@@ -100,6 +106,7 @@ func NewApp() *App {
 	a.InitActivity()
 	a.InitDialogs()
 	a.InitContent()
+	a.InitTransfer()
 	a.InitSettings()
 	a.InitAccounts()
 	a.InitSkin()
