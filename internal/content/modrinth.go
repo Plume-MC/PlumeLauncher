@@ -131,6 +131,14 @@ func NewModrinthClient() *ModrinthClient {
 	}
 }
 
+// NewModrinthClientWithBaseURL builds a client for a non-default API
+// base (tests, mirrors). The URL must already be trusted by the caller.
+func NewModrinthClientWithBaseURL(base string) *ModrinthClient {
+	c := NewModrinthClient()
+	c.baseURL = base
+	return c
+}
+
 func (c *ModrinthClient) endpoint(path string) string {
 	return c.baseURL + path
 }
