@@ -118,14 +118,21 @@ func ParseModpackIndex(r io.Reader) (*ModpackIndex, error) {
 
 // ReadModpackIndex parses the manifest inside a .mrpack zip file.
 func ReadModpackIndex(zipPath string) (*ModpackIndex, error) {
-	zr, err := zip.OpenReader(zipPath)
+	zr, err := openSafeZip(zipPath)
 	if err != nil {
-		return nil, ErrValidation
+		return nil, err
 	}
 	defer zr.Close()
+	return readModpackIndexFromArchive(zr)
+}
+
+func readModpackIndexFromArchive(zr *zip.ReadCloser) (*ModpackIndex, error) {
 	for _, f := range zr.File {
 		if f.Name != "modrinth.index.json" {
 			continue
+		}
+		if f.UncompressedSize64 > maxManifestBytes {
+			return nil, ErrValidation
 		}
 		rc, err := f.Open()
 		if err != nil {
