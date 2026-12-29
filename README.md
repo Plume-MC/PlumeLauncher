@@ -60,6 +60,13 @@ with [MyGo](https://github.com/egoist/mygo); it has no WebView or browser runtim
 - Cards show the Minecraft version, playtime, and last played time.
 - Rename instances, upload a custom icon, edit per-instance settings such as RAM limits, Java path, window mode, and resolution, open the instance folder, or delete an instance with confirmation.
 
+### Local content manager
+
+- Manage an instance's local files from the Content section of its detail sheet: mods, resource packs, shader packs, and datapacks can be listed, enabled or disabled, inspected, and removed.
+- Back up, restore, import, and delete worlds; deleting a world backs it up first.
+- Add, edit, and remove multiplayer servers in the instance's server list.
+- Browse screenshots with previews, and open or remove them.
+
 ### Download and repair
 
 - Install instance files with visible file progress.
