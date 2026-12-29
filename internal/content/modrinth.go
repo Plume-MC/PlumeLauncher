@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -201,6 +202,7 @@ func (c *ModrinthClient) requestJSON(ctx context.Context, method, rawURL string,
 			return err
 		}
 		req.Header.Set("User-Agent", c.userAgent)
+		req.Header.Set("Accept", "application/json")
 		if reqBody != nil {
 			req.Header.Set("Content-Type", "application/json")
 		}
@@ -218,11 +220,27 @@ func (c *ModrinthClient) requestJSON(ctx context.Context, method, rawURL string,
 			lastErr = fmt.Errorf("%w: %v", ErrUpstream, err)
 			continue
 		}
-		if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500 {
+		if resp.StatusCode == http.StatusTooManyRequests {
+			reset := strings.TrimSpace(resp.Header.Get("X-Ratelimit-Reset"))
+			if reset != "" {
+				lastErr = fmt.Errorf("%w: modrinth API rate limit exceeded (retry after %ss)", ErrUpstream, reset)
+			} else {
+				lastErr = fmt.Errorf("%w: modrinth API rate limit exceeded; please wait a moment and try again", ErrUpstream)
+			}
+			continue
+		}
+		if resp.StatusCode >= 500 {
 			lastErr = fmt.Errorf("%w: modrinth status %d", ErrUpstream, resp.StatusCode)
 			continue
 		}
 		if resp.StatusCode != http.StatusOK {
+			snippet := strings.TrimSpace(string(body))
+			if len(snippet) > 512 {
+				snippet = snippet[:512]
+			}
+			if snippet != "" {
+				return fmt.Errorf("%w: modrinth status %d: %s", ErrUpstream, resp.StatusCode, snippet)
+			}
 			return fmt.Errorf("%w: modrinth status %d", ErrUpstream, resp.StatusCode)
 		}
 		if err := json.Unmarshal(body, out); err != nil {

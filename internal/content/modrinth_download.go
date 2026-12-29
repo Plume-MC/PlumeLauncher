@@ -8,11 +8,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
-
-	"plumelauncher/internal/downloader"
+	"strconv"
+	"strings"
+	"time"
 )
 
 // ErrIntegrity marks a downloaded file whose hashes do not match the
@@ -22,11 +24,54 @@ var ErrIntegrity = errors.New("downloaded file integrity check failed")
 // DownloadProgressFunc reports cumulative downloaded bytes.
 type DownloadProgressFunc func(done, total int64)
 
+type downloadStatusError struct {
+	statusCode int
+}
+
+func (e downloadStatusError) Error() string {
+	return fmt.Sprintf("download failed with status %d", e.statusCode)
+}
+
+// downloadHTTPClient is a client for binary downloads: no total-body
+// timeout (large files), generous per-phase timeouts, and the Modrinth
+// User-Agent.
+func (c *ModrinthClient) downloadHTTPClient() *http.Client {
+	transport := &http.Transport{
+		Proxy: http.ProxyFromEnvironment,
+		DialContext: (&net.Dialer{
+			Timeout:   20 * time.Second,
+			KeepAlive: 30 * time.Second,
+		}).DialContext,
+		TLSHandshakeTimeout:   20 * time.Second,
+		ResponseHeaderTimeout: 30 * time.Second,
+		IdleConnTimeout:       90 * time.Second,
+		ExpectContinueTimeout: time.Second,
+	}
+	return &http.Client{
+		Timeout:   0,
+		Transport: userAgentTransport{base: transport, userAgent: c.userAgent},
+	}
+}
+
+// isRetryableDownloadErr reports whether a download failure is worth
+// retrying: network errors, 429, or 5xx. Integrity mismatches and other
+// HTTP statuses fail immediately.
+func isRetryableDownloadErr(err error) bool {
+	if err == nil || errors.Is(err, context.Canceled) || errors.Is(err, ErrIntegrity) {
+		return false
+	}
+	var statusErr downloadStatusError
+	if errors.As(err, &statusErr) {
+		return statusErr.statusCode == http.StatusTooManyRequests || statusErr.statusCode >= 500
+	}
+	return true
+}
+
 // DownloadToFile downloads rawURL to destPath through a .part file,
 // verifying SHA-512 and SHA-1 against the expected values before the
-// atomic commit. Transient failures retry (resuming the .part file);
-// integrity failures delete the .part file. The URL must already have
-// been validated by the caller (security.ValidateArtifactURL).
+// atomic commit. Transient failures retry with exponential backoff and
+// resume the .part file; integrity failures delete the .part file and
+// never retry. The URL must already have been validated by the caller.
 func (c *ModrinthClient) DownloadToFile(ctx context.Context, rawURL, destPath, expectedSHA512, expectedSHA1 string, expectedSize int64, progress DownloadProgressFunc) (string, error) {
 	if rawURL == "" || destPath == "" || (expectedSHA512 == "" && expectedSHA1 == "") {
 		return "", ErrValidation
@@ -36,21 +81,33 @@ func (c *ModrinthClient) DownloadToFile(ctx context.Context, rawURL, destPath, e
 	}
 	partPath := destPath + ".part"
 
+	baseDelay := c.retryDelay
+	if baseDelay <= 0 {
+		baseDelay = 500 * time.Millisecond
+	}
+	client := c.downloadHTTPClient()
+
 	var lastErr error
 	for attempt := 0; attempt < 3; attempt++ {
+		if attempt > 0 {
+			delay := baseDelay * time.Duration(1<<(attempt-1))
+			select {
+			case <-ctx.Done():
+				return "", ctx.Err()
+			case <-time.After(delay):
+			}
+		}
 		if err := ctx.Err(); err != nil {
 			return "", err
 		}
-		onProgress := func(done int64) {
-			if progress != nil {
-				progress(done, expectedSize)
-			}
-		}
-		if _, err := downloader.DownloadWithResumeProgress(ctx, c.downloadHTTPClient(), rawURL, partPath, onProgress); err != nil {
+		if err := downloadPartOnce(ctx, client, rawURL, partPath, progress, expectedSize); err != nil {
 			if ctx.Err() != nil {
 				return "", ctx.Err()
 			}
 			lastErr = err
+			if !isRetryableDownloadErr(err) {
+				return "", err
+			}
 			continue
 		}
 
@@ -59,11 +116,11 @@ func (c *ModrinthClient) DownloadToFile(ctx context.Context, rawURL, destPath, e
 			lastErr = err
 			continue
 		}
-		if expectedSHA512 != "" && gotSHA512 != expectedSHA512 {
+		if expectedSHA512 != "" && !strings.EqualFold(gotSHA512, expectedSHA512) {
 			os.Remove(partPath)
 			return "", fmt.Errorf("%w: sha512 mismatch", ErrIntegrity)
 		}
-		if expectedSHA1 != "" && gotSHA1 != expectedSHA1 {
+		if expectedSHA1 != "" && !strings.EqualFold(gotSHA1, expectedSHA1) {
 			os.Remove(partPath)
 			return "", fmt.Errorf("%w: sha1 mismatch", ErrIntegrity)
 		}
@@ -79,21 +136,89 @@ func (c *ModrinthClient) DownloadToFile(ctx context.Context, rawURL, destPath, e
 		return gotSHA1, nil
 	}
 	if lastErr != nil {
-		return "", fmt.Errorf("%w: %v", ErrUpstream, lastErr)
+		if errors.Is(lastErr, ErrIntegrity) {
+			return "", lastErr
+		}
+		return "", fmt.Errorf("%w: %s", ErrUpstream, lastErr.Error())
 	}
 	return "", fmt.Errorf("%w: download failed", ErrUpstream)
 }
 
-// downloadHTTPClient returns the client with a transport that stamps
-// the Modrinth User-Agent, which the shared downloader does not set.
-func (c *ModrinthClient) downloadHTTPClient() *http.Client {
-	client := *c.httpClient
-	base := client.Transport
-	if base == nil {
-		base = http.DefaultTransport
+// downloadPartOnce performs one streaming GET, resuming from an existing
+// .part file when the server honors Range. The file stays unverified
+// here; DownloadToFile checks its hashes before committing.
+func downloadPartOnce(ctx context.Context, client *http.Client, rawURL, partPath string, progress DownloadProgressFunc, total int64) error {
+	var offset int64
+	if info, err := os.Stat(partPath); err == nil {
+		offset = info.Size()
 	}
-	client.Transport = userAgentTransport{base: base, userAgent: c.userAgent}
-	return &client
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	if err != nil {
+		return err
+	}
+	if offset > 0 {
+		req.Header.Set("Range", "bytes="+strconv.FormatInt(offset, 10)+"-")
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	switch resp.StatusCode {
+	case http.StatusOK:
+		offset = 0
+		os.Remove(partPath)
+	case http.StatusPartialContent:
+		if !strings.HasPrefix(resp.Header.Get("Content-Range"), "bytes "+strconv.FormatInt(offset, 10)+"-") {
+			os.Remove(partPath)
+			return downloadStatusError{statusCode: resp.StatusCode}
+		}
+	case http.StatusRequestedRangeNotSatisfiable:
+		os.Remove(partPath)
+		return downloadStatusError{statusCode: resp.StatusCode}
+	default:
+		return downloadStatusError{statusCode: resp.StatusCode}
+	}
+
+	flags := os.O_CREATE | os.O_WRONLY
+	if offset == 0 {
+		flags |= os.O_TRUNC
+	} else {
+		flags |= os.O_APPEND
+	}
+	out, err := os.OpenFile(partPath, flags, 0o644)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	reader := io.Reader(resp.Body)
+	if progress != nil {
+		reader = downloadProgressReader{reader: resp.Body, base: offset, total: total, onProgress: progress}
+	}
+	if _, err := io.Copy(out, reader); err != nil {
+		return err
+	}
+	return out.Close()
+}
+
+type downloadProgressReader struct {
+	reader     io.Reader
+	base       int64
+	total      int64
+	written    int64
+	onProgress DownloadProgressFunc
+}
+
+func (r downloadProgressReader) Read(p []byte) (int, error) {
+	n, err := r.reader.Read(p)
+	if n > 0 {
+		r.written += int64(n)
+		r.onProgress(r.base+r.written, r.total)
+	}
+	return n, err
 }
 
 type userAgentTransport struct {

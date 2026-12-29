@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -86,5 +87,21 @@ func TestModrinthGetJSONExhaustsRetriesAsUpstream(t *testing.T) {
 	err := client.getJSON(context.Background(), client.baseURL+"/z", &out)
 	if !errors.Is(err, ErrUpstream) {
 		t.Fatalf("err = %v, want ErrUpstream", err)
+	}
+}
+
+func TestModrinthGetJSONRateLimitMessage(t *testing.T) {
+	client, calls := newStubModrinthClient(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Ratelimit-Reset", "12")
+		w.WriteHeader(http.StatusTooManyRequests)
+	})
+
+	var out map[string]any
+	err := client.getJSON(context.Background(), client.baseURL+"/x", &out)
+	if err == nil || !strings.Contains(err.Error(), "rate limit") || !strings.Contains(err.Error(), "12s") {
+		t.Fatalf("err = %v, want rate limit message with reset", err)
+	}
+	if n := calls.Load(); n != 3 {
+		t.Errorf("attempts = %d, want 3 (transient 429 retried)", n)
 	}
 }

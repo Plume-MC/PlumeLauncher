@@ -96,3 +96,17 @@ func TestDownloadToFileRetriesTransientFailure(t *testing.T) {
 		t.Errorf("dest = %q", dest)
 	}
 }
+
+func TestDownloadToFileDoesNotRetryNotFound(t *testing.T) {
+	client, calls := newStubModrinthClient(t, func(w http.ResponseWriter, r *http.Request) {
+		http.NotFound(w, r)
+	})
+	dest := filepath.Join(t.TempDir(), "missing.jar")
+	_, err := client.DownloadToFile(context.Background(), client.baseURL+"/missing.jar", dest, "aa", "bb", 3, nil)
+	if err == nil {
+		t.Fatal("expected error for 404")
+	}
+	if n := calls.Load(); n != 1 {
+		t.Errorf("server calls = %d, want 1 (404 must not retry)", n)
+	}
+}
