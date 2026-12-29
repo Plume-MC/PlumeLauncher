@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 
 	"plumelauncher/internal/content"
 	"plumelauncher/internal/services"
@@ -103,6 +104,7 @@ func (a *App) InitModrinth() {
 	a.Modrinth = ui.NewSignalFunc(ModrinthState{Sort: ModrinthSortRelevance, Page: 1}, modrinthStatesEqual)
 	a.ModrinthOpen = ui.NewSignal(false)
 	a.PackInstall = ui.NewSignal(PackInstallState{})
+	a.modrinthIcons = map[string]*ui.Bitmap{}
 }
 
 func (a *App) modrinthInstanceID() string {
@@ -309,18 +311,7 @@ func (a *App) SearchModrinthBrowser() {
 		})
 		icons := map[string]*ui.Bitmap{}
 		if err == nil {
-			for _, hit := range hits {
-				if hit.IconURL == "" {
-					continue
-				}
-				data, err := svc.ModrinthIconBytes(ctx, hit.IconURL)
-				if err != nil {
-					continue
-				}
-				if bmp, derr := ui.DecodeBitmap(data); derr == nil {
-					icons[hit.ProjectID] = bmp
-				}
-			}
+			icons = a.fetchModrinthIcons(ctx, svc, hits)
 		}
 		var worlds []content.World
 		world := st.World
@@ -364,6 +355,63 @@ func (a *App) SearchModrinthBrowser() {
 			}
 		})
 	}()
+}
+
+// fetchModrinthIcons returns decoded icons for the hits, reusing the
+// app-level cache and fetching missing ones with a small worker pool.
+func (a *App) fetchModrinthIcons(ctx context.Context, svc *services.ContentService, hits []content.SearchHit) map[string]*ui.Bitmap {
+	icons := map[string]*ui.Bitmap{}
+	var missing []content.SearchHit
+	a.modrinthIconsMu.Lock()
+	for _, hit := range hits {
+		if bmp, ok := a.modrinthIcons[hit.ProjectID]; ok {
+			icons[hit.ProjectID] = bmp
+			continue
+		}
+		if hit.IconURL != "" {
+			missing = append(missing, hit)
+		}
+	}
+	a.modrinthIconsMu.Unlock()
+	if len(missing) == 0 {
+		return icons
+	}
+
+	const workers = 6
+	jobs := make(chan content.SearchHit)
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for hit := range jobs {
+				data, err := svc.ModrinthIconBytes(ctx, hit.IconURL)
+				if err != nil {
+					continue
+				}
+				bmp, err := ui.DecodeBitmap(data)
+				if err != nil {
+					continue
+				}
+				mu.Lock()
+				icons[hit.ProjectID] = bmp
+				mu.Unlock()
+				a.modrinthIconsMu.Lock()
+				a.modrinthIcons[hit.ProjectID] = bmp
+				a.modrinthIconsMu.Unlock()
+			}
+		}()
+	}
+	for _, hit := range missing {
+		if ctx.Err() != nil {
+			break
+		}
+		jobs <- hit
+	}
+	close(jobs)
+	wg.Wait()
+	return icons
 }
 
 // SelectModrinthProject selects a result and loads its versions.

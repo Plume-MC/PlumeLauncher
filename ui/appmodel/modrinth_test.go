@@ -1,6 +1,7 @@
 package appmodel
 
 import (
+	"context"
 	"crypto/sha1"
 	"crypto/sha512"
 	"encoding/base64"
@@ -276,5 +277,31 @@ func TestPackInstallStateSurvivesModalReopen(t *testing.T) {
 	}
 	if a.ActivityCount() != 0 {
 		t.Fatalf("ActivityCount = %d, want 0 after finish", a.ActivityCount())
+	}
+}
+
+func TestModrinthIconFetchIsCached(t *testing.T) {
+	a := NewApp()
+	if a.modrinthIcons == nil {
+		t.Fatal("icon cache not initialised in NewApp")
+	}
+	// Pre-seed the cache: a known project's icon must come from the cache
+	// without touching the service (nil service proves no fetch happens).
+	png1x1 := []byte{
+		0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
+		0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+		0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00,
+		0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+		0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
+		0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+	}
+	bmp, err := ui.DecodeBitmap(png1x1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.modrinthIcons["cached-proj"] = bmp
+	icons := a.fetchModrinthIcons(context.Background(), nil, []content.SearchHit{{ProjectID: "cached-proj", IconURL: "https://cdn.modrinth.com/x.png"}})
+	if icons["cached-proj"] != bmp {
+		t.Fatal("expected cached icon without service fetch")
 	}
 }

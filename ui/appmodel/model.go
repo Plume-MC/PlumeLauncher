@@ -3,6 +3,7 @@ package appmodel
 import (
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"plumelauncher/internal/instances"
@@ -59,6 +60,8 @@ type App struct {
 	Modrinth             *ui.Signal[ModrinthState]
 	ModrinthOpen         *ui.Signal[bool]
 	PackInstall          *ui.Signal[PackInstallState]
+	modrinthIcons        map[string]*ui.Bitmap
+	modrinthIconsMu      sync.Mutex
 	Post                 func(func())
 	ApplyTheme           func(setting string)
 	ApplyMotion          func(mode string)
