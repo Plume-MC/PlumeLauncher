@@ -175,6 +175,7 @@ func javaMajorToClassMajor(javaMajor int) int {
 
 // asmMaxJavaMajor maps an ASM release to the newest Java classfile major
 // it can read (ASM 9.6 reads up to 66 = Java 22; 9.8 up to 69 = Java 25).
+// Verified empirically against each ASM jar's ClassReader accept limit.
 // Releases outside the table are unbounded.
 func asmMaxJavaMajor(asm string) (int, bool) {
 	parts := strings.Split(asm, ".")
@@ -205,13 +206,6 @@ func asmMaxJavaMajor(asm string) (int, bool) {
 	case minor == 9:
 		return 70, true
 	case minor == 10:
-		patch := 0
-		if len(parts) > 2 {
-			patch, _ = strconv.Atoi(parts[2])
-		}
-		if patch >= 1 {
-			return 71, true
-		}
 		return 71, true
 	case minor == 11:
 		return 72, true
