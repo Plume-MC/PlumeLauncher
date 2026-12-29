@@ -32,3 +32,18 @@ func TestHasBusyWork(t *testing.T) {
 		t.Fatal("idle Java downloader must report no busy work")
 	}
 }
+
+func TestHasBusyWorkIncludesContentOps(t *testing.T) {
+	a := NewApp()
+	if a.HasBusyWork() {
+		t.Fatal("fresh app must not report busy work")
+	}
+	a.Content.Update(func(v ContentState) ContentState { v.Busy = true; return v })
+	if !a.HasBusyWork() {
+		t.Fatal("content busy must count as busy work")
+	}
+	a.Content.Update(func(v ContentState) ContentState { v.Busy = false; return v })
+	if a.HasBusyWork() {
+		t.Fatal("cleared content busy must not count")
+	}
+}
