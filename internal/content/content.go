@@ -60,6 +60,11 @@ type Entry struct {
 	PackFormat int       `json:"packFormat,omitempty"`
 	Valid      bool      `json:"valid"`
 	Issue      string    `json:"issue,omitempty"`
+	// ProjectID/VersionID/Source are filled from the installed sidecar
+	// (or hash detection) when the file came from Modrinth.
+	ProjectID string `json:"projectId,omitempty"`
+	VersionID string `json:"versionId,omitempty"`
+	Source    string `json:"source,omitempty"`
 }
 
 // World is one saved world under saves/.

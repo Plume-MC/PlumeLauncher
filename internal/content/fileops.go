@@ -26,7 +26,7 @@ func findActualName(dirAbs, name string) (string, error) {
 	return "", ErrNotFound
 }
 
-func renameEntry(gameDir, dirAbs, relDirSlash, actual string, enabled bool) error {
+func (m *Manager) renameEntry(gameDir, dirAbs, relDirSlash, actual string, enabled bool, kind, world string) error {
 	display := displayName(actual)
 	target := display
 	if !enabled {
@@ -42,7 +42,11 @@ func renameEntry(gameDir, dirAbs, relDirSlash, actual string, enabled bool) erro
 	if _, err := os.Lstat(resolvedTarget); err == nil {
 		return ErrConflict
 	}
-	return os.Rename(filepath.Join(dirAbs, actual), resolvedTarget)
+	if err := os.Rename(filepath.Join(dirAbs, actual), resolvedTarget); err != nil {
+		return err
+	}
+	m.renameSidecar(gameDir, kind, world, actual, target)
+	return nil
 }
 
 func removeEntryPath(path string, isDir bool) error {
@@ -78,7 +82,7 @@ func (m *Manager) SetContentEnabled(instanceID string, kind Kind, name string, e
 	if err != nil {
 		return err
 	}
-	return renameEntry(gameDir, dirAbs, dirName, actual, enabled)
+	return m.renameEntry(gameDir, dirAbs, dirName, actual, enabled, string(kind), "")
 }
 
 // RemoveContent permanently removes one mod/resource pack/shader pack file.
@@ -103,7 +107,11 @@ func (m *Manager) RemoveContent(instanceID string, kind Kind, name string) error
 	if err != nil {
 		return err
 	}
-	return removeEntryPath(path, false)
+	if err := removeEntryPath(path, false); err != nil {
+		return err
+	}
+	m.pruneSidecar(gameDir, string(kind), "", actual)
+	return nil
 }
 
 func (m *Manager) datapackDir(gameDir, world string) (string, string, error) {
@@ -129,7 +137,7 @@ func (m *Manager) SetDatapackEnabled(instanceID, world, name string, enabled boo
 	if err != nil {
 		return err
 	}
-	return renameEntry(gameDir, dirAbs, rel, actual, enabled)
+	return m.renameEntry(gameDir, dirAbs, rel, actual, enabled, string(KindDatapack), world)
 }
 
 // RemoveDatapack permanently removes one datapack from one world.
@@ -157,5 +165,9 @@ func (m *Manager) RemoveDatapack(instanceID, world, name string) error {
 		}
 		return err
 	}
-	return removeEntryPath(path, info.IsDir())
+	if err := removeEntryPath(path, info.IsDir()); err != nil {
+		return err
+	}
+	m.pruneSidecar(gameDir, string(KindDatapack), world, actual)
+	return nil
 }

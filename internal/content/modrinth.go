@@ -1,6 +1,7 @@
 package content
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -166,6 +167,12 @@ func (c *ModrinthClient) getJSON(ctx context.Context, rawURL string, out any) er
 	if body, ok := c.cached(rawURL); ok {
 		return json.Unmarshal(body, out)
 	}
+	return c.requestJSON(ctx, http.MethodGet, rawURL, nil, out)
+}
+
+// requestJSON runs one JSON request with the shared retry policy. GET
+// responses are stored in the in-memory cache.
+func (c *ModrinthClient) requestJSON(ctx context.Context, method, rawURL string, reqBody []byte, out any) error {
 	var lastErr error
 	delay := c.retryDelay
 	for attempt := 0; attempt < 3; attempt++ {
@@ -177,11 +184,18 @@ func (c *ModrinthClient) getJSON(ctx context.Context, rawURL string, out any) er
 			}
 			delay *= 2
 		}
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+		var bodyReader io.Reader
+		if reqBody != nil {
+			bodyReader = bytes.NewReader(reqBody)
+		}
+		req, err := http.NewRequestWithContext(ctx, method, rawURL, bodyReader)
 		if err != nil {
 			return err
 		}
 		req.Header.Set("User-Agent", c.userAgent)
+		if reqBody != nil {
+			req.Header.Set("Content-Type", "application/json")
+		}
 		resp, err := c.httpClient.Do(req)
 		if err != nil {
 			if ctx.Err() != nil {
@@ -206,7 +220,9 @@ func (c *ModrinthClient) getJSON(ctx context.Context, rawURL string, out any) er
 		if err := json.Unmarshal(body, out); err != nil {
 			return fmt.Errorf("%w: decode modrinth response: %v", ErrUpstream, err)
 		}
-		c.store(rawURL, body)
+		if method == http.MethodGet {
+			c.store(rawURL, body)
+		}
 		return nil
 	}
 	if lastErr != nil {
