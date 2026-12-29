@@ -44,6 +44,16 @@ func contentSection(a *appmodel.App) {
 			}
 		})
 		ui.Show(func() bool {
+			_, ok := modrinthKindForTab(a.Content.Get().Tab)
+			return ok
+		}, func() {
+			primitives.ButtonContent("Browse Modrinth", primitives.ButtonSoft, nil).Style(ghostSize).OnClick(func() {
+				if kind, ok := modrinthKindForTab(a.Content.Peek().Tab); ok {
+					a.OpenModrinthBrowser(kind)
+				}
+			})
+		})
+		ui.Show(func() bool {
 			c := a.Content.Get()
 			return c.Tab != appmodel.ContentTabSettings && c.Loading
 		}, func() {
@@ -116,6 +126,24 @@ func datapacksSignature(st appmodel.ContentState) string {
 		fmt.Fprintf(&b, "%s/%s|%v|%d|%s;", e.World, e.FileName, e.Enabled, e.PackFormat, e.Issue)
 	}
 	return b.String()
+}
+
+// modrinthKindForTab maps a content tab to the Modrinth project type
+// browsed from it.
+func modrinthKindForTab(tab string) (string, bool) {
+	switch tab {
+	case appmodel.ContentTabMods:
+		return "mod", true
+	case appmodel.ContentTabResourcePacks:
+		return "resourcepack", true
+	case appmodel.ContentTabShaderPacks:
+		return "shaderpack", true
+	case appmodel.ContentTabDatapacks:
+		return "datapack", true
+	case appmodel.ContentTabWorlds:
+		return "world", true
+	}
+	return "", false
 }
 
 func simpleContentList(a *appmodel.App, st appmodel.ContentState, kind content.Kind) {

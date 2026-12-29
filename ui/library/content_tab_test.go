@@ -177,3 +177,34 @@ func TestDetailSheetAtMinimumWindowSize(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestBrowseModrinthButtonVisibilityByTab(t *testing.T) {
+	a := appmodel.NewApp()
+	a.SetInstances([]instances.Instance{
+		{ID: "a", Name: "Alpha", MCVersion: "1.21.4", Loader: instances.LoaderFabric, State: instances.StateReady, CreatedAt: time.Now()},
+	})
+	a.Content.Set(appmodel.ContentState{InstanceID: "a", Tab: appmodel.ContentTabMods})
+
+	tt := ui.NewTester(func() { View(a) }, 1600, 900)
+	if err := tt.Click("Instance settings"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("Browse Modrinth") {
+		t.Fatalf("browse button missing on Mods tab, texts=%q", tt.Texts())
+	}
+	if err := tt.Click("Settings"); err != nil {
+		t.Fatalf("click Settings tab: %v texts=%q", err, tt.Texts())
+	}
+	tt.Frame()
+	if tt.HasText("Browse Modrinth") {
+		t.Fatalf("browse button must be hidden on Settings tab, texts=%q", tt.Texts())
+	}
+	if err := tt.Click("Screenshots"); err != nil {
+		t.Fatalf("click Screenshots tab: %v texts=%q", err, tt.Texts())
+	}
+	tt.Frame()
+	if tt.HasText("Browse Modrinth") {
+		t.Fatalf("browse button must be hidden on Screenshots tab, texts=%q", tt.Texts())
+	}
+}
