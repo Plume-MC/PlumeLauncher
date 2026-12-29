@@ -35,6 +35,9 @@ func TestContentTabListsModsAndSwitches(t *testing.T) {
 	if !tt.HasText("Example Mod") {
 		t.Fatalf("missing mod entry, texts=%q", tt.Texts())
 	}
+	if !tt.HasText("Disable") || !tt.HasText("Remove") {
+		t.Fatalf("missing row actions, texts=%q", tt.Texts())
+	}
 
 	if err := tt.Click("Worlds"); err != nil {
 		t.Fatalf("click Worlds tab: %v texts=%q", err, tt.Texts())

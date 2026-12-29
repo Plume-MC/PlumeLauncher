@@ -28,12 +28,22 @@ type ContentState struct {
 	Error      string
 	Entries    []content.Entry
 	Datapacks  []content.Entry
+	// Pending confirmation for a destructive content action.
+	PendingAction  string
+	PendingKind    string
+	PendingName    string
+	PendingWorld   string
+	PendingTitle   string
+	PendingMessage string
 }
 
 func contentStatesEqual(x, y ContentState) bool {
 	return x.InstanceID == y.InstanceID && x.Tab == y.Tab && x.Loading == y.Loading &&
 		x.Busy == y.Busy && x.Error == y.Error &&
-		slices.Equal(x.Entries, y.Entries) && slices.Equal(x.Datapacks, y.Datapacks)
+		slices.Equal(x.Entries, y.Entries) && slices.Equal(x.Datapacks, y.Datapacks) &&
+		x.PendingAction == y.PendingAction && x.PendingKind == y.PendingKind &&
+		x.PendingName == y.PendingName && x.PendingWorld == y.PendingWorld &&
+		x.PendingTitle == y.PendingTitle && x.PendingMessage == y.PendingMessage
 }
 
 // InitContent creates the content signals. Call in NewApp.
@@ -112,4 +122,157 @@ func (a *App) LoadContent(instanceID string) {
 			})
 		})
 	}()
+}
+
+func (a *App) runContentOp(op func() error) {
+	if a.Content == nil || a.ContentSvc == nil {
+		return
+	}
+	id := a.Content.Peek().InstanceID
+	a.Content.Update(func(v ContentState) ContentState { v.Busy = true; v.Error = ""; return v })
+	go func() {
+		err := op()
+		a.post(func() {
+			if err != nil {
+				a.Content.Update(func(v ContentState) ContentState {
+					v.Busy = false
+					v.Error = err.Error()
+					return v
+				})
+				return
+			}
+			a.LoadContent(id)
+		})
+	}()
+}
+
+func entryByFileName(entries []content.Entry, kind, name string) (content.Entry, bool) {
+	for _, e := range entries {
+		if string(e.Kind) == kind && (e.FileName == name || e.Name == name) {
+			return e, true
+		}
+	}
+	return content.Entry{}, false
+}
+
+// ToggleContent enables or disables one mod/resource pack/shader pack.
+func (a *App) ToggleContent(kind, name string) {
+	if a.Content == nil {
+		return
+	}
+	st := a.Content.Peek()
+	entry, ok := entryByFileName(st.Entries, kind, name)
+	if !ok {
+		return
+	}
+	id := st.InstanceID
+	target := !entry.Enabled
+	a.runContentOp(func() error {
+		return a.ContentSvc.SetContentEnabled(id, kind, entry.FileName, target)
+	})
+}
+
+// ToggleDatapack enables or disables one datapack.
+func (a *App) ToggleDatapack(world, name string) {
+	if a.Content == nil {
+		return
+	}
+	st := a.Content.Peek()
+	var found *content.Entry
+	for i := range st.Datapacks {
+		e := st.Datapacks[i]
+		if e.World == world && (e.FileName == name || e.Name == name) {
+			found = &e
+			break
+		}
+	}
+	if found == nil {
+		return
+	}
+	id := st.InstanceID
+	target := !found.Enabled
+	fileName := found.FileName
+	a.runContentOp(func() error {
+		return a.ContentSvc.SetDatapackEnabled(id, world, fileName, target)
+	})
+}
+
+// RequestRemoveContent asks for confirmation before removing a content file.
+func (a *App) RequestRemoveContent(kind, name string) {
+	if a.Content == nil || a.ContentConfirmOpen == nil {
+		return
+	}
+	title := name
+	if e, ok := entryByFileName(a.Content.Peek().Entries, kind, name); ok {
+		title = e.Name
+	}
+	a.Content.Update(func(v ContentState) ContentState {
+		v.PendingAction = "remove-content"
+		v.PendingKind = kind
+		v.PendingName = name
+		v.PendingWorld = ""
+		v.PendingTitle = "Remove content?"
+		v.PendingMessage = "This permanently removes " + title + " from this instance."
+		return v
+	})
+	a.ContentConfirmOpen.Set(true)
+}
+
+// RequestRemoveDatapack asks for confirmation before removing a datapack.
+func (a *App) RequestRemoveDatapack(world, name string) {
+	if a.Content == nil || a.ContentConfirmOpen == nil {
+		return
+	}
+	a.Content.Update(func(v ContentState) ContentState {
+		v.PendingAction = "remove-datapack"
+		v.PendingKind = "datapack"
+		v.PendingName = name
+		v.PendingWorld = world
+		v.PendingTitle = "Remove datapack?"
+		v.PendingMessage = "This permanently removes " + name + " from world " + world + "."
+		return v
+	})
+	a.ContentConfirmOpen.Set(true)
+}
+
+// CancelContentConfirm closes the confirmation without changing anything.
+func (a *App) CancelContentConfirm() {
+	if a.ContentConfirmOpen != nil {
+		a.ContentConfirmOpen.Set(false)
+	}
+	if a.Content != nil {
+		a.Content.Update(func(v ContentState) ContentState {
+			v.PendingAction = ""
+			v.PendingKind = ""
+			v.PendingName = ""
+			v.PendingWorld = ""
+			return v
+		})
+	}
+}
+
+// ConfirmContentAction runs the pending destructive action, if any.
+func (a *App) ConfirmContentAction() {
+	if a.Content == nil {
+		return
+	}
+	st := a.Content.Peek()
+	if a.ContentConfirmOpen != nil {
+		a.ContentConfirmOpen.Set(false)
+	}
+	action, kind, name, world := st.PendingAction, st.PendingKind, st.PendingName, st.PendingWorld
+	a.Content.Update(func(v ContentState) ContentState {
+		v.PendingAction = ""
+		v.PendingKind = ""
+		v.PendingName = ""
+		v.PendingWorld = ""
+		return v
+	})
+	id := st.InstanceID
+	switch action {
+	case "remove-content":
+		a.runContentOp(func() error { return a.ContentSvc.RemoveContent(id, kind, name) })
+	case "remove-datapack":
+		a.runContentOp(func() error { return a.ContentSvc.RemoveDatapack(id, world, name) })
+	}
 }

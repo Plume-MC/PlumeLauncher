@@ -125,7 +125,18 @@ func simpleContentList(a *appmodel.App, st appmodel.ContentState, kind content.K
 	}
 	ui.Column().Style(s.Gap(6)).Children(func() {
 		for _, e := range rows {
-			contentRow(entryTitle(e), entryMeta(e), e)
+			contentRow(entryTitle(e), entryMeta(e), e, func() {
+				toggleLabel := "Disable"
+				if !e.Enabled {
+					toggleLabel = "Enable"
+				}
+				primitives.ButtonContent(toggleLabel, primitives.ButtonSoft, nil).Style(ghostSize).Disabled(func() bool {
+					return a.Content.Get().Busy
+				}).OnClick(func() { a.ToggleContent(string(e.Kind), e.FileName) })
+				primitives.ButtonContent("Remove", primitives.ButtonDangerGhost, nil).Style(ghostSize).Disabled(func() bool {
+					return a.Content.Get().Busy
+				}).OnClick(func() { a.RequestRemoveContent(string(e.Kind), e.FileName) })
+			})
 		}
 	})
 }
@@ -137,7 +148,18 @@ func datapackList(a *appmodel.App, st appmodel.ContentState) {
 	}
 	ui.Column().Style(s.Gap(6)).Children(func() {
 		for _, e := range st.Datapacks {
-			contentRow(e.World+" · "+e.Name, entryMeta(e), e)
+			contentRow(e.World+" · "+e.Name, entryMeta(e), e, func() {
+				toggleLabel := "Disable"
+				if !e.Enabled {
+					toggleLabel = "Enable"
+				}
+				primitives.ButtonContent(toggleLabel, primitives.ButtonSoft, nil).Style(ghostSize).Disabled(func() bool {
+					return a.Content.Get().Busy
+				}).OnClick(func() { a.ToggleDatapack(e.World, e.FileName) })
+				primitives.ButtonContent("Remove", primitives.ButtonDangerGhost, nil).Style(ghostSize).Disabled(func() bool {
+					return a.Content.Get().Busy
+				}).OnClick(func() { a.RequestRemoveDatapack(e.World, e.FileName) })
+			})
 		}
 	})
 }
@@ -166,7 +188,7 @@ func entryMeta(e content.Entry) string {
 	return strings.Join(parts, " · ")
 }
 
-func contentRow(title, meta string, e content.Entry) {
+func contentRow(title, meta string, e content.Entry, actions func()) {
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12)).Children(func() {
 		ui.Column().Style(s.Gap(2), s.Grow(1), s.MinWidth(0)).Children(func() {
 			ui.Text(title).Style(s.FontSize(14), s.FontWeight(s.Medium), s.MaxLines(1))
@@ -177,7 +199,19 @@ func contentRow(title, meta string, e content.Entry) {
 		if !e.Enabled {
 			ui.Text("Disabled").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		}
+		if actions != nil {
+			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(actions)
+		}
 	})
+}
+
+// ContentConfirmDialog confirms a pending destructive content action.
+func ContentConfirmDialog(a *appmodel.App) {
+	ui.AlertDialog(a.ContentConfirmOpen, "Remove content?",
+		func() string { return a.Content.Peek().PendingMessage },
+		ui.AlertButton{Label: "Cancel", OnClick: func() { a.CancelContentConfirm() }},
+		ui.AlertButton{Label: "Remove", Destructive: true, OnClick: func() { a.ConfirmContentAction() }},
+	)
 }
 
 func worldsBody(a *appmodel.App, st appmodel.ContentState) {

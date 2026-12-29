@@ -102,6 +102,7 @@ func DetailSheet(a *appmodel.App) {
 		})
 	})
 	DiscardDialog(a)
+	ContentConfirmDialog(a)
 }
 
 func detailBanner(a *appmodel.App) {

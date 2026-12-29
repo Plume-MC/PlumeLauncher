@@ -57,3 +57,61 @@ func TestSetContentTabValidation(t *testing.T) {
 		t.Fatalf("bogus tab must be ignored, tab = %q", a.Content.Peek().Tab)
 	}
 }
+
+func TestContentToggleAndRemoveActions(t *testing.T) {
+	dataRoot := t.TempDir()
+	mgr := instances.NewManager(dataRoot, instances.LauncherDefaults{})
+	inst, err := mgr.Create("Action Test", "1.21.4", instances.LoaderFabric)
+	if err != nil {
+		t.Fatal(err)
+	}
+	instDir, err := mgr.Dir(inst.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	modDir := filepath.Join(instDir, ".minecraft", "mods")
+	if err := os.MkdirAll(modDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(modDir, "ui-mod.jar"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	a := NewApp()
+	a.ContentSvc = services.NewContentService(dataRoot, mgr)
+	a.LoadContent(inst.ID)
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) && len(a.Content.Peek().Entries) != 1 {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if len(a.Content.Peek().Entries) != 1 {
+		t.Fatalf("content did not load: %+v", a.Content.Peek())
+	}
+
+	a.ToggleContent("mod", "ui-mod.jar")
+	for time.Now().Before(deadline) {
+		if _, err := os.Stat(filepath.Join(modDir, "ui-mod.jar.disabled")); err == nil {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if _, err := os.Stat(filepath.Join(modDir, "ui-mod.jar.disabled")); err != nil {
+		t.Fatalf("toggle did not disable file: %v (state %+v)", err, a.Content.Peek())
+	}
+
+	a.RequestRemoveContent("mod", "ui-mod.jar")
+	if !a.ContentConfirmOpen.Peek() {
+		t.Fatal("remove confirmation did not open")
+	}
+	a.ConfirmContentAction()
+	if a.ContentConfirmOpen.Peek() {
+		t.Fatal("confirmation should close after confirm")
+	}
+	for time.Now().Before(deadline) {
+		if _, err := os.Stat(filepath.Join(modDir, "ui-mod.jar.disabled")); os.IsNotExist(err) {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("file was not removed after confirm")
+}
