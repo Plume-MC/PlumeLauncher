@@ -20,6 +20,8 @@ func installStub(t *testing.T, mgr *Manager) {
 			w.Write([]byte(makeVersionJSON(r.Host, "v2", "b.jar", "v2-bytes-longer")))
 		case r.URL.Path == "/files/a.jar":
 			w.Write([]byte("v1-bytes"))
+		case r.URL.Path == "/project/proj-x/version":
+			w.Write([]byte(`[` + makeVersionJSON(r.Host, "v2", "b.jar", "v2-bytes-longer") + "," + makeVersionJSON(r.Host, "v1", "a.jar", "v1-bytes") + `]`))
 		case r.URL.Path == "/files/b.jar":
 			w.Write([]byte("v2-bytes-longer"))
 		default:
@@ -108,5 +110,34 @@ func TestInstallDatapackRequiresWorld(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(gameDir, "saves", "MyWorld", "datapacks", "a.jar")); err != nil {
 		t.Fatalf("datapack file missing: %v", err)
+	}
+}
+
+func TestUpdateInstalledModrinthToLatest(t *testing.T) {
+	mgr, id, gameDir := fixtureManager(t)
+	installStub(t, mgr)
+
+	if _, err := mgr.InstallModrinthVersion(context.Background(), id, InstallRequest{Kind: "mod", VersionID: "v1"}, nil); err != nil {
+		t.Fatalf("install v1: %v", err)
+	}
+
+	record, updated, err := mgr.UpdateInstalledModrinth(context.Background(), id, "proj-x", nil)
+	if err != nil {
+		t.Fatalf("UpdateInstalledModrinth: %v", err)
+	}
+	if !updated || record.VersionID != "v2" {
+		t.Fatalf("record = %+v updated=%v, want v2 updated", record, updated)
+	}
+	if _, err := os.Stat(filepath.Join(gameDir, "mods", "a.jar")); !os.IsNotExist(err) {
+		t.Fatalf("old a.jar should be gone, stat err = %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(gameDir, "mods", "b.jar")); err != nil {
+		t.Fatalf("b.jar missing: %v", err)
+	}
+
+	// Second run: already latest.
+	_, updated, err = mgr.UpdateInstalledModrinth(context.Background(), id, "proj-x", nil)
+	if err != nil || updated {
+		t.Fatalf("second update = updated=%v err=%v, want no-op", updated, err)
 	}
 }
