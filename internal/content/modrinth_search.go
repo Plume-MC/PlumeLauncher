@@ -31,8 +31,6 @@ func projectTypeForKind(kind string) (string, bool) {
 		return "shader", true
 	case string(KindDatapack):
 		return "datapack", true
-	case string(KindWorld):
-		return "world", true
 	case "modpack":
 		return "modpack", true
 	}
@@ -136,13 +134,11 @@ func (c *ModrinthClient) SearchWithTotal(ctx context.Context, opts SearchOptions
 	if err := c.getJSON(ctx, c.endpoint("/search?"+values.Encode()), &resp); err != nil {
 		return nil, 0, err
 	}
+	// Do not re-filter by project_type here: Modrinth's search hits report
+	// datapack projects as "mod" even when the project_type:datapack facet
+	// selects them, so a second client-side check would drop them all.
 	hits := make([]SearchHit, 0, len(resp.Hits))
-	for _, hit := range resp.Hits {
-		if hit.ProjectType != "" && hit.ProjectType != projectType {
-			continue
-		}
-		hits = append(hits, hit)
-	}
+	hits = append(hits, resp.Hits...)
 	return hits, resp.TotalHits, nil
 }
 

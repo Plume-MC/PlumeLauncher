@@ -142,8 +142,6 @@ func modrinthKindForTab(tab string) (string, bool) {
 		return "shaderpack", true
 	case appmodel.ContentTabDatapacks:
 		return "datapack", true
-	case appmodel.ContentTabWorlds:
-		return "world", true
 	}
 	return "", false
 }

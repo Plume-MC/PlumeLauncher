@@ -31,7 +31,6 @@ var (
 		{"resourcepack", "Resource packs"},
 		{"shaderpack", "Shader packs"},
 		{"datapack", "Datapacks"},
-		{"world", "Worlds"},
 		{"modpack", "Modpacks"},
 	}
 	browserSorts = []struct{ id, label string }{
