@@ -2,6 +2,7 @@ package content
 
 import (
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -48,7 +49,7 @@ func (m *Manager) ListContent(instanceID string, kind Kind) ([]Entry, error) {
 			size = 0
 		}
 		name := e.Name()
-		entries = append(entries, Entry{
+		entry := Entry{
 			Kind:     kind,
 			Name:     displayName(name),
 			FileName: name,
@@ -57,7 +58,11 @@ func (m *Manager) ListContent(instanceID string, kind Kind) ([]Entry, error) {
 			Size:     size,
 			ModTime:  info.ModTime(),
 			Valid:    true,
-		})
+		}
+		if kind == KindMod {
+			inspectModJar(filepath.Join(dirPath, name), &entry)
+		}
+		entries = append(entries, entry)
 	}
 	sort.Slice(entries, func(i, j int) bool {
 		li, lj := strings.ToLower(entries[i].Name), strings.ToLower(entries[j].Name)
