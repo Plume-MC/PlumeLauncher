@@ -90,8 +90,16 @@ type Screenshot struct {
 // Manager resolves and operates on an instance's local content. It owns
 // no state beyond the data root and the instance registry lookup.
 type Manager struct {
-	DataRoot  string
-	Instances *instances.Manager
+	DataRoot       string
+	Instances      *instances.Manager
+	modrinthClient *ModrinthClient
+}
+
+func (m *Manager) modrinth() *ModrinthClient {
+	if m.modrinthClient == nil {
+		m.modrinthClient = NewModrinthClient()
+	}
+	return m.modrinthClient
 }
 
 // NewManager creates a content manager for a data root.
