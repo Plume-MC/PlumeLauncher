@@ -10,9 +10,16 @@ import (
 // SearchModrinth searches Modrinth for the instance's Minecraft version
 // and loader, marking hits already installed in the instance.
 func (s *ContentService) SearchModrinth(ctx context.Context, instanceID string, opts content.SearchOptions) ([]content.SearchHit, error) {
+	hits, _, err := s.SearchModrinthWithTotal(ctx, instanceID, opts)
+	return hits, err
+}
+
+// SearchModrinthWithTotal is SearchModrinth plus the total hit count
+// used for page navigation.
+func (s *ContentService) SearchModrinthWithTotal(ctx context.Context, instanceID string, opts content.SearchOptions) ([]content.SearchHit, int, error) {
 	inst, err := s.instance(instanceID)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	if opts.MCVersion == "" {
 		opts.MCVersion = inst.MCVersion
@@ -20,12 +27,12 @@ func (s *ContentService) SearchModrinth(ctx context.Context, instanceID string, 
 	if opts.Loader == "" {
 		opts.Loader = string(inst.Loader)
 	}
-	hits, err := s.manager().SearchModrinth(ctx, opts)
+	hits, total, err := s.manager().SearchModrinthWithTotal(ctx, opts)
 	if err != nil {
-		return nil, contentErr(err, "Unable to search Modrinth. Check your connection and try again.")
+		return nil, 0, contentErr(err, "Unable to search Modrinth. Check your connection and try again.")
 	}
 	s.enrichInstalled(ctx, instanceID, opts.Kind, hits)
-	return hits, nil
+	return hits, total, nil
 }
 
 func (s *ContentService) enrichInstalled(ctx context.Context, instanceID, kind string, hits []content.SearchHit) {

@@ -179,3 +179,41 @@ func TestModrinthBrowserLoadingStates(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestModrinthBrowserPagerShowsPages(t *testing.T) {
+	a := appmodel.NewApp()
+	a.Modrinth.Set(appmodel.ModrinthState{
+		Kind:  "mod",
+		Sort:  appmodel.ModrinthSortRelevance,
+		Page:  1,
+		Total: 60, // 3 pages of 25
+		Results: []content.SearchHit{
+			{ProjectID: "proj-x", Slug: "x", Title: "X Mod", ProjectType: "mod", Downloads: 1200, Description: "Does things"},
+		},
+	})
+	a.ModrinthOpen.Set(true)
+
+	tt := ui.NewTester(func() { ModrinthBrowserDialog(a) }, 1600, 900)
+	tt.Frame()
+	if !tt.HasText("Page 1 of 3") {
+		t.Fatalf("pager missing, texts=%q", tt.Texts())
+	}
+	if tt.HasText("Per page") || tt.HasText("Load more results") {
+		t.Fatalf("old controls must be gone, texts=%q", tt.Texts())
+	}
+	if err := tt.Click("Page 2"); err != nil {
+		t.Fatalf("click Page 2: %v", err)
+	}
+	if got := a.Modrinth.Peek().Page; got != 2 {
+		t.Fatalf("page after click = %d, want 2", got)
+	}
+	if err := tt.Click("Last page"); err != nil {
+		t.Fatalf("click Last: %v", err)
+	}
+	if got := a.Modrinth.Peek().Page; got != 3 {
+		t.Fatalf("page after last = %d, want 3", got)
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}

@@ -144,12 +144,13 @@ func modrinthResults(a *appmodel.App) {
 				})
 			}
 		})
+		pageBar(snapshot.Page, snapshot.Total, a.SetModrinthPage)
 	})
 }
 
 func modrinthResultsSignature(st appmodel.ModrinthState) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "loading:%v;", st.Loading)
+	fmt.Fprintf(&b, "loading:%v|page:%d|total:%d;", st.Loading, st.Page, st.Total)
 	for _, hit := range st.Results {
 		fmt.Fprintf(&b, "%s|%v|%d;", hit.ProjectID, hit.Installed, len(st.Icons))
 	}

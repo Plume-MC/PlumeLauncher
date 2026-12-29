@@ -25,7 +25,10 @@ type ModrinthState struct {
 	Kind       string
 	Query      string
 	Sort       string
-	Loading    bool
+	// Page is the 1-based result page; Total is the API's total_hits.
+	Page    int
+	Total   int
+	Loading bool
 	// LoadingVersions is true while a selected project's version list
 	// is being fetched (distinct from search Loading).
 	LoadingVersions bool
@@ -53,7 +56,8 @@ type ModrinthState struct {
 
 func modrinthStatesEqual(x, y ModrinthState) bool {
 	return x.InstanceID == y.InstanceID && x.Kind == y.Kind && x.Query == y.Query &&
-		x.Sort == y.Sort && x.Loading == y.Loading && x.LoadingVersions == y.LoadingVersions && x.Installing == y.Installing &&
+		x.Sort == y.Sort && x.Page == y.Page && x.Total == y.Total &&
+		x.Loading == y.Loading && x.LoadingVersions == y.LoadingVersions && x.Installing == y.Installing &&
 		x.Error == y.Error && slices.EqualFunc(x.Results, y.Results, func(a, b content.SearchHit) bool { return reflect.DeepEqual(a, b) }) &&
 		bitmapsEqual(x.Icons, y.Icons) &&
 		x.SelectedID == y.SelectedID && x.SelectedSlug == y.SelectedSlug &&
@@ -65,7 +69,7 @@ func modrinthStatesEqual(x, y ModrinthState) bool {
 
 // InitModrinth creates the browser signals. Called from InitContent.
 func (a *App) InitModrinth() {
-	a.Modrinth = ui.NewSignalFunc(ModrinthState{Sort: ModrinthSortRelevance}, modrinthStatesEqual)
+	a.Modrinth = ui.NewSignalFunc(ModrinthState{Sort: ModrinthSortRelevance, Page: 1}, modrinthStatesEqual)
 	a.ModrinthOpen = ui.NewSignal(false)
 }
 
@@ -96,6 +100,7 @@ func (a *App) OpenModrinthBrowser(kind string) {
 		InstanceID: id,
 		Kind:       kind,
 		Sort:       ModrinthSortRelevance,
+		Page:       1,
 	})
 	if a.ModrinthOpen != nil {
 		a.ModrinthOpen.Set(true)
@@ -125,6 +130,8 @@ func (a *App) SetModrinthKind(kind string) {
 	}
 	a.Modrinth.Update(func(s ModrinthState) ModrinthState {
 		s.Kind = kind
+		s.Page = 1
+		s.Total = 0
 		s.SelectedID = ""
 		s.Versions = nil
 		s.SelectedVersionID = ""
@@ -139,7 +146,7 @@ func (a *App) SetModrinthSort(sort string) {
 	if a.Modrinth == nil {
 		return
 	}
-	a.Modrinth.Update(func(s ModrinthState) ModrinthState { s.Sort = sort; return s })
+	a.Modrinth.Update(func(s ModrinthState) ModrinthState { s.Sort = sort; s.Page = 1; s.Total = 0; return s })
 	a.SearchModrinthBrowser()
 }
 
@@ -173,12 +180,21 @@ func (a *App) SearchModrinthBrowser() {
 	if st.InstanceID == "" {
 		return
 	}
-	a.Modrinth.Update(func(s ModrinthState) ModrinthState { s.Loading = true; s.Error = ""; return s })
+	page := st.Page
+	if page < 1 {
+		page = 1
+	}
+	a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+		s.Loading = true
+		s.Error = ""
+		return s
+	})
 	svc := a.ContentSvc
 	go func() {
 		ctx := context.Background()
-		hits, err := svc.SearchModrinth(ctx, st.InstanceID, content.SearchOptions{
-			Query: st.Query, Kind: st.Kind, Sort: st.Sort, Limit: 30,
+		hits, total, err := svc.SearchModrinthWithTotal(ctx, st.InstanceID, content.SearchOptions{
+			Query: st.Query, Kind: st.Kind, Sort: st.Sort, Limit: ContentPageSize,
+			Offset: (page - 1) * ContentPageSize,
 		})
 		icons := map[string]*ui.Bitmap{}
 		if err == nil {
@@ -223,6 +239,7 @@ func (a *App) SearchModrinthBrowser() {
 				}
 				s.Results = hits
 				s.Icons = icons
+				s.Total = total
 				if st.Kind == "datapack" {
 					s.Worlds = worlds
 					s.World = world
@@ -456,4 +473,23 @@ func (a *App) installSelectedModpack(st ModrinthState) {
 			}()
 		})
 	}()
+}
+
+// SetModrinthPage jumps to a 1-based Modrinth results page and loads it.
+func (a *App) SetModrinthPage(page int) {
+	if a.Modrinth == nil || page < 1 {
+		return
+	}
+	st := a.Modrinth.Peek()
+	last := PageCount(st.Total)
+	if page > last {
+		page = last
+	}
+	if page == st.Page && !st.Loading {
+		return
+	}
+	a.Modrinth.Update(func(s ModrinthState) ModrinthState { s.Page = page; return s })
+	if a.ContentSvc != nil {
+		a.SearchModrinthBrowser()
+	}
 }

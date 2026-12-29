@@ -4,10 +4,13 @@ import (
 	"crypto/sha1"
 	"crypto/sha512"
 	"encoding/hex"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -80,4 +83,98 @@ func TestModrinthBrowserSearchSelectInstall(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	t.Fatalf("install did not complete: state=%+v", a.Modrinth.Peek())
+}
+
+func TestModrinthPageNavigation(t *testing.T) {
+	dataRoot := t.TempDir()
+	mgr := instances.NewManager(dataRoot, instances.LauncherDefaults{})
+	inst, err := mgr.Create("Paging Test", "1.21.4", instances.LoaderFabric)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	hitsJSON := func(from, count int) string {
+		out := `{"hits":[`
+		for i := 0; i < count; i++ {
+			if i > 0 {
+				out += ","
+			}
+			id := fmt.Sprintf("p%d", from+i)
+			out += `{"project_id":"` + id + `","slug":"` + id + `","title":"` + id + `","project_type":"mod","downloads":1}`
+		}
+		out += `],"total_hits":26}`
+		return out
+	}
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/search":
+			limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+			offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+			if limit != 25 {
+				t.Errorf("limit = %d, want 25", limit)
+			}
+			if offset == 0 {
+				w.Write([]byte(hitsJSON(1, 25)))
+				return
+			}
+			if offset == 25 {
+				w.Write([]byte(hitsJSON(26, 1)))
+				return
+			}
+			t.Errorf("unexpected offset %d", offset)
+		case "/version_files":
+			w.Write([]byte(`{}`))
+		default:
+			if strings.HasPrefix(r.URL.Path, "/project/") && strings.HasSuffix(r.URL.Path, "/version") {
+				w.Write([]byte(`[]`))
+				return
+			}
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	svc := services.NewContentService(dataRoot, mgr)
+	svc.Content.ModrinthClient = content.NewModrinthClientWithBaseURL(srv.URL)
+	svc.Content.ValidateURL = func(string) error { return nil }
+
+	a := NewApp()
+	a.ContentSvc = svc
+	a.OpenDetail(*inst)
+	a.OpenModrinthBrowser("mod")
+
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		st := a.Modrinth.Peek()
+		if len(st.Results) == 25 && !st.Loading && st.Total == 26 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	st := a.Modrinth.Peek()
+	if len(st.Results) != 25 || st.Page != 1 || st.Total != 26 {
+		t.Fatalf("first page state len=%d page=%d total=%d", len(st.Results), st.Page, st.Total)
+	}
+
+	a.SetModrinthPage(2)
+	for time.Now().Before(deadline) {
+		st = a.Modrinth.Peek()
+		if len(st.Results) == 1 && !st.Loading && st.Page == 2 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if len(st.Results) != 1 || st.Results[0].ProjectID != "p26" {
+		t.Fatalf("page 2 results len=%d, want p26 only", len(st.Results))
+	}
+	if st.Page != 2 || st.Total != 26 {
+		t.Errorf("page=%d total=%d, want 2/26", st.Page, st.Total)
+	}
+
+	// Jumping past the last page clamps to the last page (2) and is a no-op.
+	a.SetModrinthPage(99)
+	if got := a.Modrinth.Peek().Page; got != 2 {
+		t.Errorf("clamped page = %d, want 2", got)
+	}
 }

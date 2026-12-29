@@ -60,9 +60,16 @@ type modrinthSearchResponse struct {
 // Search runs one Modrinth search and drops any hit whose project type
 // does not match the requested client type.
 func (c *ModrinthClient) Search(ctx context.Context, opts SearchOptions) ([]SearchHit, error) {
+	hits, _, err := c.SearchWithTotal(ctx, opts)
+	return hits, err
+}
+
+// SearchWithTotal is Search plus the API's total_hits count, used for
+// page navigation.
+func (c *ModrinthClient) SearchWithTotal(ctx context.Context, opts SearchOptions) ([]SearchHit, int, error) {
 	projectType, ok := projectTypeForKind(opts.Kind)
 	if !ok {
-		return nil, ErrValidation
+		return nil, 0, ErrValidation
 	}
 	limit := opts.Limit
 	if limit <= 0 {
@@ -78,7 +85,7 @@ func (c *ModrinthClient) Search(ctx context.Context, opts SearchOptions) ([]Sear
 
 	facetsJSON, err := json.Marshal(BuildSearchFacets(projectType, opts.MCVersion, opts.Loader))
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	values := url.Values{}
 	values.Set("limit", strconv.Itoa(limit))
@@ -94,7 +101,7 @@ func (c *ModrinthClient) Search(ctx context.Context, opts SearchOptions) ([]Sear
 
 	var resp modrinthSearchResponse
 	if err := c.getJSON(ctx, c.endpoint("/search?"+values.Encode()), &resp); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	hits := make([]SearchHit, 0, len(resp.Hits))
 	for _, hit := range resp.Hits {
@@ -103,10 +110,15 @@ func (c *ModrinthClient) Search(ctx context.Context, opts SearchOptions) ([]Sear
 		}
 		hits = append(hits, hit)
 	}
-	return hits, nil
+	return hits, resp.TotalHits, nil
 }
 
 // SearchModrinth searches through the manager's Modrinth client.
 func (m *Manager) SearchModrinth(ctx context.Context, opts SearchOptions) ([]SearchHit, error) {
 	return m.modrinth().Search(ctx, opts)
+}
+
+// SearchModrinthWithTotal searches and reports the total hit count.
+func (m *Manager) SearchModrinthWithTotal(ctx context.Context, opts SearchOptions) ([]SearchHit, int, error) {
+	return m.modrinth().SearchWithTotal(ctx, opts)
 }

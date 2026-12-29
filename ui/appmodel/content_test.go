@@ -186,3 +186,45 @@ func TestContentServerSaveAction(t *testing.T) {
 	}
 	t.Fatalf("server did not save: %+v", a.Content.Peek())
 }
+
+func TestContentPageNavigation(t *testing.T) {
+	a := NewApp()
+	if st := a.Content.Peek(); st.Page != 1 {
+		t.Fatalf("default page = %d, want 1", st.Page)
+	}
+
+	a.SetContentPage(3)
+	if got := a.Content.Peek().Page; got != 3 {
+		t.Fatalf("page = %d, want 3", got)
+	}
+	a.SetContentPage(0) // invalid, must be ignored
+	if got := a.Content.Peek().Page; got != 3 {
+		t.Fatalf("page after invalid jump = %d, want 3", got)
+	}
+
+	a.SetContentTab(ContentTabMods)
+	if got := a.Content.Peek().Page; got != 1 {
+		t.Fatalf("tab switch must reset to page 1, got %d", got)
+	}
+}
+
+func TestPageSliceAndCount(t *testing.T) {
+	items := make([]int, 0, 52)
+	for i := 0; i < 52; i++ {
+		items = append(items, i)
+	}
+	if got := PageCount(52); got != 3 {
+		t.Fatalf("PageCount(52) = %d, want 3", got)
+	}
+	if got := PageCount(0); got != 1 {
+		t.Fatalf("PageCount(0) = %d, want 1", got)
+	}
+	page1, p := PageSlice(items, 1)
+	if p != 1 || len(page1) != 25 || page1[0] != 0 {
+		t.Fatalf("page1 = %d items page=%d", len(page1), p)
+	}
+	page3, p := PageSlice(items, 99) // clamped to last page
+	if p != 3 || len(page3) != 2 || page3[0] != 50 {
+		t.Fatalf("last page = %d items page=%d first=%d", len(page3), p, page3[0])
+	}
+}
