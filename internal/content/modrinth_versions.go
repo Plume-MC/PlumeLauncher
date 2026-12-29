@@ -19,19 +19,25 @@ func containsString(list []string, want string) bool {
 }
 
 // Versions returns a project's versions compatible with the requested
-// Minecraft version and loader. Results are re-filtered defensively:
-// only listed versions that match both dimensions survive.
-func (c *ModrinthClient) Versions(ctx context.Context, projectID, mcVersion, loader string) ([]Version, error) {
+// Minecraft version and loader. Loader matching uses the same per-kind
+// category mapping as search (shaders: iris/optifine/oculus, Quilt:
+// quilt + fabric, resource packs/datapacks: no loader filter).
+func (c *ModrinthClient) Versions(ctx context.Context, projectID, kind, mcVersion, loader string) ([]Version, error) {
 	if projectID == "" {
 		return nil, ErrValidation
 	}
+	projectType, ok := projectTypeForKind(kind)
+	if !ok {
+		return nil, ErrValidation
+	}
+	allowedLoaders := modrinthLoadersFor(projectType, loader)
 	values := url.Values{}
 	if mcVersion != "" {
 		raw, _ := json.Marshal([]string{mcVersion})
 		values.Set("game_versions", string(raw))
 	}
-	if loader != "" && loader != "vanilla" {
-		raw, _ := json.Marshal([]string{strings.ToLower(loader)})
+	if len(allowedLoaders) > 0 {
+		raw, _ := json.Marshal(allowedLoaders)
 		values.Set("loaders", string(raw))
 	}
 
@@ -44,7 +50,6 @@ func (c *ModrinthClient) Versions(ctx context.Context, projectID, mcVersion, loa
 		return nil, err
 	}
 
-	wantLoader := strings.ToLower(loader)
 	filtered := make([]Version, 0, len(versions))
 	for _, v := range versions {
 		if v.Status != "" && v.Status != "listed" {
@@ -53,7 +58,7 @@ func (c *ModrinthClient) Versions(ctx context.Context, projectID, mcVersion, loa
 		if mcVersion != "" && len(v.GameVersions) > 0 && !containsString(v.GameVersions, mcVersion) {
 			continue
 		}
-		if wantLoader != "" && wantLoader != "vanilla" && len(v.Loaders) > 0 && !containsString(v.Loaders, wantLoader) {
+		if len(allowedLoaders) > 0 && len(v.Loaders) > 0 && !anyLoaderMatch(v.Loaders, allowedLoaders) {
 			continue
 		}
 		filtered = append(filtered, v)
@@ -97,9 +102,20 @@ func (c *ModrinthClient) GetProject(ctx context.Context, projectID string) (*Pro
 	return &project, nil
 }
 
+// anyLoaderMatch reports whether any version loader is in the allowed set.
+func anyLoaderMatch(versionLoaders, allowed []string) bool {
+	for _, vl := range versionLoaders {
+		norm := strings.ToLower(strings.TrimSpace(vl))
+		if containsString(allowed, norm) {
+			return true
+		}
+	}
+	return false
+}
+
 // ModrinthVersions lists compatible versions through the manager's client.
-func (m *Manager) ModrinthVersions(ctx context.Context, projectID, mcVersion, loader string) ([]Version, error) {
-	return m.modrinth().Versions(ctx, projectID, mcVersion, loader)
+func (m *Manager) ModrinthVersions(ctx context.Context, projectID, kind, mcVersion, loader string) ([]Version, error) {
+	return m.modrinth().Versions(ctx, projectID, kind, mcVersion, loader)
 }
 
 // ModrinthVersion fetches one version through the manager's client.

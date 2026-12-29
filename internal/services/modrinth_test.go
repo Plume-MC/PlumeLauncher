@@ -86,7 +86,7 @@ func TestModrinthVersionsFillsInstanceContext(t *testing.T) {
 		w.Write([]byte(`[{"id":"v1","project_id":"proj-x","version_number":"1.0","game_versions":["1.21.4"],"loaders":["fabric"],"status":"listed","files":[]}]`))
 	})
 
-	versions, err := svc.ModrinthVersions(context.Background(), id, "proj-x")
+	versions, err := svc.ModrinthVersions(context.Background(), id, "proj-x", "mod")
 	if err != nil {
 		t.Fatalf("ModrinthVersions: %v", err)
 	}

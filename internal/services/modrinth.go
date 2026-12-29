@@ -68,7 +68,7 @@ func (s *ContentService) enrichInstalled(ctx context.Context, instanceID, kind s
 }
 
 // ModrinthVersions lists versions of a project compatible with the instance.
-func (s *ContentService) ModrinthVersions(ctx context.Context, instanceID, projectID string) ([]content.Version, error) {
+func (s *ContentService) ModrinthVersions(ctx context.Context, instanceID, projectID, kind string) ([]content.Version, error) {
 	inst, err := s.instance(instanceID)
 	if err != nil {
 		return nil, err
@@ -76,7 +76,7 @@ func (s *ContentService) ModrinthVersions(ctx context.Context, instanceID, proje
 	if projectID == "" {
 		return nil, NewValidationError("Pick a project first.", "project")
 	}
-	versions, err := s.manager().ModrinthVersions(ctx, projectID, inst.MCVersion, string(inst.Loader))
+	versions, err := s.manager().ModrinthVersions(ctx, projectID, kind, inst.MCVersion, string(inst.Loader))
 	if err != nil {
 		return nil, contentErr(err, "Unable to load versions from Modrinth.")
 	}
@@ -96,7 +96,7 @@ func (s *ContentService) ModrinthProject(ctx context.Context, projectID string) 
 }
 
 // ModrinthDependencies resolves one version's dependencies for the instance.
-func (s *ContentService) ModrinthDependencies(ctx context.Context, instanceID, versionID string) ([]content.ResolvedDependency, error) {
+func (s *ContentService) ModrinthDependencies(ctx context.Context, instanceID, versionID, kind string) ([]content.ResolvedDependency, error) {
 	inst, err := s.instance(instanceID)
 	if err != nil {
 		return nil, err
@@ -108,7 +108,7 @@ func (s *ContentService) ModrinthDependencies(ctx context.Context, instanceID, v
 	if err != nil {
 		return nil, contentErr(err, "Unable to load the version from Modrinth.")
 	}
-	deps, err := s.manager().Modrinth().ResolveDependencies(ctx, version, inst.MCVersion, string(inst.Loader))
+	deps, err := s.manager().Modrinth().ResolveDependencies(ctx, version, kind, inst.MCVersion, string(inst.Loader))
 	if err != nil {
 		return nil, contentErr(err, "Unable to resolve dependencies.")
 	}

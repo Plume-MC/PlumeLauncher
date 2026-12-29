@@ -19,11 +19,33 @@ func TestBuildSearchFacets(t *testing.T) {
 		t.Errorf("facets = %v, want %v", got, want)
 	}
 
+	// Quilt loads Fabric mods too: one OR group with both categories.
+	got = BuildSearchFacets("mod", "1.21.4", "quilt")
+	want = [][]string{
+		{"project_type:mod"},
+		{"versions:1.21.4"},
+		{"categories:quilt", "categories:fabric"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("quilt facets = %v, want %v", got, want)
+	}
+
+	// Shaders are tagged by renderer, not by instance loader.
+	got = BuildSearchFacets("shader", "1.21.4", "fabric")
+	want = [][]string{
+		{"project_type:shader"},
+		{"versions:1.21.4"},
+		{"categories:iris", "categories:optifine", "categories:oculus"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("shader facets = %v, want %v", got, want)
+	}
+
 	got = BuildSearchFacets("shader", "1.21.4", "vanilla")
 	if len(got) != 2 {
 		t.Errorf("vanilla facets = %v, want no loader facet", got)
 	}
-	for _, kind := range []string{"resourcepack", "shader", "datapack", "world"} {
+	for _, kind := range []string{"resourcepack", "datapack", "world"} {
 		got = BuildSearchFacets(kind, "1.21.4", "fabric")
 		if len(got) != 2 {
 			t.Errorf("%s facets = %v, want no loader facet", kind, got)

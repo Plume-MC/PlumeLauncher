@@ -41,7 +41,7 @@ func kindForProjectType(projectType string) string {
 // Pinned version IDs are honored; unpinned dependencies resolve to the
 // latest compatible version. Optional dependencies are listed without
 // recursion. Cycles terminate via the visited set.
-func (c *ModrinthClient) ResolveDependencies(ctx context.Context, root *Version, mcVersion, loader string) ([]ResolvedDependency, error) {
+func (c *ModrinthClient) ResolveDependencies(ctx context.Context, root *Version, kind, mcVersion, loader string) ([]ResolvedDependency, error) {
 	if root == nil {
 		return nil, ErrValidation
 	}
@@ -82,7 +82,7 @@ func (c *ModrinthClient) ResolveDependencies(ctx context.Context, root *Version,
 			continue
 		}
 
-		version, err := c.resolveDependencyVersion(ctx, dep, mcVersion, loader)
+		version, err := c.resolveDependencyVersion(ctx, dep, kind, mcVersion, loader)
 		if err != nil {
 			return nil, err
 		}
@@ -111,14 +111,14 @@ func (c *ModrinthClient) ResolveDependencies(ctx context.Context, root *Version,
 	return out, nil
 }
 
-func (c *ModrinthClient) resolveDependencyVersion(ctx context.Context, dep Dependency, mcVersion, loader string) (*Version, error) {
+func (c *ModrinthClient) resolveDependencyVersion(ctx context.Context, dep Dependency, kind, mcVersion, loader string) (*Version, error) {
 	if dep.VersionID != nil && *dep.VersionID != "" {
 		return c.GetVersion(ctx, *dep.VersionID)
 	}
 	if dep.ProjectID == nil || *dep.ProjectID == "" {
 		return nil, fmt.Errorf("%w: dependency without project or version", ErrValidation)
 	}
-	versions, err := c.Versions(ctx, *dep.ProjectID, mcVersion, loader)
+	versions, err := c.Versions(ctx, *dep.ProjectID, kind, mcVersion, loader)
 	if err != nil {
 		return nil, err
 	}
@@ -139,7 +139,7 @@ func (m *Manager) InstallWithDependencies(ctx context.Context, instanceID string
 	if err != nil {
 		return InstalledRecord{}, err
 	}
-	deps, err := m.modrinth().ResolveDependencies(ctx, root, inst.MCVersion, string(inst.Loader))
+	deps, err := m.modrinth().ResolveDependencies(ctx, root, req.Kind, inst.MCVersion, string(inst.Loader))
 	if err != nil {
 		return InstalledRecord{}, err
 	}

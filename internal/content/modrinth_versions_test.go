@@ -27,7 +27,7 @@ func TestVersionsFiltersByGameVersionLoaderAndStatus(t *testing.T) {
 		]`))
 	})
 
-	versions, err := client.Versions(context.Background(), "abc", "1.21.4", "fabric")
+	versions, err := client.Versions(context.Background(), "abc", "mod", "1.21.4", "fabric")
 	if err != nil {
 		t.Fatalf("Versions: %v", err)
 	}

@@ -16,7 +16,7 @@ func (m *Manager) UpdateInstalledModrinth(ctx context.Context, instanceID, proje
 	if err != nil {
 		return InstalledRecord{}, false, ErrNotFound
 	}
-	versions, err := m.modrinth().Versions(ctx, projectID, inst.MCVersion, string(inst.Loader))
+	versions, err := m.modrinth().Versions(ctx, projectID, record.Kind, inst.MCVersion, string(inst.Loader))
 	if err != nil {
 		return InstalledRecord{}, false, err
 	}

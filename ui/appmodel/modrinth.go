@@ -283,7 +283,7 @@ func (a *App) SelectModrinthProject(projectID string) {
 	svc := a.ContentSvc
 	instanceID := st.InstanceID
 	go func() {
-		versions, err := svc.ModrinthVersions(context.Background(), instanceID, projectID)
+		versions, err := svc.ModrinthVersions(context.Background(), instanceID, projectID, st.Kind)
 		a.post(func() {
 			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
 				if s.SelectedID != projectID {
@@ -314,7 +314,11 @@ func (a *App) loadModrinthDependencies(versionID string) {
 	st := a.Modrinth.Peek()
 	svc := a.ContentSvc
 	go func() {
-		deps, err := svc.ModrinthDependencies(context.Background(), st.InstanceID, versionID)
+		kind := ""
+		if a.Modrinth != nil {
+			kind = a.Modrinth.Peek().Kind
+		}
+		deps, err := svc.ModrinthDependencies(context.Background(), st.InstanceID, versionID, kind)
 		a.post(func() {
 			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
 				if s.SelectedVersionID != versionID {

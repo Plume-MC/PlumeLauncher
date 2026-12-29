@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/url"
 	"strconv"
+	"strings"
 )
 
 // SearchOptions controls one Modrinth search request. Kind is a local
@@ -38,17 +39,46 @@ func projectTypeForKind(kind string) (string, bool) {
 	return "", false
 }
 
+// modrinthLoadersFor maps an instance loader to the Modrinth category
+// tags that apply to a content kind. Quilt loads Fabric mods, shaders
+// are tagged iris/optifine/oculus, and resource packs/datapacks carry no
+// loader tag at all.
+func modrinthLoadersFor(kind, loader string) []string {
+	l := strings.ToLower(strings.TrimSpace(loader))
+	if l == "" || l == "vanilla" {
+		return nil
+	}
+	switch kind {
+	case "mod", "modpack":
+		switch l {
+		case "quilt":
+			return []string{"quilt", "fabric"}
+		case "legacyfabric", "legacy-fabric":
+			return []string{"legacy-fabric", "fabric"}
+		case "fabric", "forge", "neoforge":
+			return []string{l}
+		}
+		return nil
+	case "shader":
+		return []string{"iris", "optifine", "oculus"}
+	}
+	return nil
+}
+
 // BuildSearchFacets builds the AND-of-OR facet groups for a search.
-// Modrinth exposes loaders as "categories" tags (categories:fabric), and
-// only mods and modpacks carry them; adding the facet to resource packs,
-// shaders, or datapacks filters almost everything out.
+// Modrinth exposes loaders as "categories" tags (categories:fabric), so
+// the loader group is one OR array inside the AND list.
 func BuildSearchFacets(projectType, mcVersion, loader string) [][]string {
 	facets := [][]string{{"project_type:" + projectType}}
 	if mcVersion != "" {
 		facets = append(facets, []string{"versions:" + mcVersion})
 	}
-	if loader != "" && loader != "vanilla" && (projectType == "mod" || projectType == "modpack") {
-		facets = append(facets, []string{"categories:" + loader})
+	if loaders := modrinthLoadersFor(projectType, loader); len(loaders) > 0 {
+		group := make([]string, 0, len(loaders))
+		for _, l := range loaders {
+			group = append(group, "categories:"+l)
+		}
+		facets = append(facets, group)
 	}
 	return facets
 }
