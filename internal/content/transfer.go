@@ -38,6 +38,8 @@ func (m *Manager) ExportInstance(ctx context.Context, instanceID string, opts Ex
 		return m.exportPlumeArchive(ctx, instanceID, opts, progress)
 	case ExportFormatMRPack:
 		return m.exportMRPack(ctx, instanceID, opts, progress)
+	case ExportFormatPrism:
+		return m.exportPrism(ctx, instanceID, opts, progress)
 	default:
 		return ExportResult{}, ErrValidation
 	}
