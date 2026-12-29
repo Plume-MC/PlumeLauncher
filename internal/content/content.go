@@ -11,9 +11,10 @@ import (
 )
 
 var (
-	ErrNotFound   = errors.New("content not found")
-	ErrConflict   = errors.New("content conflict")
-	ErrValidation = errors.New("invalid content request")
+	ErrNotFound          = errors.New("content not found")
+	ErrConflict          = errors.New("content conflict")
+	ErrValidation        = errors.New("invalid content request")
+	ErrUnsupportedLoader = errors.New("unsupported loader")
 )
 
 // Kind identifies a local content category inside an instance.

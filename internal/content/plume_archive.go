@@ -1,6 +1,7 @@
 package content
 
 import (
+	"archive/zip"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -109,7 +110,7 @@ func validatePlumeManifest(m *PlumeArchiveManifest) error {
 			return ErrValidation
 		}
 	default:
-		return fmt.Errorf("%w: loader %q is not supported", ErrValidation, m.Instance.Loader)
+		return fmt.Errorf("%w: %w: %s", ErrValidation, ErrUnsupportedLoader, m.Instance.Loader)
 	}
 	if err := validateArchiveSettings(m.Settings); err != nil {
 		return err
@@ -189,6 +190,10 @@ func ReadPlumeManifest(zipPath string) (*PlumeArchiveManifest, error) {
 		return nil, err
 	}
 	defer zr.Close()
+	return readPlumeManifest(zr)
+}
+
+func readPlumeManifest(zr *zip.ReadCloser) (*PlumeArchiveManifest, error) {
 	for _, f := range zr.File {
 		if f.Name != plumeManifestName {
 			continue

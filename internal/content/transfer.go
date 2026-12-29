@@ -23,6 +23,11 @@ type ExportResult struct {
 	TotalBytes int64
 }
 
+type ImportResult struct {
+	InstanceID   string
+	InstanceName string
+}
+
 // ExportInstance writes one instance to the requested archive format.
 func (m *Manager) ExportInstance(ctx context.Context, instanceID string, opts ExportOptions, progress DownloadProgressFunc) (ExportResult, error) {
 	if ctx == nil {
