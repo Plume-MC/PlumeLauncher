@@ -75,6 +75,7 @@ type App struct {
 	RemoveOpen           *ui.Signal[bool]
 	deviceGen            int
 	deviceGenCancel      func()
+	contentCancel        func()
 	browserLoginGen      int
 	browserLoginCancel   func()
 }

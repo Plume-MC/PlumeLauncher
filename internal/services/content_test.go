@@ -1,6 +1,7 @@
 package services_test
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -74,5 +75,36 @@ func TestContentServiceRejectsBadKind(t *testing.T) {
 	}
 	if _, err := svc.ListContent(id, "bogus"); err == nil {
 		t.Fatal("bogus kind must error")
+	}
+}
+
+func TestContentServiceWorldBackupAndDelete(t *testing.T) {
+	svc, id, gameDir := newContentServiceFixture(t)
+	worldDir := filepath.Join(gameDir, "saves", "SvcWorld")
+	if err := os.MkdirAll(worldDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(worldDir, "level.dat"), []byte("level"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	worlds, err := svc.ListWorlds(id)
+	if err != nil || len(worlds) != 1 || worlds[0].Name != "SvcWorld" {
+		t.Fatalf("ListWorlds = %+v, %v", worlds, err)
+	}
+
+	archive, err := svc.DeleteWorld(context.Background(), id, "SvcWorld")
+	if err != nil {
+		t.Fatalf("DeleteWorld: %v", err)
+	}
+	if archive == "" {
+		t.Fatal("expected backup archive name")
+	}
+	if _, err := os.Stat(worldDir); !os.IsNotExist(err) {
+		t.Fatalf("world should be deleted, stat err = %v", err)
+	}
+	backups, err := svc.ListWorldBackups(id)
+	if err != nil || len(backups) != 1 {
+		t.Fatalf("ListWorldBackups = %v, %v", backups, err)
 	}
 }

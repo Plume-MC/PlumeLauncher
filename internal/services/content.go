@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"errors"
 	"strings"
 
@@ -134,4 +135,88 @@ func (s *ContentService) RemoveDatapack(instanceID, world, name string) error {
 		return contentErr(err, "Unable to remove the datapack.")
 	}
 	return nil
+}
+
+// ListWorlds lists the instance's saved worlds.
+func (s *ContentService) ListWorlds(instanceID string) ([]content.World, error) {
+	if instanceID == "" {
+		return nil, NewValidationError("Something went wrong. Restart the launcher and try again.", "id")
+	}
+	worlds, err := s.manager().ListWorlds(instanceID)
+	if err != nil {
+		return nil, contentErr(err, "Unable to list worlds.")
+	}
+	return worlds, nil
+}
+
+// BackupWorld backs up one world and returns the archive name.
+func (s *ContentService) BackupWorld(ctx context.Context, instanceID, name string) (string, error) {
+	if instanceID == "" || name == "" {
+		return "", NewValidationError("Something went wrong. Restart the launcher and try again.", "content")
+	}
+	archive, err := s.manager().BackupWorld(ctx, instanceID, name)
+	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			return "", NewCancelledError("World backup cancelled.")
+		}
+		return "", contentErr(err, "Unable to back up the world.")
+	}
+	return archive, nil
+}
+
+// ListWorldBackups lists backup archives for the instance.
+func (s *ContentService) ListWorldBackups(instanceID string) ([]string, error) {
+	if instanceID == "" {
+		return nil, NewValidationError("Something went wrong. Restart the launcher and try again.", "id")
+	}
+	backups, err := s.manager().ListWorldBackups(instanceID)
+	if err != nil {
+		return nil, contentErr(err, "Unable to list world backups.")
+	}
+	return backups, nil
+}
+
+// RestoreWorld restores one backup archive as a new world folder.
+func (s *ContentService) RestoreWorld(ctx context.Context, instanceID, archive string) (string, error) {
+	if instanceID == "" || archive == "" {
+		return "", NewValidationError("Something went wrong. Restart the launcher and try again.", "content")
+	}
+	target, err := s.manager().RestoreWorld(ctx, instanceID, archive)
+	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			return "", NewCancelledError("World restore cancelled.")
+		}
+		return "", contentErr(err, "Unable to restore the world.")
+	}
+	return target, nil
+}
+
+// ImportWorld imports a world from a zip file or folder path.
+func (s *ContentService) ImportWorld(ctx context.Context, instanceID, sourcePath, targetName string) (string, error) {
+	if instanceID == "" || sourcePath == "" || targetName == "" {
+		return "", NewValidationError("Something went wrong. Restart the launcher and try again.", "content")
+	}
+	target, err := s.manager().ImportWorld(ctx, instanceID, sourcePath, targetName)
+	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			return "", NewCancelledError("World import cancelled.")
+		}
+		return "", contentErr(err, "Unable to import the world. Check that it is a valid world folder or zip.")
+	}
+	return target, nil
+}
+
+// DeleteWorld backs up a world and then removes it.
+func (s *ContentService) DeleteWorld(ctx context.Context, instanceID, name string) (string, error) {
+	if instanceID == "" || name == "" {
+		return "", NewValidationError("Something went wrong. Restart the launcher and try again.", "content")
+	}
+	archive, err := s.manager().DeleteWorld(ctx, instanceID, name)
+	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			return "", NewCancelledError("World delete cancelled.")
+		}
+		return "", contentErr(err, "Unable to delete the world.")
+	}
+	return archive, nil
 }

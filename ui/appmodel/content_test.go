@@ -115,3 +115,43 @@ func TestContentToggleAndRemoveActions(t *testing.T) {
 	}
 	t.Fatal("file was not removed after confirm")
 }
+
+func TestContentBackupAction(t *testing.T) {
+	dataRoot := t.TempDir()
+	mgr := instances.NewManager(dataRoot, instances.LauncherDefaults{})
+	inst, err := mgr.Create("World UI", "1.21.4", instances.LoaderFabric)
+	if err != nil {
+		t.Fatal(err)
+	}
+	instDir, err := mgr.Dir(inst.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	worldDir := filepath.Join(instDir, ".minecraft", "saves", "UIWorld")
+	if err := os.MkdirAll(worldDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(worldDir, "level.dat"), []byte("level"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	a := NewApp()
+	a.ContentSvc = services.NewContentService(dataRoot, mgr)
+	a.LoadContent(inst.ID)
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) && len(a.Content.Peek().Worlds) != 1 {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if len(a.Content.Peek().Worlds) != 1 {
+		t.Fatalf("worlds did not load: %+v", a.Content.Peek())
+	}
+
+	a.BackupWorld("UIWorld")
+	for time.Now().Before(deadline) {
+		if len(a.Content.Peek().Backups) == 1 {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("backup did not appear: %+v", a.Content.Peek())
+}

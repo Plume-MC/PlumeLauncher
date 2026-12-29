@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 
+	mygo "github.com/egoist/mygo"
+
 	"plumelauncher/internal/content"
 	"plumelauncher/ui/appmodel"
 	"plumelauncher/ui/primitives"
@@ -73,7 +75,7 @@ func contentTabBody(a *appmodel.App) {
 		})
 	})
 	ui.Show(func() bool { return a.Content.Get().Tab == appmodel.ContentTabWorlds }, func() {
-		ui.DynamicOn(func() string { return a.Content.Get().Tab }, func(string) {
+		ui.DynamicOn(func() string { return worldsSignature(a.Content.Get()) }, func(string) {
 			worldsBody(a, a.Content.Peek())
 		})
 	})
@@ -214,8 +216,81 @@ func ContentConfirmDialog(a *appmodel.App) {
 	)
 }
 
+func worldsSignature(st appmodel.ContentState) string {
+	var b strings.Builder
+	for _, w := range st.Worlds {
+		fmt.Fprintf(&b, "%s|%d|%v;", w.Name, w.SizeBytes, w.HasLevelDat)
+	}
+	b.WriteString("|backups:")
+	for _, name := range st.Backups {
+		b.WriteString(name + ";")
+	}
+	fmt.Fprintf(&b, "|busy:%v", st.Busy)
+	return b.String()
+}
+
+func pickWorld(a *appmodel.App) {
+	go func() {
+		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+			Title:   "Pick world zip",
+			Filters: []mygo.FileFilter{{Name: "World zip", Extensions: []string{"zip"}}},
+		})
+		if err != nil || len(paths) == 0 {
+			return
+		}
+		a.PostUI(func() { a.ImportWorld(paths[0]) })
+	}()
+}
+
 func worldsBody(a *appmodel.App, st appmodel.ContentState) {
-	ui.Text("No worlds listed yet.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	ui.Column().Style(s.Gap(10)).Children(func() {
+		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+			primitives.ButtonContent("Import world", primitives.ButtonSoft, nil).Style(ghostSize).Disabled(func() bool {
+				return a.Content.Get().Busy
+			}).OnClick(func() { pickWorld(a) })
+			ui.Show(func() bool { return a.Content.Get().Busy }, func() {
+				ui.Text("Working...").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+				primitives.ButtonContent("Cancel", primitives.ButtonSoft, nil).Style(ghostSize).OnClick(func() { a.CancelContentOp() })
+			})
+		})
+		if len(st.Worlds) == 0 && len(st.Backups) == 0 {
+			ui.Text("No worlds listed yet.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+		}
+		for _, w := range st.Worlds {
+			world := w
+			meta := formatBytes(world.SizeBytes)
+			if !world.ModTime.IsZero() {
+				meta += " · " + world.ModTime.Format("2006-01-02")
+			}
+			if !world.HasLevelDat {
+				meta += " · not a world folder"
+			}
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12)).Children(func() {
+				ui.Column().Style(s.Gap(2), s.Grow(1), s.MinWidth(0)).Children(func() {
+					ui.Text(world.Name).Style(s.FontSize(14), s.FontWeight(s.Medium), s.MaxLines(1))
+					ui.Text(meta).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				})
+				primitives.ButtonContent("Backup", primitives.ButtonSoft, nil).Style(ghostSize).Disabled(func() bool {
+					return a.Content.Get().Busy
+				}).OnClick(func() { a.BackupWorld(world.Name) })
+				primitives.ButtonContent("Delete", primitives.ButtonDangerGhost, nil).Style(ghostSize).Disabled(func() bool {
+					return a.Content.Get().Busy
+				}).OnClick(func() { a.RequestDeleteWorld(world.Name) })
+			})
+		}
+		if len(st.Backups) > 0 {
+			ui.Text("Backups").Style(s.FontSize(13), s.FontWeight(s.Semibold))
+			for _, backup := range st.Backups {
+				name := backup
+				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12)).Children(func() {
+					ui.Text(name).Style(s.FontSize(13), s.MaxLines(1))
+					primitives.ButtonContent("Restore", primitives.ButtonSoft, nil).Style(ghostSize).Disabled(func() bool {
+						return a.Content.Get().Busy
+					}).OnClick(func() { a.RestoreWorld(name) })
+				})
+			}
+		}
+	})
 }
 
 func serversBody(a *appmodel.App, st appmodel.ContentState) {
