@@ -299,3 +299,15 @@ func (s *ContentService) RemoveScreenshot(instanceID, name string) error {
 	}
 	return nil
 }
+
+// ScreenshotBytes reads one screenshot for in-app preview.
+func (s *ContentService) ScreenshotBytes(instanceID, name string) ([]byte, error) {
+	if instanceID == "" || name == "" {
+		return nil, NewValidationError("Something went wrong. Restart the launcher and try again.", "content")
+	}
+	data, err := s.manager().ScreenshotBytes(instanceID, name)
+	if err != nil {
+		return nil, contentErr(err, "Unable to read the screenshot.")
+	}
+	return data, nil
+}

@@ -50,3 +50,32 @@ func TestContentTabListsModsAndSwitches(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestContentScreenshotsTabListsEntries(t *testing.T) {
+	a := appmodel.NewApp()
+	a.SetInstances([]instances.Instance{
+		{ID: "a", Name: "Alpha", MCVersion: "1.21.4", Loader: instances.LoaderFabric, State: instances.StateReady, CreatedAt: time.Now()},
+	})
+	a.Content.Set(appmodel.ContentState{
+		InstanceID: "a",
+		Tab:        appmodel.ContentTabScreenshots,
+		Screenshots: []content.Screenshot{
+			{Name: "shot.png", Width: 2, Height: 3},
+		},
+	})
+
+	tt := ui.NewTester(func() { View(a) }, 1600, 900)
+	if err := tt.Click("Instance settings"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("shot.png") {
+		t.Fatalf("missing screenshot entry, texts=%q", tt.Texts())
+	}
+	if !tt.HasText("Open") || !tt.HasText("Remove") {
+		t.Fatalf("missing screenshot actions, texts=%q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}

@@ -85,7 +85,7 @@ func contentTabBody(a *appmodel.App) {
 		})
 	})
 	ui.Show(func() bool { return a.Content.Get().Tab == appmodel.ContentTabScreenshots }, func() {
-		ui.DynamicOn(func() string { return a.Content.Get().Tab }, func(string) {
+		ui.DynamicOn(func() string { return screenshotsSignature(a.Content.Get()) }, func(string) {
 			screenshotsBody(a, a.Content.Peek())
 		})
 	})
@@ -366,8 +366,44 @@ func serversBody(a *appmodel.App, st appmodel.ContentState) {
 	})
 }
 
+func screenshotsSignature(st appmodel.ContentState) string {
+	var b strings.Builder
+	for _, shot := range st.Screenshots {
+		fmt.Fprintf(&b, "%s|%d|%dx%d;", shot.Name, shot.Size, shot.Width, shot.Height)
+	}
+	fmt.Fprintf(&b, "|images:%d|busy:%v", len(st.ScreenshotImages), st.Busy)
+	return b.String()
+}
+
 func screenshotsBody(a *appmodel.App, st appmodel.ContentState) {
-	ui.Text("No screenshots yet.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	if len(st.Screenshots) == 0 {
+		ui.Text("No screenshots yet.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+		return
+	}
+	ui.Column().Style(s.Gap(6)).Children(func() {
+		for _, shot := range st.Screenshots {
+			current := shot
+			meta := formatBytes(current.Size)
+			if current.Width > 0 && current.Height > 0 {
+				meta = fmt.Sprintf("%dx%d · %s", current.Width, current.Height, meta)
+			}
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(12)).Children(func() {
+				if bmp := st.ScreenshotImages[current.Name]; bmp != nil {
+					ui.Box().Style(s.Width(84), s.Height(56), s.Radius(8), s.Overflow(s.Clip)).Children(func() {
+						ui.Image(func() ui.ImageSource { return bmp }).Fit(ui.Cover).Style(s.Width(s.Fill), s.Height(s.Fill))
+					})
+				}
+				ui.Column().Style(s.Gap(2), s.Grow(1), s.MinWidth(0)).Children(func() {
+					ui.Text(current.Name).Style(s.FontSize(14), s.FontWeight(s.Medium), s.MaxLines(1))
+					ui.Text(meta).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				})
+				primitives.ButtonContent("Open", primitives.ButtonSoft, nil).Style(ghostSize).OnClick(func() { a.OpenScreenshot(current.Name) })
+				primitives.ButtonContent("Remove", primitives.ButtonDangerGhost, nil).Style(ghostSize).Disabled(func() bool {
+					return a.Content.Get().Busy
+				}).OnClick(func() { a.RequestRemoveScreenshot(current.Name) })
+			})
+		}
+	})
 }
 
 func formatBytes(n int64) string {

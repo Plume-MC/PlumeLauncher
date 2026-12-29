@@ -54,3 +54,28 @@ func (m *Manager) OpenScreenshot(instanceID, name string) error {
 	}
 	return platform.OpenFile(path)
 }
+
+// ScreenshotBytesLimit bounds how much image data thumbnail loading reads.
+const ScreenshotBytesLimit = 16 << 20
+
+// ScreenshotBytes reads one screenshot file for in-app preview.
+func (m *Manager) ScreenshotBytes(instanceID, name string) ([]byte, error) {
+	path, err := m.screenshotPath(instanceID, name)
+	if err != nil {
+		return nil, err
+	}
+	info, err := os.Lstat(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, ErrValidation
+	}
+	if info.Size() > ScreenshotBytesLimit {
+		return nil, ErrValidation
+	}
+	return os.ReadFile(path)
+}

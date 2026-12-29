@@ -24,16 +24,19 @@ const (
 
 // ContentState is the local content manager state for one instance detail.
 type ContentState struct {
-	InstanceID string
-	Tab        string
-	Loading    bool
-	Busy       bool
-	Error      string
-	Entries    []content.Entry
-	Datapacks  []content.Entry
-	Worlds     []content.World
-	Backups    []string
-	Servers    []content.ServerEntry
+	InstanceID  string
+	Tab         string
+	Loading     bool
+	Busy        bool
+	Error       string
+	Entries     []content.Entry
+	Datapacks   []content.Entry
+	Worlds      []content.World
+	Backups     []string
+	Servers     []content.ServerEntry
+	Screenshots []content.Screenshot
+	// ScreenshotImages holds decoded thumbnails by screenshot name.
+	ScreenshotImages map[string]*ui.Bitmap
 	// ServerNameDraft and ServerAddressDraft are the server form fields;
 	// EditingServer is the list index being edited, or -1 for none.
 	ServerNameDraft    string
@@ -49,12 +52,26 @@ type ContentState struct {
 	PendingIndex   int
 }
 
+func bitmapsEqual(x, y map[string]*ui.Bitmap) bool {
+	if len(x) != len(y) {
+		return false
+	}
+	for k, v := range x {
+		if y[k] != v {
+			return false
+		}
+	}
+	return true
+}
+
 func contentStatesEqual(x, y ContentState) bool {
 	return x.InstanceID == y.InstanceID && x.Tab == y.Tab && x.Loading == y.Loading &&
 		x.Busy == y.Busy && x.Error == y.Error &&
 		slices.Equal(x.Entries, y.Entries) && slices.Equal(x.Datapacks, y.Datapacks) &&
 		slices.Equal(x.Worlds, y.Worlds) && slices.Equal(x.Backups, y.Backups) &&
-		slices.Equal(x.Servers, y.Servers) && x.ServerNameDraft == y.ServerNameDraft &&
+		slices.Equal(x.Servers, y.Servers) && slices.Equal(x.Screenshots, y.Screenshots) &&
+		bitmapsEqual(x.ScreenshotImages, y.ScreenshotImages) &&
+		x.ServerNameDraft == y.ServerNameDraft &&
 		x.ServerAddressDraft == y.ServerAddressDraft && x.EditingServer == y.EditingServer &&
 		x.PendingIndex == y.PendingIndex &&
 		x.PendingAction == y.PendingAction && x.PendingKind == y.PendingKind &&
@@ -114,6 +131,22 @@ func (a *App) LoadContent(instanceID string) {
 		worlds, errWorlds := svc.ListWorlds(instanceID)
 		backups, errBackups := svc.ListWorldBackups(instanceID)
 		servers, errServers := svc.ListServers(instanceID)
+		screenshots, errScreenshots := svc.ListScreenshots(instanceID)
+		images := map[string]*ui.Bitmap{}
+		if errScreenshots == nil {
+			for i, shot := range screenshots {
+				if i >= 60 {
+					break
+				}
+				data, err := svc.ScreenshotBytes(instanceID, shot.Name)
+				if err != nil {
+					continue
+				}
+				if bmp, err := ui.DecodeBitmap(data); err == nil {
+					images[shot.Name] = bmp
+				}
+			}
+		}
 
 		entries := append(append(mods, packs...), shaders...)
 		if entries == nil {
@@ -132,7 +165,7 @@ func (a *App) LoadContent(instanceID string) {
 			servers = []content.ServerEntry{}
 		}
 		errText := ""
-		for _, err := range []error{errMods, errPacks, errShaders, errDatapacks, errWorlds, errBackups, errServers} {
+		for _, err := range []error{errMods, errPacks, errShaders, errDatapacks, errWorlds, errBackups, errServers, errScreenshots} {
 			if err != nil {
 				errText = err.Error()
 				break
@@ -148,6 +181,8 @@ func (a *App) LoadContent(instanceID string) {
 					v.Worlds = worlds
 					v.Backups = backups
 					v.Servers = servers
+					v.Screenshots = screenshots
+					v.ScreenshotImages = images
 				}
 				return v
 			})
@@ -328,6 +363,8 @@ func (a *App) ConfirmContentAction() {
 	case "remove-server":
 		index := st.PendingIndex
 		a.runContentOp(func() error { return a.ContentSvc.RemoveServer(id, index) })
+	case "remove-screenshot":
+		a.runContentOp(func() error { return a.ContentSvc.RemoveScreenshot(id, name) })
 	}
 }
 
@@ -410,6 +447,34 @@ func (a *App) RequestRemoveServer(index int) {
 		v.PendingIndex = index
 		v.PendingTitle = "Remove server?"
 		v.PendingMessage = "This removes " + st.Servers[index].Name + " from the server list."
+		return v
+	})
+	a.ContentConfirmOpen.Set(true)
+}
+
+// OpenScreenshot opens one screenshot in the OS image viewer.
+func (a *App) OpenScreenshot(name string) {
+	if a.Content == nil || a.ContentSvc == nil {
+		return
+	}
+	id := a.Content.Peek().InstanceID
+	if err := a.ContentSvc.OpenScreenshot(id, name); err != nil {
+		a.Content.Update(func(v ContentState) ContentState { v.Error = err.Error(); return v })
+	}
+}
+
+// RequestRemoveScreenshot asks for confirmation before deleting a screenshot.
+func (a *App) RequestRemoveScreenshot(name string) {
+	if a.Content == nil || a.ContentConfirmOpen == nil {
+		return
+	}
+	a.Content.Update(func(v ContentState) ContentState {
+		v.PendingAction = "remove-screenshot"
+		v.PendingKind = "screenshot"
+		v.PendingName = name
+		v.PendingWorld = ""
+		v.PendingTitle = "Remove screenshot?"
+		v.PendingMessage = "This permanently removes " + name + " from this instance."
 		return v
 	})
 	a.ContentConfirmOpen.Set(true)
