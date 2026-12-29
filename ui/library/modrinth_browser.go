@@ -192,10 +192,19 @@ func unsupportedPackLoader(st appmodel.ModrinthState) bool {
 
 func modrinthDetailBody(a *appmodel.App, st appmodel.ModrinthState) {
 	ui.Column().Style(s.Gap(12), s.Height(s.Fill)).Children(func() {
-		ui.Text(st.SelectedTitle).Style(s.FontSize(17), s.FontWeight(s.Bold), s.MaxLines(2))
-		if st.SelectedSlug != "" {
-			ui.Text(st.SelectedSlug).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-		}
+		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+			if bmp := st.Icons[st.SelectedID]; bmp != nil {
+				ui.Box().Style(s.Width(56), s.Height(56), s.Radius(10), s.Overflow(s.Clip)).Children(func() {
+					ui.Image(func() ui.ImageSource { return bmp }).Fit(ui.Cover).Style(s.Width(s.Fill), s.Height(s.Fill))
+				})
+			}
+			ui.Column().Style(s.Gap(2), s.Grow(1), s.MinWidth(0)).Children(func() {
+				ui.Text(st.SelectedTitle).Style(s.FontSize(17), s.FontWeight(s.Bold), s.MaxLines(2))
+				if st.SelectedSlug != "" {
+					ui.Text(st.SelectedSlug).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				}
+			})
+		})
 		if st.Kind == "modpack" {
 			for _, v := range st.Versions {
 				if v.ID == st.SelectedVersionID && (len(v.GameVersions) > 0 || len(v.Loaders) > 0) {
