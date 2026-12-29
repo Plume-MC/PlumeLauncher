@@ -19,10 +19,11 @@ import (
 // title, switching loader cross-fades the scene and medal, and the
 // footer explains exactly why Create is still disabled.
 var (
-	createPanel  = s.Of(s.Width(680), s.MaxWidth(s.Percent(94)), s.Radius(16), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}))
-	createBanner = s.Of(s.Width(s.Fill), s.Height(188), s.Position(s.Relative), s.Overflow(s.Clip))
-	bannerMetaSt = s.Of(s.Padding(5, 10), s.Radius(12), s.FontSize(13), s.FontWeight(s.Medium), s.Background(theme.BannerScrim), s.TextColor(theme.OnBanner))
-	createClose  = s.Of(s.Position(s.Absolute), s.Top(12), s.Right(12), s.Width(36), s.Height(36), s.Radius(18), s.Align(s.Center), s.Justify(s.Center), s.Background(s.RGBA(23, 16, 22, 0.55)), s.TextColor(theme.OnBanner), primitives.LuxeAnimate,
+	createPanel     = s.Of(s.Width(680), s.MaxWidth(s.Percent(94)), s.Radius(16), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}))
+	createPanelWide = s.Of(s.Width(s.Percent(94)), s.MaxWidth(1120), s.Height(s.Percent(90)), s.Radius(16), s.Overflow(s.Clip), s.Background(theme.Card), s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Color: s.RGBA(0, 0, 0, 0.45)}))
+	createBanner    = s.Of(s.Width(s.Fill), s.Height(188), s.Position(s.Relative), s.Overflow(s.Clip))
+	bannerMetaSt    = s.Of(s.Padding(5, 10), s.Radius(12), s.FontSize(13), s.FontWeight(s.Medium), s.Background(theme.BannerScrim), s.TextColor(theme.OnBanner))
+	createClose     = s.Of(s.Position(s.Absolute), s.Top(12), s.Right(12), s.Width(36), s.Height(36), s.Radius(18), s.Align(s.Center), s.Justify(s.Center), s.Background(s.RGBA(23, 16, 22, 0.55)), s.TextColor(theme.OnBanner), primitives.LuxeAnimate,
 		s.Hover(s.Background(s.RGBA(23, 16, 22, 0.78)), s.Scale(1.04)),
 		s.Pressed(s.Scale(0.94)))
 	createBody  = s.Of(s.Width(s.Fill), s.Padding(18, 22), s.Gap(14))
@@ -41,15 +42,53 @@ var loaders = []struct {
 	{"quilt", "Quilt"},
 }
 
-// CreateDialog is the cover-first Create instance modal.
+// CreateDialog is the New Instance modal: the manual form or, when the
+// Modrinth source is selected, the modpack browser (like Prism Launcher).
 func CreateDialog(a *appmodel.App) {
-	primitives.Modal(a.CreateOpen, createPanel, func() {
-		name := ui.NewSignal("")
+	panel := s.Dynamic(func() s.Attr {
+		if a.Create.Get().Mode == appmodel.CreateModeModrinth {
+			return createPanelWide
+		}
+		return createPanel
+	})
+	primitives.Modal(a.CreateOpen, panel, func() {
+		name := ui.NewSignal(a.Create.Peek().Name)
 		ui.Watch(func() string { return name.Get() }, func(v string, _ string) {
 			a.Create.Update(func(c appmodel.CreateState) appmodel.CreateState { c.Name = v; return c })
 		})
-		ui.Column().Style(s.Width(s.Fill)).Children(func() {
-			createBannerView(a)
+		ui.Watch(func() string { return a.Create.Get().Name }, func(v string, _ string) {
+			if name.Peek() != v {
+				name.Set(v)
+			}
+		})
+		ui.Show(func() bool { return a.Create.Get().Mode != appmodel.CreateModeModrinth }, func() {
+			createManualView(a, name)
+		})
+		ui.Show(func() bool { return a.Create.Get().Mode == appmodel.CreateModeModrinth }, func() {
+			createModrinthView(a, name)
+		})
+	})
+}
+
+// createModeRow switches the New Instance source between the manual form
+// and Modrinth modpacks.
+func createModeRow(a *appmodel.App) {
+	ui.Row().Style(s.Gap(8), s.Padding(8, 22, 0, 22)).Children(func() {
+		primitives.SegmentButton("Manual", func() bool {
+			return a.Create.Get().Mode != appmodel.CreateModeModrinth
+		}, func() { a.SetCreateMode(appmodel.CreateModeManual) })
+		primitives.SegmentButton("Modrinth", func() bool {
+			return a.Create.Get().Mode == appmodel.CreateModeModrinth
+		}, func() { a.SetCreateMode(appmodel.CreateModeModrinth) })
+	})
+}
+
+// createManualView is the original cover-first manual instance form.
+func createManualView(a *appmodel.App, name *ui.Signal[string]) {
+	ui.Column().Style(s.Width(s.Fill)).Children(func() {
+		createModeRow(a)
+		createBannerView(a)
+		ui.Column().Style(createBody).Children(func() {
 			ui.Column().Style(createBody).Children(func() {
 				ui.Column().Style(s.Gap(6)).Children(func() {
 					ui.Text("Name").Style(fieldLabel)
@@ -125,7 +164,48 @@ func CreateDialog(a *appmodel.App) {
 	})
 }
 
+// createModrinthView hosts the modpack browser inside the New Instance
+// dialog: search + filters + results + selected pack detail with the
+// version picker and Install modpack action.
+func createModrinthView(a *appmodel.App, name *ui.Signal[string]) {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Padding(16, 22, 0, 22)).Children(func() {
+			ui.Column().Style(s.Gap(2)).Children(func() {
+				ui.Text("New instance").Style(s.FontSize(22), s.FontWeight(s.Bold))
+				ui.Text("Install a Modrinth modpack as a new instance").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+			})
+			primitives.IconButton("Close", func() {
+				ui.Icon(assets.Icon("x")).Style(s.Width(18), s.Height(18))
+			}).Style(ghostSize).OnClick(func() { a.CloseCreate() })
+		})
+		createModeRow(a)
+		ui.Column().Style(s.Padding(8, 22, 0, 22), s.Gap(6)).Children(func() {
+			ui.Text("Name").Style(fieldLabel)
+			el := primitives.Input(name)
+			el.Element.Style(nameFieldSt, s.Width(s.Fill))
+			el.MaxLength(48)
+			el.Placeholder("Modpack instance name")
+			el.Label("Name")
+		})
+		ui.Column().Style(s.Padding(6, 22, 0, 22), s.Gap(8)).Children(func() {
+			modrinthSearchRow(a)
+			modrinthSortRow(a)
+			modrinthFilterBar(a)
+			modrinthErrorRow(a)
+		})
+		ui.Row().Style(s.Width(s.Fill), s.Grow(1), s.Height(0), s.Gap(16), s.Padding(8, 22, 16, 22), s.Align(s.Start)).Children(func() {
+			ui.Box().Style(s.Grow(1), s.Width(0), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
+				modrinthResultsPane(a)
+			})
+			ui.Box().Style(detailPane).Children(func() {
+				modrinthDetail(a)
+			})
+		})
+	})
+}
+
 // createHint explains why Create is disabled, in plain words.
+
 func createHint(a *appmodel.App) string {
 	st := a.Create.Peek()
 	switch {

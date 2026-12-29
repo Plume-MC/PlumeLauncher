@@ -193,11 +193,12 @@ type instanceView struct {
 }
 
 // InstallModpack installs a Modrinth modpack version as a new instance.
-func (s *ContentService) InstallModpack(ctx context.Context, versionID string, progress content.DownloadProgressFunc) (content.ModpackInstallResult, error) {
+// name, when non-empty, overrides the instance name.
+func (s *ContentService) InstallModpack(ctx context.Context, versionID, name string, progress content.DownloadProgressFunc) (content.ModpackInstallResult, error) {
 	if versionID == "" {
 		return content.ModpackInstallResult{}, NewValidationError("Pick a modpack version first.", "version")
 	}
-	result, err := s.manager().InstallModpack(ctx, versionID, progress)
+	result, err := s.manager().InstallModpack(ctx, versionID, name, progress)
 	if err != nil {
 		if errors.Is(err, context.Canceled) {
 			return content.ModpackInstallResult{}, NewCancelledError("Modpack install cancelled.")

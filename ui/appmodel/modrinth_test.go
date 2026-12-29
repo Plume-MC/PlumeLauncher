@@ -178,3 +178,53 @@ func TestModrinthPageNavigation(t *testing.T) {
 		t.Errorf("clamped page = %d, want 2", got)
 	}
 }
+
+func TestCreateModrinthModeSearchesAndPrefillsName(t *testing.T) {
+	dataRoot := t.TempDir()
+	mgr := instances.NewManager(dataRoot, instances.LauncherDefaults{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/search":
+			if got := r.URL.Query().Get("facets"); !strings.Contains(got, "project_type:modpack") {
+				t.Errorf("facets = %q, want modpack project type", got)
+			}
+			if got := r.URL.Query().Get("facets"); strings.Contains(got, "versions:") {
+				t.Errorf("modpack search in Create must not be filtered by an instance version: %q", got)
+			}
+			w.Write([]byte(`{"hits":[{"project_id":"proj-pack","slug":"demo-pack","title":"Demo Pack","project_type":"modpack","downloads":10}],"total_hits":1}`))
+		case "/project/proj-pack/version":
+			if got := r.URL.Query().Get("game_versions"); got != "" {
+				t.Errorf("game_versions = %q, want empty (any) without filter", got)
+			}
+			w.Write([]byte(`[{"id":"v1","project_id":"proj-pack","version_number":"1.0","game_versions":["1.21.4"],"loaders":["fabric"],"status":"listed","files":[]}]`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	svc := services.NewContentService(dataRoot, mgr)
+	svc.Content.ModrinthClient = content.NewModrinthClientWithBaseURL(srv.URL)
+	svc.Content.ValidateURL = func(string) error { return nil }
+
+	a := NewApp()
+	a.ContentSvc = svc
+	a.OpenCreate()
+	a.SetCreateMode(CreateModeModrinth)
+
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		st := a.Modrinth.Peek()
+		if len(st.Results) == 1 && st.SelectedVersionID == "v1" && !st.Loading {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	st := a.Modrinth.Peek()
+	if !st.ForCreate || st.Kind != "modpack" || len(st.Results) != 1 {
+		t.Fatalf("create modrinth state = %+v", st)
+	}
+	if got := a.Create.Peek().Name; got != "Demo Pack" {
+		t.Errorf("prefilled instance name = %q, want Demo Pack", got)
+	}
+}

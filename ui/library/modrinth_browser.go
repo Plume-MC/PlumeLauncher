@@ -31,7 +31,6 @@ var (
 		{"resourcepack", "Resource packs"},
 		{"shaderpack", "Shader packs"},
 		{"datapack", "Datapacks"},
-		{"modpack", "Modpacks"},
 	}
 	browserSorts = []struct{ id, label string }{
 		{appmodel.ModrinthSortRelevance, "Relevance"},
@@ -67,50 +66,24 @@ func ModrinthBrowserDialog(a *appmodel.App) {
 				}).Style(ghostSize).OnClick(func() { a.CloseModrinthBrowser() })
 			})
 
-			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Padding(8, 20)).Children(func() {
-				q := ui.NewSignal(a.Modrinth.Peek().Query)
-				ui.Watch(func() string { return q.Get() }, func(v string, _ string) { a.SetModrinthQuery(v) })
-				ui.Box().Style(s.Grow(1), s.Width(0), s.MinWidth(0)).Children(func() {
-					el := primitives.Input(q)
-					el.Element.Style(fieldInput)
-					el.Label("Search Modrinth").Placeholder("Search Modrinth")
+			ui.Column().Style(s.Width(s.Fill), s.Gap(6), s.Padding(8, 20)).Children(func() {
+				modrinthSearchRow(a)
+				ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
+					for _, k := range browserKinds {
+						kind := k
+						primitives.SegmentButton(kind.label, func() bool {
+							return a.Modrinth.Get().Kind == kind.id
+						}, func() { a.SetModrinthKind(kind.id) })
+					}
 				})
-				primitives.ButtonContent("Search", primitives.ButtonPrimary, nil).Style(saveSize).OnClick(func() {
-					a.SetModrinthQuery(q.Peek())
-					a.SearchModrinthBrowser()
-				})
-			})
-
-			ui.Row().Style(s.Gap(8), s.Wrap(true), s.Padding(4, 20)).Children(func() {
-				for _, k := range browserKinds {
-					kind := k
-					primitives.SegmentButton(kind.label, func() bool {
-						return a.Modrinth.Get().Kind == kind.id
-					}, func() { a.SetModrinthKind(kind.id) })
-				}
-			})
-			ui.Row().Style(s.Gap(8), s.Wrap(true), s.Padding(4, 20)).Children(func() {
-				for _, sk := range browserSorts {
-					sortID := sk
-					primitives.ToggleChip(sortID.label, func() bool {
-						return a.Modrinth.Get().Sort == sortID.id
-					}, func() { a.SetModrinthSort(sortID.id) })
-				}
-			})
-
-			modrinthFilterBar(a)
-			ui.Show(func() bool { return a.Modrinth.Get().Error != "" }, func() {
-				ui.Text(func() string { return a.Modrinth.Get().Error }).Style(errText, s.Padding(4, 20))
+				modrinthSortRow(a)
+				modrinthFilterBar(a)
+				modrinthErrorRow(a)
 			})
 
 			ui.Row().Style(s.Width(s.Fill), s.Grow(1), s.Height(0), s.Gap(16), s.Padding(8, 20, 16, 20), s.Align(s.Start)).Children(func() {
 				ui.Box().Style(s.Grow(1), s.Width(0), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
-					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(8)).Children(func() {
-						ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.Height(0)).Children(func() {
-							modrinthResults(a)
-						})
-						modrinthPager(a)
-					})
+					modrinthResultsPane(a)
 				})
 				ui.Box().Style(detailPane).Children(func() {
 					modrinthDetail(a)
@@ -120,11 +93,62 @@ func ModrinthBrowserDialog(a *appmodel.App) {
 	})
 }
 
+// modrinthSearchRow is the shared search input + Search button.
+func modrinthSearchRow(a *appmodel.App) {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+		q := ui.NewSignal(a.Modrinth.Peek().Query)
+		ui.Watch(func() string { return q.Get() }, func(v string, _ string) { a.SetModrinthQuery(v) })
+		ui.Watch(func() string { return a.Modrinth.Get().Query }, func(v string, _ string) {
+			if q.Peek() != v {
+				q.Set(v)
+			}
+		})
+		ui.Box().Style(s.Grow(1), s.Width(0), s.MinWidth(0)).Children(func() {
+			el := primitives.Input(q)
+			el.Element.Style(fieldInput)
+			el.Label("Search Modrinth").Placeholder("Search Modrinth")
+			el.OnSubmit(func() { a.SearchModrinthBrowser() })
+		})
+		primitives.ButtonContent("Search", primitives.ButtonPrimary, nil).Style(saveSize).OnClick(func() {
+			a.SetModrinthQuery(q.Peek())
+			a.SearchModrinthBrowser()
+		})
+	})
+}
+
+// modrinthSortRow is the shared sort chip row.
+func modrinthSortRow(a *appmodel.App) {
+	ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
+		for _, sk := range browserSorts {
+			sortID := sk
+			primitives.ToggleChip(sortID.label, func() bool {
+				return a.Modrinth.Get().Sort == sortID.id
+			}, func() { a.SetModrinthSort(sortID.id) })
+		}
+	})
+}
+
+func modrinthErrorRow(a *appmodel.App) {
+	ui.Show(func() bool { return a.Modrinth.Get().Error != "" }, func() {
+		ui.Text(func() string { return a.Modrinth.Get().Error }).Style(errText)
+	})
+}
+
+// modrinthResultsPane is the scrollable results list plus its pager.
+func modrinthResultsPane(a *appmodel.App) {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(8)).Children(func() {
+		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.Height(0)).Children(func() {
+			modrinthResults(a)
+		})
+		modrinthPager(a)
+	})
+}
+
 // modrinthFilterBar renders the Minecraft version + loader filters. The
 // loader filter only applies to mods and modpacks (Modrinth tags shaders
 // by renderer, and resource packs/datapacks carry no loader tag).
 func modrinthFilterBar(a *appmodel.App) {
-	ui.Row().Style(s.Gap(8), s.Wrap(true), s.Align(s.Center), s.Padding(4, 20)).Children(func() {
+	ui.Row().Style(s.Gap(8), s.Wrap(true), s.Align(s.Center)).Children(func() {
 		ui.Text("Filter").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 
 		vSig := ui.NewSignal(a.Modrinth.Peek().FilterVersion)

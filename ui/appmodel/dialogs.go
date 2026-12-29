@@ -12,9 +12,16 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// Create source modes for the New Instance dialog.
+const (
+	CreateModeManual   = "manual"
+	CreateModeModrinth = "modrinth"
+)
+
 // CreateState is the Create instance dialog state (Fase 6).
 type CreateState struct {
 	Open            bool
+	Mode            string
 	Name            string
 	Loader          string
 	Version         string
@@ -91,8 +98,8 @@ func (a *App) InitDialogs() {
 	a.DetailOpen = ui.NewSignal(false)
 	a.DeleteOpen = ui.NewSignal(false)
 	a.DiscardOpen = ui.NewSignal(false)
-	a.Create = ui.NewSignalFunc(CreateState{Loader: "vanilla"}, func(x, y CreateState) bool {
-		return x.Open == y.Open && x.Name == y.Name && x.Loader == y.Loader && x.Version == y.Version &&
+	a.Create = ui.NewSignalFunc(CreateState{Loader: "vanilla", Mode: CreateModeManual}, func(x, y CreateState) bool {
+		return x.Open == y.Open && x.Mode == y.Mode && x.Name == y.Name && x.Loader == y.Loader && x.Version == y.Version &&
 			x.LoaderVersion == y.LoaderVersion && x.LoadingVersions == y.LoadingVersions && x.LoadingLoaders == y.LoadingLoaders &&
 			x.Error == y.Error && x.Creating == y.Creating && slices.Equal(x.Versions, y.Versions) && slices.Equal(x.LoaderVersions, y.LoaderVersions)
 	})
@@ -119,9 +126,25 @@ func (a *App) post(fn func()) {
 // OpenCreate resets the form and loads the Minecraft versions for the
 // current loader.
 func (a *App) OpenCreate() {
-	a.Create.Set(CreateState{Open: true, Loader: "vanilla"})
+	a.Create.Set(CreateState{Open: true, Loader: "vanilla", Mode: CreateModeManual})
 	a.CreateOpen.Set(true)
 	a.loadCreateVersions()
+}
+
+// SetCreateMode switches the New Instance dialog between the manual form
+// and the Modrinth modpack browser, which starts its own search.
+func (a *App) SetCreateMode(mode string) {
+	if a.Create == nil || (mode != CreateModeManual && mode != CreateModeModrinth) {
+		return
+	}
+	a.Create.Update(func(c CreateState) CreateState {
+		c.Mode = mode
+		c.Error = ""
+		return c
+	})
+	if mode == CreateModeModrinth {
+		a.OpenModrinthModpacksForCreate()
+	}
 }
 
 // CloseCreate hides the dialog.

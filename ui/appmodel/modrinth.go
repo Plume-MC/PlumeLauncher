@@ -4,6 +4,7 @@ import (
 	"context"
 	"reflect"
 	"slices"
+	"strings"
 
 	"plumelauncher/internal/content"
 
@@ -22,9 +23,13 @@ const (
 // ModrinthState is the Modrinth browser dialog state for one instance.
 type ModrinthState struct {
 	InstanceID string
-	Kind       string
-	Query      string
-	Sort       string
+	// ForCreate marks the modpack picker hosted by the New Instance dialog:
+	// no instance context, and installing creates a new instance named by
+	// the Create dialog.
+	ForCreate bool
+	Kind      string
+	Query     string
+	Sort      string
 	// FilterVersion and FilterLoader narrow the search and version list.
 	// Empty means "any"; instance browsers default to the instance's
 	// Minecraft version and loader.
@@ -61,7 +66,7 @@ type ModrinthState struct {
 }
 
 func modrinthStatesEqual(x, y ModrinthState) bool {
-	return x.InstanceID == y.InstanceID && x.Kind == y.Kind && x.Query == y.Query &&
+	return x.InstanceID == y.InstanceID && x.ForCreate == y.ForCreate && x.Kind == y.Kind && x.Query == y.Query &&
 		x.Sort == y.Sort && x.FilterVersion == y.FilterVersion && x.FilterLoader == y.FilterLoader &&
 		slices.Equal(x.VersionOptions, y.VersionOptions) &&
 		x.Page == y.Page && x.Total == y.Total &&
@@ -177,6 +182,26 @@ func (a *App) SetModrinthFilter(version, loader string) {
 	a.SearchModrinthBrowser()
 }
 
+// OpenModrinthModpacksForCreate prepares the Modrinth modpack browser
+// embedded in the New Instance dialog (no instance context, no version or
+// loader filter until the user picks one).
+func (a *App) OpenModrinthModpacksForCreate() {
+	if a.Modrinth == nil || a.ContentSvc == nil {
+		return
+	}
+	state := ModrinthState{
+		Kind:       "modpack",
+		Sort:       ModrinthSortRelevance,
+		Page:       1,
+		ForCreate:  true,
+		InstanceID: "",
+	}
+	state.VersionOptions = a.Modrinth.Peek().VersionOptions
+	a.Modrinth.Set(state)
+	a.loadModrinthVersionOptions()
+	a.SearchModrinthBrowser()
+}
+
 // CloseModrinthBrowser hides the browser dialog.
 func (a *App) CloseModrinthBrowser() {
 	if a.ModrinthOpen != nil {
@@ -201,7 +226,6 @@ func (a *App) SetModrinthKind(kind string) {
 		s.Kind = kind
 		s.Page = 1
 		s.Total = 0
-		s.Query = s.Query
 		s.SelectedID = ""
 		s.Versions = nil
 		s.SelectedVersionID = ""
@@ -339,6 +363,12 @@ func (a *App) SelectModrinthProject(projectID string) {
 	if hit == nil {
 		return
 	}
+	if st.ForCreate && a.Create != nil {
+		cur := a.Create.Peek()
+		if strings.TrimSpace(cur.Name) == "" || cur.Name == st.SelectedTitle {
+			a.Create.Update(func(c CreateState) CreateState { c.Name = hit.Title; return c })
+		}
+	}
 	a.Modrinth.Update(func(s ModrinthState) ModrinthState {
 		s.SelectedID = hit.ProjectID
 		s.SelectedSlug = hit.Slug
@@ -415,7 +445,7 @@ func (a *App) InstallSelectedModrinth() {
 		return
 	}
 	st := a.Modrinth.Peek()
-	if st.Installing || st.SelectedVersionID == "" || st.InstanceID == "" {
+	if st.Installing || st.SelectedVersionID == "" || (st.InstanceID == "" && !st.ForCreate) {
 		return
 	}
 	if st.Kind == "datapack" && st.World == "" {
@@ -502,6 +532,11 @@ func (a *App) installSelectedModpack(st ModrinthState) {
 	ctx, cancel := context.WithCancel(context.Background())
 	a.contentCancel = cancel
 
+	name := ""
+	if st.ForCreate && a.Create != nil {
+		name = strings.TrimSpace(a.Create.Peek().Name)
+	}
+
 	progress := func(done, total int64) {
 		a.post(func() {
 			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
@@ -512,7 +547,7 @@ func (a *App) installSelectedModpack(st ModrinthState) {
 		})
 	}
 	go func() {
-		result, err := svc.InstallModpack(ctx, versionID, progress)
+		result, err := svc.InstallModpack(ctx, versionID, name, progress)
 		cancel()
 		a.post(func() {
 			a.contentCancel = nil
@@ -530,6 +565,9 @@ func (a *App) installSelectedModpack(st ModrinthState) {
 				return
 			}
 			a.CloseModrinthBrowser()
+			if st.ForCreate && a.CreateOpen != nil {
+				a.CloseCreate()
+			}
 			if a.Home == nil {
 				return
 			}

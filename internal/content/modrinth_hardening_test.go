@@ -70,7 +70,7 @@ func TestInstallModpackRejectsTraversalOverride(t *testing.T) {
 	mgr.ModrinthClient = client
 	mgr.ValidateURL = func(string) error { return nil }
 
-	_, err := mgr.InstallModpack(context.Background(), "packevil", nil)
+	_, err := mgr.InstallModpack(context.Background(), "packevil", "", nil)
 	if !errors.Is(err, ErrValidation) {
 		t.Fatalf("err = %v, want ErrValidation", err)
 	}

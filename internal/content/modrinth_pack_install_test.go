@@ -64,7 +64,7 @@ func TestInstallModpackCreatesInstanceWithFilesAndOverrides(t *testing.T) {
 	mgr.ModrinthClient = client
 	mgr.ValidateURL = func(string) error { return nil }
 
-	result, err := mgr.InstallModpack(context.Background(), "packv1", nil)
+	result, err := mgr.InstallModpack(context.Background(), "packv1", "", nil)
 	if err != nil {
 		t.Fatalf("InstallModpack: %v", err)
 	}
@@ -115,12 +115,40 @@ func TestInstallModpackRejectsUnsupportedLoaderWithoutInstance(t *testing.T) {
 	mgr.ModrinthClient = client
 	mgr.ValidateURL = func(string) error { return nil }
 
-	_, err := mgr.InstallModpack(context.Background(), "packforge", nil)
+	_, err := mgr.InstallModpack(context.Background(), "packforge", "", nil)
 	if !errors.Is(err, ErrValidation) {
 		t.Fatalf("err = %v, want ErrValidation (unsupported loader)", err)
 	}
 	after, _ := mgr.Instances.List()
 	if len(after) != len(before) {
 		t.Fatalf("instances before=%d after=%d, want unchanged", len(before), len(after))
+	}
+}
+func TestInstallModpackUsesNameOverride(t *testing.T) {
+	mgr, _, _ := fixtureManager(t)
+	var packBytes []byte
+	client, _ := newStubModrinthClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/version/packnamed":
+			packBytes = buildPackZip(t, r.Host, "fabric-loader")
+			sha512want, sha1want := hashHexes(packBytes)
+			w.Write([]byte(`{"id":"packnamed","project_id":"pack-proj","version_number":"1.0","game_versions":["1.21.4"],"loaders":["fabric"],"status":"listed","files":[{"url":"http://` + r.Host + `/files/pack.mrpack","filename":"pack.mrpack","primary":true,"size":` + itoa(len(packBytes)) + `,"hashes":{"sha1":"` + sha1want + `","sha512":"` + sha512want + `"}}],"dependencies":[]}`))
+		case "/files/pack.mrpack":
+			w.Write(packBytes)
+		case "/packfiles/a.jar":
+			w.Write([]byte("a-bytes"))
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	mgr.ModrinthClient = client
+	mgr.ValidateURL = func(string) error { return nil }
+
+	result, err := mgr.InstallModpack(context.Background(), "packnamed", "Custom Name", nil)
+	if err != nil {
+		t.Fatalf("InstallModpack: %v", err)
+	}
+	if result.InstanceName != "Custom Name" {
+		t.Fatalf("instance name = %q, want Custom Name", result.InstanceName)
 	}
 }

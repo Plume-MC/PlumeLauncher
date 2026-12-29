@@ -123,7 +123,7 @@ func TestInstallModpackCancelledMapsCode(t *testing.T) {
 	svc, _, _ := newContentServiceFixture(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := svc.InstallModpack(ctx, "packv1", nil)
+	_, err := svc.InstallModpack(ctx, "packv1", "", nil)
 	var serr *services.ServiceError
 	if !errors.As(err, &serr) || serr.Code != services.ErrCodeCancelled {
 		t.Fatalf("err = %v, want CANCELLED ServiceError", err)

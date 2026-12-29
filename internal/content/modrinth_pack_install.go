@@ -39,8 +39,9 @@ func modpackKindForPath(p string) (kind, world string) {
 
 // InstallModpack installs a Modrinth modpack version as a new instance:
 // create the instance, download its client files, then apply overrides.
-// On any failure the half-created instance is removed again.
-func (m *Manager) InstallModpack(ctx context.Context, versionID string, progress DownloadProgressFunc) (ModpackInstallResult, error) {
+// nameOverride, when non-empty, names the new instance instead of the
+// pack's own name. On any failure the half-created instance is removed.
+func (m *Manager) InstallModpack(ctx context.Context, versionID, nameOverride string, progress DownloadProgressFunc) (ModpackInstallResult, error) {
 	version, err := m.modrinth().GetVersion(ctx, versionID)
 	if err != nil {
 		return ModpackInstallResult{}, err
@@ -86,7 +87,10 @@ func (m *Manager) InstallModpack(ctx context.Context, versionID string, progress
 		return ModpackInstallResult{}, fmt.Errorf("%w: modpack loader %s is not supported yet", ErrValidation, loaderKey)
 	}
 
-	packName := idx.Name
+	packName := strings.TrimSpace(nameOverride)
+	if packName == "" {
+		packName = idx.Name
+	}
 	if packName == "" {
 		if project, err := m.modrinth().GetProject(ctx, version.ProjectID); err == nil && project.Title != "" {
 			packName = project.Title
