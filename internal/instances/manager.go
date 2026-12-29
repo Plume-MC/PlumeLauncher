@@ -166,6 +166,21 @@ func (m *Manager) UpdateSettings(id string, settings Settings) error {
 	return m.save(inst)
 }
 
+// UpdateLoaderVersion persists a loader version change (e.g. after a
+// launch-time fallback upgraded a pinned loader that could not run on
+// the selected Java).
+func (m *Manager) UpdateLoaderVersion(id, loaderVersion string) error {
+	inst, err := m.load(id)
+	if err != nil {
+		return err
+	}
+
+	inst.LoaderVersion = loaderVersion
+	inst.UpdatedAt = time.Now()
+
+	return m.save(inst)
+}
+
 func (m *Manager) save(inst *Instance) error {
 	dir, err := m.findDir(inst.ID)
 	if err != nil {

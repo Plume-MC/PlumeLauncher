@@ -220,3 +220,79 @@ func TestLoaderMetadataRejectsUnsupportedLoader(t *testing.T) {
 		t.Fatal("expected unsupported loader error")
 	}
 }
+
+func TestLoaderSupportsJavaByBundledASM(t *testing.T) {
+	withASM := func(asm string) loaderMetadata {
+		return loaderMetadata{LauncherMeta: loaderLauncherMeta{Libraries: map[string][]loaderLibrary{
+			"common": {{Name: "org.ow2.asm:asm:" + asm}},
+		}}}
+	}
+	cases := []struct {
+		asm       string
+		javaMajor int
+		want      bool
+	}{
+		{"9.4", 20, true},
+		{"9.4", 21, false},
+		{"9.6", 17, true},
+		{"9.6", 21, true},
+		{"9.6", 22, true},
+		{"9.6", 25, false},
+		{"9.7.1", 25, false},
+		{"9.8", 25, true},
+		{"9.8", 26, false},
+		{"9.9", 25, true},
+		{"9.10.1", 25, true},
+		{"9.11", 25, true},
+		{"9.12", 99, true},
+	}
+	for _, tc := range cases {
+		if got := loaderSupportsJava(withASM(tc.asm), tc.javaMajor); got != tc.want {
+			t.Errorf("ASM %s on Java %d: supports = %v, want %v", tc.asm, tc.javaMajor, got, tc.want)
+		}
+	}
+	if !loaderSupportsJava(loaderMetadata{}, 99) {
+		t.Error("loader without ASM metadata must support any Java")
+	}
+}
+
+func TestResolveFabricForJavaUpgradesPinnedLoader(t *testing.T) {
+	dir := t.TempDir()
+	old := loaderMetadata{
+		Loader: loaderArtifact{Version: "0.15.11", Maven: "net.fabricmc:fabric-loader:0.15.11", Stable: false},
+		LauncherMeta: loaderLauncherMeta{
+			Libraries: map[string][]loaderLibrary{"common": {{Name: "org.ow2.asm:asm:9.6", URL: "https://maven.fabricmc.net/"}}},
+			MainClass: loaderMainClass{Client: "net.fabricmc.loader.impl.launch.knot.KnotClient"},
+		},
+	}
+	newer := loaderMetadata{
+		Loader: loaderArtifact{Version: "0.20.1", Maven: "net.fabricmc:fabric-loader:0.20.1", Stable: true},
+		LauncherMeta: loaderLauncherMeta{
+			Libraries: map[string][]loaderLibrary{"common": {{Name: "org.ow2.asm:asm:9.10.1", URL: "https://maven.fabricmc.net/"}}},
+			MainClass: loaderMainClass{Client: "net.fabricmc.loader.impl.launch.knot.KnotClient"},
+		},
+	}
+	data, err := json.Marshal([]loaderMetadata{old, newer})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "fabric-1.20.4.json"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	client := NewClient(dir)
+	client.cacheDir = dir
+	detail, err := client.ResolveFabricForJava(t.Context(), "1.20.4", "0.15.11", 25)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if detail.ID != "fabric-loader-0.20.1-1.20.4" {
+		t.Fatalf("Java 25 over pinned 0.15.11 resolved ID = %q, want fabric-loader-0.20.1-1.20.4", detail.ID)
+	}
+	detail, err = client.ResolveFabricForJava(t.Context(), "1.20.4", "0.15.11", 17)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if detail.ID != "fabric-loader-0.15.11-1.20.4" {
+		t.Fatalf("Java 17 over pinned 0.15.11 resolved ID = %q, want fabric-loader-0.15.11-1.20.4", detail.ID)
+	}
+}
