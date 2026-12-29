@@ -13,6 +13,10 @@ import (
 // ImportPlumeArchive validates a Plume archive end to end, extracts it to
 // staging, and commits a new instance; any failure removes the instance.
 func (m *Manager) ImportPlumeArchive(ctx context.Context, sourcePath, nameOverride string, progress DownloadProgressFunc) (ImportResult, error) {
+	return m.importPlumeArchive(ctx, sourcePath, nameOverride, true, progress)
+}
+
+func (m *Manager) importPlumeArchive(ctx context.Context, sourcePath, nameOverride string, includeWorlds bool, progress DownloadProgressFunc) (ImportResult, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -104,12 +108,19 @@ func (m *Manager) ImportPlumeArchive(ctx context.Context, sourcePath, nameOverri
 	if err != nil {
 		return ImportResult{}, err
 	}
-	var total int64
+	selected := make([]PlumeArchiveFile, 0, len(manifest.Files))
 	for _, f := range manifest.Files {
+		if !includeWorlds && (f.Role == "world" || f.Role == "datapack") {
+			continue
+		}
+		selected = append(selected, f)
+	}
+	var total int64
+	for _, f := range selected {
 		total += f.Size
 	}
 	var done int64
-	for _, f := range manifest.Files {
+	for _, f := range selected {
 		if err := ctx.Err(); err != nil {
 			return ImportResult{}, err
 		}

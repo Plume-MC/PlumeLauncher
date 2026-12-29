@@ -65,6 +65,19 @@ func (m *Manager) exportPrism(ctx context.Context, instanceID string, opts Expor
 	if inst.Settings.MaxRamMB != nil && *inst.Settings.MaxRamMB > 0 {
 		fmt.Fprintf(&cfg, "MaxMemAlloc=%d\n", *inst.Settings.MaxRamMB)
 	}
+	if inst.Settings.ResolutionW != nil && *inst.Settings.ResolutionW > 0 && inst.Settings.ResolutionH != nil && *inst.Settings.ResolutionH > 0 {
+		fmt.Fprintf(&cfg, "PlumeResolutionW=%d\nPlumeResolutionH=%d\n", *inst.Settings.ResolutionW, *inst.Settings.ResolutionH)
+	}
+	for key, v := range map[string]*string{
+		"PlumeJvmArgs": inst.Settings.JVMArgs, "PlumeWindowMode": inst.Settings.WindowMode, "PlumeGpuPreference": inst.Settings.GPUPreference,
+	} {
+		if v != nil {
+			clean := strings.TrimSpace(*v)
+			if clean != "" && !strings.ContainsAny(clean, "\r\n") {
+				fmt.Fprintf(&cfg, "%s=%s\n", key, clean)
+			}
+		}
+	}
 
 	var done int64
 	err = writeZipAtomic(ctx, opts.DestinationPath, func(ctx context.Context, zw *zip.Writer) error {

@@ -309,7 +309,7 @@ func (m *Manager) ImportInstance(ctx context.Context, sourcePath string, opts Im
 	}
 	switch preview.Format {
 	case ExportFormatPlume:
-		return m.ImportPlumeArchive(ctx, sourcePath, opts.Name, progress)
+		return m.importPlumeArchive(ctx, sourcePath, opts.Name, opts.IncludeWorlds, progress)
 	case ExportFormatMRPack:
 		return m.ImportMRPack(ctx, sourcePath, opts.Name, progress)
 	case ExportFormatPrism:

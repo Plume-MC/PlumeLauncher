@@ -26,6 +26,11 @@ type prismInstance struct {
 	Name          string
 	MinRamMB      *int
 	MaxRamMB      *int
+	ResolutionW   *int
+	ResolutionH   *int
+	JVMArgs       *string
+	WindowMode    *string
+	GPUPreference *string
 }
 
 func parseInstanceCfg(r io.Reader) (map[string]string, error) {
@@ -88,10 +93,23 @@ func resolvePrismInstance(cfg map[string]string, pack *prismPack) (prismInstance
 	if out.Name == "" || strings.ContainsAny(out.Name, "/\\") || strings.ContainsRune(out.Name, 0) {
 		out.Name = "Imported Instance"
 	}
-	for key, target := range map[string]**int{"MinMemAlloc": &out.MinRamMB, "MaxMemAlloc": &out.MaxRamMB} {
+	for key, target := range map[string]**int{
+		"MinMemAlloc": &out.MinRamMB, "MaxMemAlloc": &out.MaxRamMB,
+		"PlumeResolutionW": &out.ResolutionW, "PlumeResolutionH": &out.ResolutionH,
+	} {
 		if raw := cfg[key]; raw != "" {
 			if n, err := strconv.Atoi(raw); err == nil && n > 0 {
 				v := n
+				*target = &v
+			}
+		}
+	}
+	for key, target := range map[string]**string{
+		"PlumeJvmArgs": &out.JVMArgs, "PlumeWindowMode": &out.WindowMode, "PlumeGpuPreference": &out.GPUPreference,
+	} {
+		if raw := cfg[key]; raw != "" {
+			v := strings.TrimSpace(raw)
+			if v != "" && !strings.ContainsAny(v, "\r\n") {
 				*target = &v
 			}
 		}
@@ -306,8 +324,13 @@ func (m *Manager) ImportPrism(ctx context.Context, sourcePath, nameOverride stri
 			_ = m.Instances.Delete(inst.ID)
 		}
 	}()
-	if resolved.MinRamMB != nil || resolved.MaxRamMB != nil {
-		if err := m.Instances.UpdateSettings(inst.ID, instances.Settings{MinRamMB: resolved.MinRamMB, MaxRamMB: resolved.MaxRamMB}); err != nil {
+	if resolved.MinRamMB != nil || resolved.MaxRamMB != nil || resolved.ResolutionW != nil ||
+		resolved.ResolutionH != nil || resolved.JVMArgs != nil || resolved.WindowMode != nil || resolved.GPUPreference != nil {
+		if err := m.Instances.UpdateSettings(inst.ID, instances.Settings{
+			MinRamMB: resolved.MinRamMB, MaxRamMB: resolved.MaxRamMB,
+			ResolutionW: resolved.ResolutionW, ResolutionH: resolved.ResolutionH,
+			JVMArgs: resolved.JVMArgs, WindowMode: resolved.WindowMode, GPUPreference: resolved.GPUPreference,
+		}); err != nil {
 			return ImportResult{}, err
 		}
 	}
