@@ -138,8 +138,8 @@ func TestLoaderVersionFromDetailIDForForgeAndNeoForge(t *testing.T) {
 		t.Errorf("forge = %q, want 47.4.32", got)
 	}
 	neoLegacy := &instances.Instance{Loader: instances.LoaderNeoForge, MCVersion: "1.20.1"}
-	if got := loaderVersionFromDetailID("1.20.1-forge-47.1.106", neoLegacy); got != "47.1.106" {
-		t.Errorf("neoforge legacy = %q, want 47.1.106", got)
+	if got := loaderVersionFromDetailID("1.20.1-forge-47.1.106", neoLegacy); got != "1.20.1-47.1.106" {
+		t.Errorf("neoforge legacy = %q, want 1.20.1-47.1.106", got)
 	}
 	neo := &instances.Instance{Loader: instances.LoaderNeoForge, MCVersion: "1.21.1"}
 	if got := loaderVersionFromDetailID("neoforge-21.1.269", neo); got != "21.1.269" {

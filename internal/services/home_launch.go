@@ -40,10 +40,13 @@ func loaderVersionFromDetailID(detailID string, inst *instances.Instance) string
 			if strings.HasPrefix(detailID, "neoforge-") {
 				return strings.TrimPrefix(detailID, "neoforge-")
 			}
-			for _, marker := range []string{"-neoforge-", "-forge-"} {
-				if idx := strings.Index(detailID, marker); idx >= 0 {
-					return detailID[idx+len(marker):]
-				}
+			// Legacy NeoForge 1.20.1 installer keeps the Forge id shape and
+			// expects its loader version prefixed with the game version.
+			if idx := strings.Index(detailID, "-forge-"); idx >= 0 {
+				return inst.MCVersion + "-" + detailID[idx+len("-forge-"):]
+			}
+			if idx := strings.Index(detailID, "-neoforge-"); idx >= 0 {
+				return detailID[idx+len("-neoforge-"):]
 			}
 			return ""
 		}
