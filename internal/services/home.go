@@ -46,7 +46,13 @@ func (s *HomeService) SupportedVersions(loader string) ([]string, error) {
 		return versions, nil
 	}
 	if loader == "forge" || loader == "neoforge" {
-		versions, err := client.ForgeGameVersions(context.Background())
+		var versions []string
+		var err error
+		if loader == "neoforge" {
+			versions, err = client.NeoForgeGameVersions(context.Background())
+		} else {
+			versions, err = client.ForgeGameVersions(context.Background())
+		}
 		if err != nil {
 			return nil, NewUpstreamError("Unable to load version details. Check your connection and try again.")
 		}
@@ -64,8 +70,15 @@ func (s *HomeService) SupportedVersions(loader string) ([]string, error) {
 
 // LoaderVersions returns versions of the selected Fabric or Quilt loader.
 func (s *HomeService) LoaderVersions(loader, gameVersion string) ([]string, error) {
-	if loader == "forge" {
-		versions, err := metadata.NewClient(s.DataRoot).ForgeLoaderVersions(context.Background(), gameVersion)
+	if loader == "forge" || loader == "neoforge" {
+		client := metadata.NewClient(s.DataRoot)
+		var versions []string
+		var err error
+		if loader == "neoforge" {
+			versions, err = client.NeoForgeLoaderVersions(context.Background(), gameVersion)
+		} else {
+			versions, err = client.ForgeLoaderVersions(context.Background(), gameVersion)
+		}
 		if err != nil {
 			return nil, NewUpstreamError("Unable to load loader versions. Check your connection and try again.")
 		}
@@ -152,6 +165,8 @@ func (s *HomeService) resolveInstanceDetailForJava(ctx context.Context, inst *in
 		detail, err = client.ResolveLegacyFabricForJava(ctx, inst.MCVersion, inst.LoaderVersion, javaMajor)
 	case instances.LoaderForge:
 		detail, err = client.ResolveForge(ctx, inst.MCVersion, inst.LoaderVersion)
+	case instances.LoaderNeoForge:
+		detail, err = client.ResolveNeoForge(ctx, inst.MCVersion, inst.LoaderVersion)
 	default:
 		detail, err = client.ResolveVersionChain(ctx, inst.MCVersion)
 	}
