@@ -179,3 +179,49 @@ func TestPackInstallCardShowsProgressAndCancel(t *testing.T) {
 		t.Errorf("untracked reads: %v", u)
 	}
 }
+
+func TestImportCardShowsBackgroundProgressAndCancel(t *testing.T) {
+	a := appmodel.NewApp()
+	a.SetActivity(func(v *appmodel.Activity) { v.PanelOpen = true; v.Tab = 1 })
+	a.ImportJob.Set(appmodel.ImportJobState{Active: true, SourceName: "big.mrpack", InstanceName: "Big Pack", Done: 25 << 20, Total: 100 << 20})
+	a.ImportOpen.Set(true)
+	tt := ui.NewTester(func() { View(a) }, 500, 440)
+	tt.Frame()
+	for _, want := range []string{"Importing instance", "big.mrpack → Big Pack", "25.0 MB / 100.0 MB", "Cancel import"} {
+		if !tt.HasText(want) {
+			t.Fatalf("activity missing %q, texts=%q", want, tt.Texts())
+		}
+	}
+	// Closing the modal leaves the Activity card intact.
+	a.CloseImport()
+	tt.Frame()
+	if !tt.HasText("Importing instance") {
+		t.Fatalf("background import card vanished after modal close, texts=%q", tt.Texts())
+	}
+	if err := tt.Click("Cancel import"); err != nil {
+		t.Fatalf("click cancel import: %v", err)
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}
+
+func TestImportCardShowsErrorWithDismiss(t *testing.T) {
+	a := appmodel.NewApp()
+	a.SetActivity(func(v *appmodel.Activity) { v.PanelOpen = true; v.Tab = 1 })
+	a.ImportJob.Set(appmodel.ImportJobState{Active: false, SourceName: "bad.mrpack", InstanceName: "Bad", Error: "This source cannot be imported"})
+	tt := ui.NewTester(func() { View(a) }, 500, 440)
+	tt.Frame()
+	for _, want := range []string{"Import failed", "bad.mrpack → Bad", "This source cannot be imported", "Dismiss import error"} {
+		if !tt.HasText(want) {
+			t.Fatalf("activity missing %q, texts=%q", want, tt.Texts())
+		}
+	}
+	if err := tt.Click("Dismiss import error"); err != nil {
+		t.Fatalf("dismiss: %v", err)
+	}
+	tt.Frame()
+	if a.ImportJob.Peek().Error != "" {
+		t.Fatal("dismiss did not clear error")
+	}
+}

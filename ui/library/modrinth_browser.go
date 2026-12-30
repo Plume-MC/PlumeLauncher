@@ -307,7 +307,7 @@ func modrinthResultsSignature(st appmodel.ModrinthState) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "loading:%v|page:%d|total:%d|sel:%s;", st.Loading, st.Page, st.Total, st.SelectedID)
 	for _, hit := range st.Results {
-		fmt.Fprintf(&b, "%s|%v|%d;", hit.ProjectID, hit.Installed, len(st.Icons))
+		fmt.Fprintf(&b, "%s|%v|%s|%d;", hit.ProjectID, hit.Installed, hit.InstalledVersionID, len(st.Icons))
 	}
 	return b.String()
 }
@@ -324,9 +324,16 @@ func modrinthDetail(a *appmodel.App) {
 }
 
 func modrinthDetailSignature(st appmodel.ModrinthState) string {
-	return fmt.Sprintf("%s|%s|%d|%d|%v|%d/%d|%s|%d|%v",
+	installedVersionID := ""
+	for _, hit := range st.Results {
+		if hit.ProjectID == st.SelectedID {
+			installedVersionID = hit.InstalledVersionID
+			break
+		}
+	}
+	return fmt.Sprintf("%s|%s|%d|%d|%v|%d/%d|%s|%d|%v|inst:%s",
 		st.SelectedID, st.SelectedVersionID, len(st.Versions), len(st.Dependencies),
-		st.Installing, st.ProgressDone, st.ProgressTotal, st.World, len(st.Worlds), st.LoadingVersions)
+		st.Installing, st.ProgressDone, st.ProgressTotal, st.World, len(st.Worlds), st.LoadingVersions, installedVersionID)
 }
 
 func unsupportedPackLoader(st appmodel.ModrinthState) bool {
@@ -377,7 +384,7 @@ func modrinthDetailBody(a *appmodel.App, st appmodel.ModrinthState) {
 		if st.Kind == "datapack" {
 			ui.Text("World").Style(fieldLabel)
 			if len(st.Worlds) == 0 {
-				ui.Text("No worlds in this instance yet.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+				ui.Text("No worlds in this instance yet. Create a world in Minecraft or import one from Content → Worlds first.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 			} else {
 				ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
 					for _, w := range st.Worlds {
@@ -387,6 +394,7 @@ func modrinthDetailBody(a *appmodel.App, st appmodel.ModrinthState) {
 						}, func() { a.SetModrinthWorld(world.Name) })
 					}
 				})
+				ui.Text("Installs only into the selected world; switching world changes the Installed status.").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 			}
 		}
 

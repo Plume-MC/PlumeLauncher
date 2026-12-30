@@ -10,6 +10,9 @@ func (a *App) HasBusyWork() bool {
 	if a.Content != nil && a.Content.Peek().Busy {
 		return true
 	}
+	if a.transferBusy || (a.ImportJob != nil && a.ImportJob.Peek().Active) {
+		return true
+	}
 	if a.Home != nil && a.Home.Registry != nil && a.Home.Registry.HasActive() {
 		return true
 	}

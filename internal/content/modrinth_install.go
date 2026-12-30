@@ -70,6 +70,9 @@ func (m *Manager) InstallModrinthVersion(ctx context.Context, instanceID string,
 	}
 
 	previous, hadPrevious := m.FindInstalledByProject(instanceID, version.ProjectID)
+	if req.Kind == string(KindDatapack) {
+		previous, hadPrevious = m.FindInstalledByProjectInWorld(instanceID, version.ProjectID, req.World)
+	}
 
 	// World projects install as a folder via the validated importer.
 	if projectType == "world" {

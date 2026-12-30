@@ -95,6 +95,8 @@ func DetailSheet(a *appmodel.App) {
 	DiscardDialog(a)
 	ContentConfirmDialog(a)
 	ModrinthBrowserDialog(a)
+	ExportDialog(a)
+	ScreenshotPreviewDialog(a)
 }
 
 // settingsSections is the Settings tab body: identity plus the
@@ -590,6 +592,10 @@ func draftSelect(a *appmodel.App, key string, choices []string, label func(strin
 func detailFoot(a *appmodel.App) {
 	ui.Row().Style(studioFoot).Children(func() {
 		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+			primitives.ButtonContent("Export", primitives.ButtonSoft, func() {
+				ui.Icon(assets.Icon("download")).Style(s.Width(15), s.Height(15))
+				ui.Text("Export")
+			}).Style(ghostSize).OnClick(func() { a.OpenExport() })
 			primitives.ButtonContent("Open folder", primitives.ButtonSoft, func() {
 				ui.Icon(assets.Icon("folder-open")).Style(s.Width(15), s.Height(15))
 				ui.Text("Open folder")

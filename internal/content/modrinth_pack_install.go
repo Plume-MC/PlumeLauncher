@@ -16,6 +16,10 @@ type ModpackInstallResult struct {
 	InstanceName string
 }
 
+func unsupportedLoaderError(loader string) error {
+	return fmt.Errorf("%w: %w: %s", ErrValidation, ErrUnsupportedLoader, loader)
+}
+
 func modpackKindForPath(p string) (kind, world string) {
 	parts := strings.Split(p, "/")
 	if len(parts) == 0 {
@@ -64,8 +68,6 @@ func (m *Manager) InstallModpack(ctx context.Context, versionID, nameOverride st
 	packPath := filepath.Join(cacheDir, version.ID+".mrpack")
 	defer os.Remove(packPath)
 
-	var included []ModpackFile
-	var grandTotal int64 = file.Size
 	// First pass needs the index, so download the pack before totals are
 	// exact; progress during the pack download reports the pack share.
 	if _, err := m.modrinth().DownloadToFile(ctx, file.URL, packPath, file.SHA512(), file.SHA1(), file.Size, progress); err != nil {
@@ -74,17 +76,6 @@ func (m *Manager) InstallModpack(ctx context.Context, versionID, nameOverride st
 	idx, err := ReadModpackIndex(packPath)
 	if err != nil {
 		return ModpackInstallResult{}, err
-	}
-	for _, f := range idx.Files {
-		if f.ClientIncluded() {
-			included = append(included, f)
-			grandTotal += f.FileSize
-		}
-	}
-
-	loaderType, loaderVersion, loaderKey, supported := idx.Loader()
-	if !supported {
-		return ModpackInstallResult{}, fmt.Errorf("%w: modpack loader %s is not supported yet", ErrValidation, loaderKey)
 	}
 
 	packName := strings.TrimSpace(nameOverride)
@@ -98,6 +89,37 @@ func (m *Manager) InstallModpack(ctx context.Context, versionID, nameOverride st
 			packName = "Modpack"
 		}
 	}
+	return m.installModpackIndex(ctx, packPath, idx, packName, version, progress, file.Size)
+}
+
+// installModpackIndex is shared by Modrinth downloads and local .mrpack
+// imports. baseDone is the pack file size already reported by the caller.
+func (m *Manager) installModpackIndex(ctx context.Context, packPath string, idx *ModpackIndex, packName string, version *Version, progress DownloadProgressFunc, baseDone int64) (ModpackInstallResult, error) {
+	loaderType, loaderVersion, loaderKey, supported := idx.Loader()
+	if !supported {
+		return ModpackInstallResult{}, unsupportedLoaderError(loaderKey)
+	}
+	var included []ModpackFile
+	grandTotal := baseDone
+	for _, f := range idx.Files {
+		if !f.ClientIncluded() {
+			continue
+		}
+		if len(f.Downloads) == 0 || f.Downloads[0] == "" {
+			return ModpackInstallResult{}, ErrValidation
+		}
+		if err := m.validateDownloadURL(f.Downloads[0]); err != nil {
+			return ModpackInstallResult{}, fmt.Errorf("%w: untrusted file URL", ErrValidation)
+		}
+		if err := validatePackPath(f.Path); err != nil {
+			return ModpackInstallResult{}, err
+		}
+		included = append(included, f)
+		grandTotal += f.FileSize
+	}
+	if strings.TrimSpace(packName) == "" {
+		packName = "Modpack"
+	}
 
 	inst, err := m.Instances.CreateWithLoaderVersion(packName, idx.MinecraftVersion(), loaderType, loaderVersion)
 	if err != nil {
@@ -110,49 +132,42 @@ func (m *Manager) InstallModpack(ctx context.Context, versionID, nameOverride st
 		}
 	}()
 
-	// Continue aggregate progress after the pack file itself.
-	baseDone := file.Size
-	aggProgress := func(done, total int64) {
-		if progress != nil {
-			progress(baseDone+done, grandTotal)
-		}
-	}
-
 	gameDir, err := m.GameDir(inst.ID)
 	if err != nil {
 		return ModpackInstallResult{}, err
 	}
+	doneBase := baseDone
 	for _, f := range included {
 		if err := ctx.Err(); err != nil {
 			return ModpackInstallResult{}, err
-		}
-		if len(f.Downloads) == 0 {
-			return ModpackInstallResult{}, ErrValidation
-		}
-		rawURL := f.Downloads[0]
-		if err := m.validateDownloadURL(rawURL); err != nil {
-			return ModpackInstallResult{}, fmt.Errorf("%w: untrusted file URL", ErrValidation)
 		}
 		destPath, err := resolveUnderGameDir(gameDir, f.Path)
 		if err != nil {
 			return ModpackInstallResult{}, err
 		}
-		gotSHA1, err := m.modrinth().DownloadToFile(ctx, rawURL, destPath, f.SHA512(), f.SHA1(), f.FileSize, aggProgress)
+		aggProgress := func(done, total int64) {
+			if progress != nil {
+				progress(doneBase+done, grandTotal)
+			}
+		}
+		gotSHA1, err := m.modrinth().DownloadToFile(ctx, f.Downloads[0], destPath, f.SHA512(), f.SHA1(), f.FileSize, aggProgress)
 		if err != nil {
 			return ModpackInstallResult{}, err
 		}
-		baseDone += f.FileSize
-		kind, world := modpackKindForPath(f.Path)
-		_ = m.recordInstalled(gameDir, InstalledRecord{
-			FileName:      filepath.ToSlash(f.Path),
-			Kind:          kind,
-			World:         world,
-			ProjectID:     version.ProjectID,
-			VersionID:     version.ID,
-			VersionNumber: version.VersionNumber,
-			SHA1:          gotSHA1,
-			Source:        "modrinth-modpack",
-		})
+		doneBase += f.FileSize
+		if version != nil {
+			kind, world := modpackKindForPath(f.Path)
+			_ = m.recordInstalled(gameDir, InstalledRecord{
+				FileName:      filepath.ToSlash(f.Path),
+				Kind:          kind,
+				World:         world,
+				ProjectID:     version.ProjectID,
+				VersionID:     version.ID,
+				VersionNumber: version.VersionNumber,
+				SHA1:          gotSHA1,
+				Source:        "modrinth-modpack",
+			})
+		}
 	}
 
 	if err := applyModpackOverrides(ctx, packPath, gameDir); err != nil {

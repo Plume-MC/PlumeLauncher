@@ -148,7 +148,14 @@ func (m *Manager) InstallWithDependencies(ctx context.Context, instanceID string
 		if dep.DependencyType != "required" || dep.VersionID == "" {
 			continue
 		}
-		if record, ok := m.FindInstalledByProject(instanceID, dep.ProjectID); ok && record.VersionID == dep.VersionID {
+		var record InstalledRecord
+		var ok bool
+		if req.Kind == string(KindDatapack) {
+			record, ok = m.FindInstalledByProjectInWorld(instanceID, dep.ProjectID, req.World)
+		} else {
+			record, ok = m.FindInstalledByProject(instanceID, dep.ProjectID)
+		}
+		if ok && record.VersionID == dep.VersionID {
 			continue
 		}
 		kind := dep.Kind

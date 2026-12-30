@@ -28,62 +28,71 @@ type Model struct {
 
 // App owns the store and the backend services the shell composes.
 type App struct {
-	Store                *ui.Store[Model]
-	Home                 *services.HomeService
-	Instances            *instances.Manager
-	Selected             *ui.Signal[string]
-	View                 *ui.Signal[ViewState]
-	Query                *ui.Signal[string]
-	LoaderFilter         *ui.Signal[string]
-	Sort                 *ui.Signal[string]
-	Filtered             *ui.Memo[[]instances.Instance]
-	FeaturedID           *ui.Memo[string]
-	Shelf                *ui.Memo[[]instances.Instance]
-	Activity             *ui.Signal[Activity]
-	Create               *ui.Signal[CreateState]
-	Detail               *ui.Signal[DetailState]
-	Delete               *ui.Signal[DeleteState]
-	CreateOpen           *ui.Signal[bool]
-	DetailOpen           *ui.Signal[bool]
-	DeleteOpen           *ui.Signal[bool]
-	DiscardOpen          *ui.Signal[bool]
-	System               *services.SystemService
-	Presence             *services.PresenceService
-	Accounts             *services.AccountService
-	Skins                *services.SkinService
-	Skin                 *ui.Signal[SkinState]
-	SkinOpen             *ui.Signal[bool]
-	InstancesSvc         *services.InstanceService
-	ContentSvc           *services.ContentService
-	Content              *ui.Signal[ContentState]
-	ContentConfirmOpen   *ui.Signal[bool]
-	Modrinth             *ui.Signal[ModrinthState]
-	ModrinthOpen         *ui.Signal[bool]
-	PackInstall          *ui.Signal[PackInstallState]
-	modrinthIcons        map[string]*ui.Bitmap
-	modrinthIconsMu      sync.Mutex
-	Post                 func(func())
-	ApplyTheme           func(setting string)
-	ApplyMotion          func(mode string)
-	Maximized            *ui.Signal[bool]
-	MinimizeWindow       func()
-	ToggleMaximizeWindow func()
-	CloseWindow          func()
-	RendererActive       string
-	After                func(d time.Duration, fn func()) func()
-	Settings             *ui.Signal[SettingsState]
-	SettingsOpen         *ui.Signal[bool]
-	SettingsDiscardOpen  *ui.Signal[bool]
-	JavaDeleteOpen       *ui.Signal[bool]
-	Setup                *ui.Signal[SetupState]
-	AccountsState        *ui.Signal[AccountState]
-	AccountsOpen         *ui.Signal[bool]
-	RemoveOpen           *ui.Signal[bool]
-	deviceGen            int
-	deviceGenCancel      func()
-	contentCancel        func()
-	browserLoginGen      int
-	browserLoginCancel   func()
+	Store                 *ui.Store[Model]
+	Home                  *services.HomeService
+	Instances             *instances.Manager
+	Selected              *ui.Signal[string]
+	View                  *ui.Signal[ViewState]
+	Query                 *ui.Signal[string]
+	LoaderFilter          *ui.Signal[string]
+	Sort                  *ui.Signal[string]
+	Filtered              *ui.Memo[[]instances.Instance]
+	FeaturedID            *ui.Memo[string]
+	Shelf                 *ui.Memo[[]instances.Instance]
+	Activity              *ui.Signal[Activity]
+	Create                *ui.Signal[CreateState]
+	Detail                *ui.Signal[DetailState]
+	Delete                *ui.Signal[DeleteState]
+	CreateOpen            *ui.Signal[bool]
+	DetailOpen            *ui.Signal[bool]
+	DeleteOpen            *ui.Signal[bool]
+	DiscardOpen           *ui.Signal[bool]
+	System                *services.SystemService
+	Presence              *services.PresenceService
+	Accounts              *services.AccountService
+	Skins                 *services.SkinService
+	Skin                  *ui.Signal[SkinState]
+	SkinOpen              *ui.Signal[bool]
+	InstancesSvc          *services.InstanceService
+	ContentSvc            *services.ContentService
+	Content               *ui.Signal[ContentState]
+	ContentConfirmOpen    *ui.Signal[bool]
+	ScreenshotPreviewOpen *ui.Signal[bool]
+	Modrinth              *ui.Signal[ModrinthState]
+	ModrinthOpen          *ui.Signal[bool]
+	PackInstall           *ui.Signal[PackInstallState]
+	Import                *ui.Signal[ImportState]
+	ImportOpen            *ui.Signal[bool]
+	ImportJob             *ui.Signal[ImportJobState]
+	Export                *ui.Signal[ExportState]
+	ExportOpen            *ui.Signal[bool]
+	modrinthIcons         map[string]*ui.Bitmap
+	modrinthIconsMu       sync.Mutex
+	Post                  func(func())
+	WriteClipboardImage   func([]byte) error
+	ApplyTheme            func(setting string)
+	ApplyMotion           func(mode string)
+	Maximized             *ui.Signal[bool]
+	MinimizeWindow        func()
+	ToggleMaximizeWindow  func()
+	CloseWindow           func()
+	RendererActive        string
+	After                 func(d time.Duration, fn func()) func()
+	Settings              *ui.Signal[SettingsState]
+	SettingsOpen          *ui.Signal[bool]
+	SettingsDiscardOpen   *ui.Signal[bool]
+	JavaDeleteOpen        *ui.Signal[bool]
+	Setup                 *ui.Signal[SetupState]
+	AccountsState         *ui.Signal[AccountState]
+	AccountsOpen          *ui.Signal[bool]
+	RemoveOpen            *ui.Signal[bool]
+	deviceGen             int
+	deviceGenCancel       func()
+	contentCancel         func()
+	transferCancel        func()
+	transferBusy          bool
+	browserLoginGen       int
+	browserLoginCancel    func()
 }
 
 // NewApp builds the model empty; callers fill it from services.
@@ -100,6 +109,7 @@ func NewApp() *App {
 	a.InitActivity()
 	a.InitDialogs()
 	a.InitContent()
+	a.InitTransfer()
 	a.InitSettings()
 	a.InitAccounts()
 	a.InitSkin()
@@ -469,6 +479,9 @@ func (a *App) ActivityCount() int {
 		}
 	}
 	if a.PackInstall != nil && a.PackInstall.Get().Active {
+		n++
+	}
+	if a.ImportJob != nil && a.ImportJob.Get().Active {
 		n++
 	}
 	return n

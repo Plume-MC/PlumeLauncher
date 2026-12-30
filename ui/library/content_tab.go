@@ -506,7 +506,9 @@ func screenshotsSignature(st appmodel.ContentState) string {
 	for _, shot := range st.Screenshots {
 		fmt.Fprintf(&b, "%s|%d|%dx%d;", shot.Name, shot.Size, shot.Width, shot.Height)
 	}
-	fmt.Fprintf(&b, "|images:%d|busy:%v|page:%d", len(st.ScreenshotImages), st.Busy, st.Page)
+	fmt.Fprintf(&b, "|images:%d|busy:%v|page:%d|open:%s|seq:%d|loading:%v|err:%s|pbusy:%v|note:%s",
+		len(st.ScreenshotImages), st.Busy, st.Page, st.ScreenshotPreview, st.ScreenshotPreviewSeq,
+		st.ScreenshotPreviewLoading, st.ScreenshotPreviewError, st.ScreenshotPreviewBusy, st.ScreenshotPreviewNotice)
 	return b.String()
 }
 
@@ -534,6 +536,9 @@ func screenshotsBody(a *appmodel.App, st appmodel.ContentState) {
 					ui.Text(current.Name).Style(s.FontSize(14), s.FontWeight(s.Medium), s.MaxLines(1))
 					ui.Text(meta).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 				})
+				primitives.ButtonContent("Preview "+current.Name, primitives.ButtonSoft, func() {
+					ui.Text("Preview")
+				}).Style(ghostSize).OnClick(func() { a.OpenScreenshotPreview(current.Name) })
 				primitives.ButtonContent("Open "+current.Name, primitives.ButtonSoft, func() {
 					ui.Text("Open")
 				}).Style(ghostSize).OnClick(func() { a.OpenScreenshot(current.Name) })

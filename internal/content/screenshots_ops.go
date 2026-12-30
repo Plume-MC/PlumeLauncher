@@ -1,7 +1,11 @@
 package content
 
 import (
+	"bytes"
+	"image"
+	"image/png"
 	"os"
+	"path/filepath"
 
 	"plumelauncher/internal/platform"
 )
@@ -53,6 +57,47 @@ func (m *Manager) OpenScreenshot(instanceID, name string) error {
 		return ErrValidation
 	}
 	return platform.OpenFile(path)
+}
+
+// RevealScreenshot opens the folder containing one screenshot in the OS
+// file manager.
+func (m *Manager) RevealScreenshot(instanceID, name string) error {
+	path, err := m.screenshotPath(instanceID, name)
+	if err != nil {
+		return err
+	}
+	info, err := os.Lstat(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return ErrNotFound
+		}
+		return err
+	}
+	if info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return ErrValidation
+	}
+	return platform.OpenFileManager(filepath.Dir(path))
+}
+
+// ScreenshotPNGBytes returns image data ready for the clipboard: PNG files
+// pass through; JPEG and other decodable formats are converted to PNG.
+func (m *Manager) ScreenshotPNGBytes(instanceID, name string) ([]byte, error) {
+	data, err := m.ScreenshotBytes(instanceID, name)
+	if err != nil {
+		return nil, err
+	}
+	if len(data) >= 8 && bytes.Equal(data[:8], []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}) {
+		return data, nil
+	}
+	img, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, ErrValidation
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 // ScreenshotBytesLimit bounds how much image data thumbnail loading reads.

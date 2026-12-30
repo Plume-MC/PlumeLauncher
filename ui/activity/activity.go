@@ -105,6 +105,9 @@ func downloadsBody(a *appmodel.App) {
 					packInstallCard(a)
 				})
 				ui.Show(func() bool {
+					return a.ImportJob != nil && (a.ImportJob.Get().Active || a.ImportJob.Get().Error != "")
+				}, func() { importJobCard(a) })
+				ui.Show(func() bool {
 					d := a.Activity.Get().Download
 					return d != nil && visibleDownload(d.Status)
 				}, func() { downloadCard(a) })
@@ -122,6 +125,11 @@ func downloadCardsKey(a *appmodel.App) string {
 	sig := ""
 	if a.PackInstall != nil && a.PackInstall.Get().Active {
 		sig += "p:modpack;"
+	}
+	if a.ImportJob != nil && a.ImportJob.Get().Active {
+		sig += "i:active;"
+	} else if a.ImportJob != nil && a.ImportJob.Get().Error != "" {
+		sig += "i:error;"
 	}
 	if d := a.Activity.Get().Download; d != nil && visibleDownload(d.Status) {
 		sig += "d:" + d.InstanceID + ":" + d.Status + ";"
@@ -316,6 +324,64 @@ func packInstallCard(a *appmodel.App) {
 				}
 				return fmt.Sprintf("%s / %s", formatPackBytes(p.Done), formatPackBytes(p.Total))
 			}).Style(monoSt)
+		})
+	})
+}
+
+func importJobCard(a *appmodel.App) {
+	jOf := func() appmodel.ImportJobState { return a.ImportJob.Get() }
+	ui.Column().Style(card).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(10)).Children(func() {
+			ui.Column().Style(s.Gap(3), s.Grow(1), s.MinWidth(0)).Children(func() {
+				ui.Text(func() string {
+					if jOf().Active {
+						return "Importing instance"
+					}
+					return "Import failed"
+				}).Style(cardTitle)
+				ui.Text(func() string {
+					j := jOf()
+					line := j.SourceName
+					if line == "" {
+						line = j.SourcePath
+					}
+					if j.InstanceName != "" {
+						line += " → " + j.InstanceName
+					}
+					return line
+				}).Style(dimSt, s.MaxLines(1))
+			})
+			ui.Show(func() bool { return jOf().Active }, func() {
+				primitives.Button("Cancel import", primitives.ButtonDanger).Style(actSize).OnClick(func() {
+					a.CancelImport()
+				})
+			})
+			ui.Show(func() bool { return !jOf().Active && jOf().Error != "" }, func() {
+				primitives.Button("Dismiss import error", primitives.ButtonSoft).Style(actSize).OnClick(func() {
+					a.ClearImportError()
+				})
+			})
+		})
+		ui.Show(func() bool { return jOf().Active }, func() {
+			ui.ProgressBar(func() float64 {
+				j := jOf()
+				if j.Total > 0 {
+					return float64(j.Done) / float64(j.Total)
+				}
+				return 0
+			}).Label("Import progress").Style(s.Height(8), s.Radius(4))
+			ui.Row().Style(s.Gap(14), s.Wrap(true)).Children(func() {
+				ui.Text(func() string {
+					j := jOf()
+					if j.Total <= 0 {
+						return ""
+					}
+					return fmt.Sprintf("%s / %s", formatPackBytes(j.Done), formatPackBytes(j.Total))
+				}).Style(monoSt)
+			})
+		})
+		ui.Show(func() bool { return !jOf().Active && jOf().Error != "" }, func() {
+			ui.Text(func() string { return jOf().Error }).Style(errSt)
 		})
 	})
 }

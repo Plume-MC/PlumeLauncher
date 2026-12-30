@@ -65,7 +65,7 @@ with [MyGo](https://github.com/egoist/mygo); it has no WebView or browser runtim
 - Manage an instance's local files from the Content section of its detail sheet: mods, resource packs, shader packs, and datapacks can be listed, enabled or disabled, inspected, and removed.
 - Back up, restore, import, and delete worlds; deleting a world backs it up first.
 - Add, edit, and remove multiplayer servers in the instance's server list.
-- Browse screenshots with previews, and open or remove them.
+- Browse screenshots with previews: open a full viewer with previous/next navigation, thumbnail strip, name/resolution/size info, copy image, open in the default viewer or folder, and delete with confirmation.
 - Long content lists and Modrinth search results show 25 items per page with Previous, numbered, Next, and Last page navigation.
 
 ### Modrinth browser
@@ -73,6 +73,14 @@ with [MyGo](https://github.com/egoist/mygo); it has no WebView or browser runtim
 - Search Modrinth from an instance's Content tab: browse mods, resource packs, shader packs, and datapacks with a Minecraft version and loader filter (defaulting to the instance's own).
 - Install a version with its required dependencies; downloads are hash-verified before they are committed, and files installed from Modrinth are tracked so updates and installed badges stay accurate.
 - Install a Modrinth modpack from New Instance → Modrinth: pick a pack and version, edit the instance name, and the pack's client files and overrides become a new instance (packs that need Forge or NeoForge are shown but cannot be installed yet).
+
+### Import and export
+
+- Import a local `.mrpack`, a Plume archive, or a Prism/MultiMC instance (folder or zip) from the library's Import dialog. The dialog validates the source first and shows its format, game version, loader, and file count before committing.
+- Every import creates a new instance with a unique slug; failed or cancelled imports remove their staging files and never overwrite existing instances.
+- Imported game files are not bundled in archives; after import the instance installs vanilla artifacts through the normal artifact planner.
+- Export an instance from its detail sheet as a Plume archive (schema version 1), `.mrpack`, or a Prism/MultiMC-compatible zip. Worlds are opt-in, screenshots and logs are never exported, and settings exclude Java path and wrapper commands.
+- `.mrpack` export keeps Modrinth-tracked files as download entries and puts other content/configs in overrides; hosts outside the approved download list are rejected or moved to overrides. Packs or instances needing Forge or NeoForge are rejected with a clear message until loader support lands.
 
 ### Download and repair
 

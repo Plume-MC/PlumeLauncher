@@ -31,6 +31,11 @@ func (c *ModrinthClient) Versions(ctx context.Context, projectID, kind, mcVersio
 		return nil, ErrValidation
 	}
 	allowedLoaders := modrinthLoadersFor(projectType, loader)
+	// Datapack projects also publish mod-loader jars with the same version
+	// number; only versions tagged as datapack are real datapack zips.
+	if projectType == "datapack" {
+		allowedLoaders = []string{"datapack"}
+	}
 	values := url.Values{}
 	if mcVersion != "" {
 		raw, _ := json.Marshal([]string{mcVersion})
@@ -58,7 +63,11 @@ func (c *ModrinthClient) Versions(ctx context.Context, projectID, kind, mcVersio
 		if mcVersion != "" && len(v.GameVersions) > 0 && !containsString(v.GameVersions, mcVersion) {
 			continue
 		}
-		if len(allowedLoaders) > 0 && len(v.Loaders) > 0 && !anyLoaderMatch(v.Loaders, allowedLoaders) {
+		if projectType == "datapack" {
+			if !anyLoaderMatch(v.Loaders, allowedLoaders) {
+				continue
+			}
+		} else if len(allowedLoaders) > 0 && len(v.Loaders) > 0 && !anyLoaderMatch(v.Loaders, allowedLoaders) {
 			continue
 		}
 		filtered = append(filtered, v)
