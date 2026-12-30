@@ -39,6 +39,7 @@ type VersionDetail struct {
 	Jar                    string                  `json:"jar,omitempty"`
 	JavaVersion            JavaVersion             `json:"javaVersion"`
 	Libraries              []Library               `json:"libraries"`
+	ProcessorLibraries     []Library               `json:"processorLibraries,omitempty"`
 	Logging                *Logging                `json:"logging,omitempty"`
 	MainClass              string                  `json:"mainClass"`
 	MinecraftArguments     json.RawMessage         `json:"minecraftArguments,omitempty"`

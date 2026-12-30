@@ -111,7 +111,10 @@ func (p *ArtifactPlan) addClient(detail VersionDetail) {
 
 func (p *ArtifactPlan) addLibraries(detail VersionDetail, sys SystemInfo) {
 	libDir := ResolveLibraryDir()
-	for _, lib := range detail.Libraries {
+	allLibs := make([]Library, 0, len(detail.Libraries)+len(detail.ProcessorLibraries))
+	allLibs = append(allLibs, detail.Libraries...)
+	allLibs = append(allLibs, detail.ProcessorLibraries...)
+	for _, lib := range allLibs {
 		if !ShouldDownload(lib.Rules, sys) {
 			continue
 		}
