@@ -96,6 +96,7 @@ func DetailSheet(a *appmodel.App) {
 	ContentConfirmDialog(a)
 	ModrinthBrowserDialog(a)
 	ExportDialog(a)
+	ScreenshotPreviewDialog(a)
 }
 
 // settingsSections is the Settings tab body: identity plus the

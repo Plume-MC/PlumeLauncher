@@ -8,6 +8,7 @@ import (
 
 	"plumelauncher/internal/content"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -78,6 +79,14 @@ type ContentState struct {
 	Screenshots []content.Screenshot
 	// ScreenshotImages holds decoded thumbnails by screenshot name.
 	ScreenshotImages map[string]*ui.Bitmap
+	// ScreenshotPreview is the screenshot open in the full preview dialog.
+	ScreenshotPreview        string
+	ScreenshotPreviewImage   *ui.Bitmap
+	ScreenshotPreviewLoading bool
+	ScreenshotPreviewError   string
+	ScreenshotPreviewBusy    bool
+	ScreenshotPreviewNotice  string
+	ScreenshotPreviewSeq     int
 	// ServerNameDraft and ServerAddressDraft are the server form fields;
 	// EditingServer is the list index being edited, or -1 for none.
 	ServerNameDraft    string
@@ -108,6 +117,10 @@ func bitmapsEqual(x, y map[string]*ui.Bitmap) bool {
 func contentStatesEqual(x, y ContentState) bool {
 	return x.InstanceID == y.InstanceID && x.Tab == y.Tab && x.Page == y.Page && x.Loading == y.Loading &&
 		x.Busy == y.Busy && x.Error == y.Error &&
+		x.ScreenshotPreview == y.ScreenshotPreview && x.ScreenshotPreviewImage == y.ScreenshotPreviewImage &&
+		x.ScreenshotPreviewLoading == y.ScreenshotPreviewLoading && x.ScreenshotPreviewError == y.ScreenshotPreviewError &&
+		x.ScreenshotPreviewBusy == y.ScreenshotPreviewBusy && x.ScreenshotPreviewNotice == y.ScreenshotPreviewNotice &&
+		x.ScreenshotPreviewSeq == y.ScreenshotPreviewSeq &&
 		slices.Equal(x.Entries, y.Entries) && slices.Equal(x.Datapacks, y.Datapacks) &&
 		slices.Equal(x.Worlds, y.Worlds) && slices.Equal(x.Backups, y.Backups) &&
 		slices.Equal(x.Servers, y.Servers) && slices.Equal(x.Screenshots, y.Screenshots) &&
@@ -124,6 +137,7 @@ func contentStatesEqual(x, y ContentState) bool {
 func (a *App) InitContent() {
 	a.Content = ui.NewSignalFunc(ContentState{Tab: ContentTabSettings, Page: 1, EditingServer: -1, PendingIndex: -1}, contentStatesEqual)
 	a.ContentConfirmOpen = ui.NewSignal(false)
+	a.ScreenshotPreviewOpen = ui.NewSignal(false)
 	a.InitModrinth()
 }
 
@@ -181,7 +195,16 @@ func (a *App) LoadContent(instanceID string) {
 	if prev.InstanceID != instanceID || page < 1 {
 		page = 1
 	}
-	a.Content.Set(ContentState{InstanceID: instanceID, Tab: tab, Page: page, Loading: true, EditingServer: -1, PendingIndex: -1})
+	seed := ContentState{InstanceID: instanceID, Tab: tab, Page: page, Loading: true, EditingServer: -1, PendingIndex: -1}
+	if prev.InstanceID == instanceID {
+		seed.ScreenshotPreview = prev.ScreenshotPreview
+		seed.ScreenshotPreviewImage = prev.ScreenshotPreviewImage
+		seed.ScreenshotPreviewLoading = prev.ScreenshotPreviewLoading
+		seed.ScreenshotPreviewError = prev.ScreenshotPreviewError
+		seed.ScreenshotPreviewNotice = prev.ScreenshotPreviewNotice
+		seed.ScreenshotPreviewSeq = prev.ScreenshotPreviewSeq
+	}
+	a.Content.Set(seed)
 	svc := a.ContentSvc
 	go func() {
 		mods, errMods := svc.ListContent(instanceID, "mod")
@@ -246,8 +269,31 @@ func (a *App) LoadContent(instanceID string) {
 				}
 				return v
 			})
+			a.reconcileScreenshotPreview()
 		})
 	}()
+}
+
+// reconcileScreenshotPreview keeps the open preview on a valid screenshot
+// after the list reloads (for example after deleting the current image).
+func (a *App) reconcileScreenshotPreview() {
+	if a.Content == nil || a.ScreenshotPreviewOpen == nil || !a.ScreenshotPreviewOpen.Peek() {
+		return
+	}
+	st := a.Content.Peek()
+	if st.ScreenshotPreview == "" {
+		return
+	}
+	for _, shot := range st.Screenshots {
+		if shot.Name == st.ScreenshotPreview {
+			return
+		}
+	}
+	if len(st.Screenshots) == 0 {
+		a.CloseScreenshotPreview()
+		return
+	}
+	a.SelectScreenshotPreview(st.Screenshots[0].Name)
 }
 
 func (a *App) runContentOp(op func() error) {
@@ -594,4 +640,269 @@ func (a *App) RequestDeleteWorld(name string) {
 		return v
 	})
 	a.ContentConfirmOpen.Set(true)
+}
+
+// ScreenshotPreview returns the screenshot currently open in the preview
+// dialog, if any.
+func (a *App) ScreenshotPreview() (content.Screenshot, bool) {
+	if a.Content == nil {
+		return content.Screenshot{}, false
+	}
+	st := a.Content.Peek()
+	if st.ScreenshotPreview == "" {
+		return content.Screenshot{}, false
+	}
+	for _, shot := range st.Screenshots {
+		if shot.Name == st.ScreenshotPreview {
+			return shot, true
+		}
+	}
+	return content.Screenshot{Name: st.ScreenshotPreview}, true
+}
+
+// OpenScreenshotPreview opens the in-app preview at one screenshot, or at
+// the first screenshot when name is empty.
+func (a *App) OpenScreenshotPreview(name string) {
+	if a.Content == nil || a.ContentSvc == nil {
+		return
+	}
+	st := a.Content.Peek()
+	if st.InstanceID == "" || len(st.Screenshots) == 0 {
+		return
+	}
+	target := name
+	found := false
+	for _, shot := range st.Screenshots {
+		if shot.Name == target {
+			found = true
+			break
+		}
+	}
+	if !found {
+		target = st.Screenshots[0].Name
+	}
+	a.Content.Update(func(v ContentState) ContentState {
+		v.ScreenshotPreview = target
+		v.ScreenshotPreviewError = ""
+		v.ScreenshotPreviewNotice = ""
+		return v
+	})
+	if a.ScreenshotPreviewOpen != nil {
+		a.ScreenshotPreviewOpen.Set(true)
+	}
+	a.loadScreenshotPreview()
+}
+
+// CloseScreenshotPreview hides the preview dialog.
+func (a *App) CloseScreenshotPreview() {
+	if a.Content == nil {
+		return
+	}
+	if a.ScreenshotPreviewOpen != nil {
+		a.ScreenshotPreviewOpen.Set(false)
+	}
+	a.Content.Update(func(v ContentState) ContentState {
+		v.ScreenshotPreview = ""
+		v.ScreenshotPreviewImage = nil
+		v.ScreenshotPreviewLoading = false
+		v.ScreenshotPreviewError = ""
+		v.ScreenshotPreviewBusy = false
+		v.ScreenshotPreviewNotice = ""
+		return v
+	})
+}
+
+// StepScreenshotPreview moves to the previous or next screenshot in the
+// current list, wrapping around.
+func (a *App) StepScreenshotPreview(delta int) {
+	if a.Content == nil || delta == 0 {
+		return
+	}
+	st := a.Content.Peek()
+	if len(st.Screenshots) == 0 || st.ScreenshotPreview == "" {
+		return
+	}
+	idx := 0
+	for i, shot := range st.Screenshots {
+		if shot.Name == st.ScreenshotPreview {
+			idx = i
+			break
+		}
+	}
+	next := (idx + delta) % len(st.Screenshots)
+	if next < 0 {
+		next += len(st.Screenshots)
+	}
+	a.SelectScreenshotPreview(st.Screenshots[next].Name)
+}
+
+// SelectScreenshotPreview switches the preview to the named screenshot.
+func (a *App) SelectScreenshotPreview(name string) {
+	if a.Content == nil {
+		return
+	}
+	st := a.Content.Peek()
+	found := false
+	for _, shot := range st.Screenshots {
+		if shot.Name == name {
+			found = true
+			break
+		}
+	}
+	if !found {
+		return
+	}
+	if st.ScreenshotPreview == name && st.ScreenshotPreviewImage != nil && st.ScreenshotPreviewError == "" {
+		return
+	}
+	a.Content.Update(func(v ContentState) ContentState {
+		v.ScreenshotPreview = name
+		v.ScreenshotPreviewError = ""
+		v.ScreenshotPreviewNotice = ""
+		return v
+	})
+	a.loadScreenshotPreview()
+}
+
+// loadScreenshotPreview decodes the selected screenshot in the background.
+// Full-size screenshots are read separately from the thumbnail cache so the
+// preview stays sharp.
+func (a *App) loadScreenshotPreview() {
+	if a.Content == nil || a.ContentSvc == nil {
+		return
+	}
+	st := a.Content.Peek()
+	id, name := st.InstanceID, st.ScreenshotPreview
+	if id == "" || name == "" {
+		return
+	}
+	seq := st.ScreenshotPreviewSeq + 1
+	if cached := st.ScreenshotImages[name]; cached != nil {
+		a.Content.Update(func(v ContentState) ContentState {
+			v.ScreenshotPreviewSeq = seq
+			v.ScreenshotPreviewImage = cached
+			v.ScreenshotPreviewLoading = false
+			v.ScreenshotPreviewError = ""
+			return v
+		})
+		return
+	}
+	a.Content.Update(func(v ContentState) ContentState {
+		v.ScreenshotPreviewSeq = seq
+		v.ScreenshotPreviewImage = nil
+		v.ScreenshotPreviewLoading = true
+		v.ScreenshotPreviewError = ""
+		return v
+	})
+	svc := a.ContentSvc
+	go func() {
+		data, err := svc.ScreenshotBytes(id, name)
+		var bmp *ui.Bitmap
+		if err == nil {
+			bmp, err = ui.DecodeBitmap(data)
+		}
+		a.post(func() {
+			a.Content.Update(func(v ContentState) ContentState {
+				if v.InstanceID != id || v.ScreenshotPreview != name || v.ScreenshotPreviewSeq != seq {
+					return v
+				}
+				v.ScreenshotPreviewLoading = false
+				if err != nil {
+					v.ScreenshotPreviewError = err.Error()
+					v.ScreenshotPreviewImage = nil
+					return v
+				}
+				v.ScreenshotPreviewImage = bmp
+				return v
+			})
+		})
+	}()
+}
+
+// CopyScreenshotToClipboard copies the selected preview screenshot to the
+// OS clipboard as a PNG image.
+func (a *App) CopyScreenshotToClipboard() {
+	if a.Content == nil || a.ContentSvc == nil {
+		return
+	}
+	st := a.Content.Peek()
+	id, name := st.InstanceID, st.ScreenshotPreview
+	if id == "" || name == "" || st.ScreenshotPreviewBusy {
+		return
+	}
+	svc := a.ContentSvc
+	a.Content.Update(func(v ContentState) ContentState {
+		v.ScreenshotPreviewBusy = true
+		v.ScreenshotPreviewError = ""
+		return v
+	})
+	go func() {
+		data, err := svc.ScreenshotPNGBytes(id, name)
+		a.post(func() {
+			notice := ""
+			errText := ""
+			if err != nil {
+				errText = err.Error()
+			} else {
+				write := a.WriteClipboardImage
+				if write == nil {
+					write = mygo.Clipboard.WriteImage
+				}
+				if writeErr := write(data); writeErr != nil {
+					errText = "Unable to copy the image to the clipboard."
+				} else {
+					notice = "Image copied to clipboard"
+				}
+			}
+			a.Content.Update(func(v ContentState) ContentState {
+				v.ScreenshotPreviewBusy = false
+				if errText != "" {
+					v.ScreenshotPreviewError = errText
+				}
+				v.ScreenshotPreviewNotice = notice
+				return v
+			})
+		})
+	}()
+}
+
+// OpenScreenshotFromPreview opens the previewed screenshot in the OS viewer.
+func (a *App) OpenScreenshotFromPreview() {
+	if a.Content == nil || a.ContentSvc == nil {
+		return
+	}
+	st := a.Content.Peek()
+	if st.InstanceID == "" || st.ScreenshotPreview == "" {
+		return
+	}
+	if err := a.ContentSvc.OpenScreenshot(st.InstanceID, st.ScreenshotPreview); err != nil {
+		a.Content.Update(func(v ContentState) ContentState { v.ScreenshotPreviewError = err.Error(); return v })
+	}
+}
+
+// RevealScreenshotFromPreview opens the screenshots folder in the OS file
+// manager.
+func (a *App) RevealScreenshotFromPreview() {
+	if a.Content == nil || a.ContentSvc == nil {
+		return
+	}
+	st := a.Content.Peek()
+	if st.InstanceID == "" || st.ScreenshotPreview == "" {
+		return
+	}
+	if err := a.ContentSvc.RevealScreenshot(st.InstanceID, st.ScreenshotPreview); err != nil {
+		a.Content.Update(func(v ContentState) ContentState { v.ScreenshotPreviewError = err.Error(); return v })
+	}
+}
+
+// RequestRemovePreviewScreenshot asks for confirmation before deleting the
+// previewed screenshot.
+func (a *App) RequestRemovePreviewScreenshot() {
+	if a.Content == nil {
+		return
+	}
+	st := a.Content.Peek()
+	if st.ScreenshotPreview != "" {
+		a.RequestRemoveScreenshot(st.ScreenshotPreview)
+	}
 }

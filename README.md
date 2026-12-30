@@ -65,7 +65,7 @@ with [MyGo](https://github.com/egoist/mygo); it has no WebView or browser runtim
 - Manage an instance's local files from the Content section of its detail sheet: mods, resource packs, shader packs, and datapacks can be listed, enabled or disabled, inspected, and removed.
 - Back up, restore, import, and delete worlds; deleting a world backs it up first.
 - Add, edit, and remove multiplayer servers in the instance's server list.
-- Browse screenshots with previews, and open or remove them.
+- Browse screenshots with previews: open a full viewer with previous/next navigation, thumbnail strip, name/resolution/size info, copy image, open in the default viewer or folder, and delete with confirmation.
 - Long content lists and Modrinth search results show 25 items per page with Previous, numbered, Next, and Last page navigation.
 
 ### Modrinth browser

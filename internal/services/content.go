@@ -306,6 +306,29 @@ func (s *ContentService) RemoveScreenshot(instanceID, name string) error {
 	return nil
 }
 
+// RevealScreenshot opens the folder containing one screenshot.
+func (s *ContentService) RevealScreenshot(instanceID, name string) error {
+	if instanceID == "" || name == "" {
+		return NewValidationError("Something went wrong. Restart the launcher and try again.", "content")
+	}
+	if err := s.manager().RevealScreenshot(instanceID, name); err != nil {
+		return contentErr(err, "Unable to open the screenshot folder.")
+	}
+	return nil
+}
+
+// ScreenshotPNGBytes reads one screenshot as PNG data for clipboard copy.
+func (s *ContentService) ScreenshotPNGBytes(instanceID, name string) ([]byte, error) {
+	if instanceID == "" || name == "" {
+		return nil, NewValidationError("Something went wrong. Restart the launcher and try again.", "content")
+	}
+	data, err := s.manager().ScreenshotPNGBytes(instanceID, name)
+	if err != nil {
+		return nil, contentErr(err, "Unable to read the screenshot.")
+	}
+	return data, nil
+}
+
 // ScreenshotBytes reads one screenshot for in-app preview.
 func (s *ContentService) ScreenshotBytes(instanceID, name string) ([]byte, error) {
 	if instanceID == "" || name == "" {
