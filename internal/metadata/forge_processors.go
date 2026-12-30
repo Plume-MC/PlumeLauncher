@@ -43,6 +43,9 @@ func (c *Client) RunClientProcessors(ctx context.Context, loader, gameVersion, l
 	if loader != "forge" && loader != "neoforge" {
 		return nil
 	}
+	if loader == "neoforge" {
+		loaderVersion = normalizeNeoForgeLoaderVersion(gameVersion, loaderVersion)
+	}
 	installerPath := c.InstallerCachePath(loader, gameVersion, loaderVersion)
 	if err := verifyCachedInstaller(installerPath); err != nil {
 		return fmt.Errorf("verify %s installer: %w", loader, err)

@@ -2,9 +2,9 @@ package metadata
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"sort"
 	"strings"
 )
@@ -83,8 +83,94 @@ func (c *Client) resolveInstallerForJava(ctx context.Context, loader, gameVersio
 		if installerSupportsJava(newestDetail, javaMajor) {
 			return newestDetail, nil
 		}
+		if upgraded, upErr := c.upgradeInstallerASM(ctx, newestDetail, javaMajor); upErr == nil {
+			return upgraded, nil
+		}
+	}
+	// No loader build with a newer bundled ASM exists for this game
+	// version: upgrade the ASM modules in the launch profile instead so the
+	// JDK stays a minimum requirement (e.g. NeoForge 1.20.1 on Java 25).
+	if upgraded, upErr := c.upgradeInstallerASM(ctx, detail, javaMajor); upErr == nil {
+		return upgraded, nil
 	}
 	return nil, fmt.Errorf("%w: no %s version for Minecraft %s supports Java %d; use the Forge/NeoForge version that matches your Java or pick another Java", ErrJavaUnsupported, loader, gameVersion, javaMajor)
+}
+
+const asmUpgradeVersion = "9.10.1"
+const asmUpgradeBaseURL = "https://maven.neoforged.net/releases/"
+
+// upgradeInstallerASM replaces the ASM modules pinned by an installer
+// profile with a Java-compatible release served by the official NeoForge
+// Maven host, and rewrites the module path arguments that name them.
+func (c *Client) upgradeInstallerASM(ctx context.Context, detail *VersionDetail, javaMajor int) (*VersionDetail, error) {
+	repl := map[string]string{}
+	changed := false
+	replaceLibs := func(libs []Library) error {
+		for i := range libs {
+			base := strings.SplitN(libs[i].Name, "@", 2)[0]
+			parts := strings.Split(base, ":")
+			if len(parts) != 3 || parts[0] != "org.ow2.asm" {
+				continue
+			}
+			oldRel := ResolveMavenPath(base)
+			newName := "org.ow2.asm:" + parts[1] + ":" + asmUpgradeVersion
+			newRel := ResolveMavenPath(newName)
+			if oldRel == "" || newRel == "" {
+				continue
+			}
+			lib := &libs[i]
+			lib.Name = newName
+			if lib.Downloads == nil {
+				lib.Downloads = &LibraryDownloads{}
+			}
+			lib.Downloads.Artifact = DownloadInfo{URL: asmUpgradeBaseURL + newRel, Path: newRel}
+			if err := c.resolveArtifactSHA1(ctx, lib); err != nil {
+				return err
+			}
+			repl[oldRel] = newRel
+			changed = true
+		}
+		return nil
+	}
+	if err := replaceLibs(detail.Libraries); err != nil {
+		return nil, err
+	}
+	if !changed {
+		return nil, fmt.Errorf("no ASM libraries to upgrade")
+	}
+	if detail.Arguments != nil {
+		rewriteArgs := func(args []Argument) {
+			for i := range args {
+				a := &args[i]
+				if a.Conditional != nil {
+					var vals []string
+					if err := jsonUnmarshalArgumentValues(a.Conditional.Value, &vals); err == nil {
+						for j := range vals {
+							vals[j] = replaceASMPaths(vals[j], repl)
+						}
+						if raw, err := jsonMarshalCompact(vals); err == nil {
+							a.Conditional.Value = raw
+						}
+					}
+					continue
+				}
+				a.StringValue = replaceASMPaths(a.StringValue, repl)
+			}
+		}
+		rewriteArgs(detail.Arguments.JVM)
+		rewriteArgs(detail.Arguments.Game)
+	}
+	if !installerSupportsJava(detail, javaMajor) {
+		return nil, fmt.Errorf("ASM upgrade did not cover Java %d", javaMajor)
+	}
+	return detail, nil
+}
+
+func replaceASMPaths(value string, repl map[string]string) string {
+	for oldRel, newRel := range repl {
+		value = strings.ReplaceAll(value, oldRel, newRel)
+	}
+	return value
 }
 
 func (c *Client) installerLoaderVersions(ctx context.Context, loader, gameVersion string) ([]string, error) {
@@ -94,4 +180,16 @@ func (c *Client) installerLoaderVersions(ctx context.Context, loader, gameVersio
 	return c.ForgeLoaderVersions(ctx, gameVersion)
 }
 
-var _ = os.Stat
+func jsonUnmarshalArgumentValues(raw json.RawMessage, out *[]string) error {
+	var single string
+	if err := json.Unmarshal(raw, &single); err == nil {
+		*out = []string{single}
+		return nil
+	}
+	return json.Unmarshal(raw, out)
+}
+
+func jsonMarshalCompact(v any) (json.RawMessage, error) {
+	raw, err := json.Marshal(v)
+	return json.RawMessage(raw), err
+}

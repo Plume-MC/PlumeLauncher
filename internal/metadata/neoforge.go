@@ -176,6 +176,14 @@ func NeoForgeInstallerURL(gameVersion, neoVersion string) string {
 	return fmt.Sprintf("%snet/neoforged/neoforge/%s/neoforge-%s-installer.jar", neoForgeMavenBaseURL, neoVersion, neoVersion)
 }
 
+// Legacy NeoForge 1.20.1 coordinates are published as "1.20.1-<ver>".
+func normalizeNeoForgeLoaderVersion(gameVersion, loaderVersion string) string {
+	if gameVersion == "1.20.1" && !strings.HasPrefix(loaderVersion, "1.20.1-") {
+		return "1.20.1-" + loaderVersion
+	}
+	return loaderVersion
+}
+
 // ResolveNeoForge fetches/caches the official NeoForge installer JAR, extracts
 // its own version metadata and install profile, and merges it with Mojang data.
 func (c *Client) ResolveNeoForge(ctx context.Context, gameVersion, loaderVersion string) (*VersionDetail, error) {
@@ -186,6 +194,7 @@ func (c *Client) ResolveNeoForge(ctx context.Context, gameVersion, loaderVersion
 		}
 		loaderVersion = versions[0]
 	}
+	loaderVersion = normalizeNeoForgeLoaderVersion(gameVersion, loaderVersion)
 	installerURL := NeoForgeInstallerURL(gameVersion, loaderVersion)
 	return c.resolveInstallerLoader(ctx, "neoforge", gameVersion, loaderVersion, installerURL, neoForgeMavenBaseURL)
 }
