@@ -13,12 +13,15 @@ import (
 )
 
 const (
-	fabricLoaderURL = "https://meta.fabricmc.net/v2/versions/loader/"
-	quiltLoaderURL  = "https://meta.quiltmc.org/v3/versions/loader/"
-	fabricGameURL   = "https://meta.fabricmc.net/v2/versions/game"
-	quiltGameURL    = "https://meta.quiltmc.org/v3/versions/game"
-	fabricMavenURL  = "https://maven.fabricmc.net/"
-	quiltMavenURL   = "https://maven.quiltmc.org/repository/release/"
+	fabricLoaderURL       = "https://meta.fabricmc.net/v2/versions/loader/"
+	quiltLoaderURL        = "https://meta.quiltmc.org/v3/versions/loader/"
+	legacyFabricLoaderURL = "https://meta.legacyfabric.net/v2/versions/loader/"
+	fabricGameURL         = "https://meta.fabricmc.net/v2/versions/game"
+	quiltGameURL          = "https://meta.quiltmc.org/v3/versions/game"
+	legacyFabricGameURL   = "https://meta.legacyfabric.net/v2/versions/game"
+	fabricMavenURL        = "https://maven.fabricmc.net/"
+	quiltMavenURL         = "https://maven.quiltmc.org/repository/release/"
+	legacyFabricMavenURL  = "https://maven.legacyfabric.net/"
 )
 
 type loaderMetadata struct {
@@ -81,6 +84,17 @@ func (c *Client) ResolveFabric(ctx context.Context, gameVersion, loaderVersion s
 // ResolveQuilt merges the current Quilt launcher metadata with Mojang metadata.
 func (c *Client) ResolveQuilt(ctx context.Context, gameVersion, loaderVersion string) (*VersionDetail, error) {
 	return c.resolveLoader(ctx, "quilt", gameVersion, loaderVersion, quiltLoaderURL, quiltMavenURL)
+}
+
+// ResolveLegacyFabric merges Legacy Fabric launcher metadata with Mojang metadata.
+func (c *Client) ResolveLegacyFabric(ctx context.Context, gameVersion, loaderVersion string) (*VersionDetail, error) {
+	return c.resolveLoader(ctx, "legacyfabric", gameVersion, loaderVersion, legacyFabricLoaderURL, legacyFabricMavenURL)
+}
+
+// ResolveLegacyFabricForJava is ResolveLegacyFabric with the Java-aware
+// loader fallback used by Fabric and Quilt.
+func (c *Client) ResolveLegacyFabricForJava(ctx context.Context, gameVersion, loaderVersion string, javaMajor int) (*VersionDetail, error) {
+	return c.resolveLoaderForJava(ctx, "legacyfabric", gameVersion, loaderVersion, javaMajor, legacyFabricLoaderURL, legacyFabricMavenURL)
 }
 
 // ResolveFabricForJava is ResolveFabric for a selected Java major. When the
@@ -222,6 +236,8 @@ func (c *Client) LoaderVersions(ctx context.Context, loader, gameVersion string)
 		endpoint = fabricLoaderURL
 	case "quilt":
 		endpoint = quiltLoaderURL
+	case "legacyfabric":
+		endpoint = legacyFabricLoaderURL
 	default:
 		return nil, fmt.Errorf("unsupported loader %q", loader)
 	}
@@ -253,6 +269,8 @@ func (c *Client) SupportedLoaderVersions(ctx context.Context, loader string) ([]
 		return c.loaderGameVersions(ctx, loader, fabricGameURL)
 	case "quilt":
 		return c.loaderGameVersions(ctx, loader, quiltGameURL)
+	case "legacyfabric":
+		return c.loaderGameVersions(ctx, loader, legacyFabricGameURL)
 	default:
 		return nil, fmt.Errorf("unsupported loader %q", loader)
 	}
@@ -435,6 +453,9 @@ func (c *Client) SupportsLoaderVersion(ctx context.Context, loader, gameVersion 
 		return err == nil, err
 	case "quilt":
 		_, err := c.loaderMetadata(ctx, loader, gameVersion, quiltLoaderURL)
+		return err == nil, err
+	case "legacyfabric":
+		_, err := c.loaderMetadata(ctx, loader, gameVersion, legacyFabricLoaderURL)
 		return err == nil, err
 	default:
 		return false, fmt.Errorf("unsupported loader %q", loader)
