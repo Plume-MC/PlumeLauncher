@@ -376,7 +376,10 @@ func (c *Client) downloadVerified(ctx context.Context, rawURL, destPath string) 
 		_ = os.Remove(tmpPath)
 		return fmt.Errorf("installer checksum mismatch")
 	}
-	return os.Rename(tmpPath, destPath)
+	if err := os.Rename(tmpPath, destPath); err != nil {
+		return err
+	}
+	return os.WriteFile(destPath+".sha1", []byte(want+"\n"), 0o644)
 }
 
 func sortMCVersionsDesc(versions []string) {
