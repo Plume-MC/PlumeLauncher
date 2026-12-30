@@ -45,6 +45,13 @@ func (s *HomeService) SupportedVersions(loader string) ([]string, error) {
 		}
 		return versions, nil
 	}
+	if loader == "forge" || loader == "neoforge" {
+		versions, err := client.ForgeGameVersions(context.Background())
+		if err != nil {
+			return nil, NewUpstreamError("Unable to load version details. Check your connection and try again.")
+		}
+		return versions, nil
+	}
 	if loader != "fabric" && loader != "quilt" && loader != "legacyfabric" {
 		return nil, NewValidationError("Pick a valid loader.", "loader")
 	}
@@ -57,6 +64,13 @@ func (s *HomeService) SupportedVersions(loader string) ([]string, error) {
 
 // LoaderVersions returns versions of the selected Fabric or Quilt loader.
 func (s *HomeService) LoaderVersions(loader, gameVersion string) ([]string, error) {
+	if loader == "forge" {
+		versions, err := metadata.NewClient(s.DataRoot).ForgeLoaderVersions(context.Background(), gameVersion)
+		if err != nil {
+			return nil, NewUpstreamError("Unable to load loader versions. Check your connection and try again.")
+		}
+		return versions, nil
+	}
 	if loader != "fabric" && loader != "quilt" && loader != "legacyfabric" {
 		return nil, NewValidationError("Pick a valid loader.", "loader")
 	}
@@ -108,6 +122,10 @@ func parseLoader(value string) (instances.LoaderType, error) {
 		return instances.LoaderQuilt, nil
 	case "legacyfabric":
 		return instances.LoaderLegacyFabric, nil
+	case "forge":
+		return instances.LoaderForge, nil
+	case "neoforge":
+		return instances.LoaderNeoForge, nil
 	default:
 		return "", NewValidationError("Pick a valid loader.", "loader")
 	}
@@ -132,6 +150,8 @@ func (s *HomeService) resolveInstanceDetailForJava(ctx context.Context, inst *in
 		detail, err = client.ResolveQuiltForJava(ctx, inst.MCVersion, inst.LoaderVersion, javaMajor)
 	case instances.LoaderLegacyFabric:
 		detail, err = client.ResolveLegacyFabricForJava(ctx, inst.MCVersion, inst.LoaderVersion, javaMajor)
+	case instances.LoaderForge:
+		detail, err = client.ResolveForge(ctx, inst.MCVersion, inst.LoaderVersion)
 	default:
 		detail, err = client.ResolveVersionChain(ctx, inst.MCVersion)
 	}

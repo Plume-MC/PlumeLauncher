@@ -61,6 +61,9 @@ func (s *HomeService) InstallInstance(id string) error {
 		if err := transitionInstanceState(s.Events, s.Instances, id, instances.StateVerifying, op.ID); err != nil {
 			return err
 		}
+		if err := s.finishLoaderProcessors(id, inst, op); err != nil {
+			return err
+		}
 		if err := transitionInstanceState(s.Events, s.Instances, id, instances.StateReady, op.ID); err != nil {
 			return err
 		}
@@ -122,6 +125,9 @@ func (s *HomeService) InstallInstance(id string) error {
 		return s.cancelInstall(id, op, inst.State)
 	}
 	if err := transitionInstanceState(s.Events, s.Instances, id, instances.StateVerifying, op.ID); err != nil {
+		return err
+	}
+	if err := s.finishLoaderProcessors(id, inst, op); err != nil {
 		return err
 	}
 	if err := transitionInstanceState(s.Events, s.Instances, id, instances.StateReady, op.ID); err != nil {
@@ -235,12 +241,32 @@ func (s *HomeService) repairArtifacts(id string, inst *instances.Instance, plan 
 		if err := transitionInstanceState(s.Events, s.Instances, id, instances.StateVerifying, op.ID); err != nil {
 			return err
 		}
+		if err := s.finishLoaderProcessors(id, inst, op); err != nil {
+			return err
+		}
 		if err := transitionInstanceState(s.Events, s.Instances, id, instances.StateReady, op.ID); err != nil {
 			return err
 		}
+	} else if err := s.finishLoaderProcessors(id, inst, op); err != nil {
+		return err
 	}
 	s.Registry.Complete(id)
 	emit(s.Events, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "completed", FileProgress: len(plan.Artifacts), TotalFiles: len(plan.Artifacts)})
+	return nil
+}
+
+func (s *HomeService) finishLoaderProcessors(id string, inst *instances.Instance, op *instances.Operation) error {
+	if inst.Loader != instances.LoaderForge && inst.Loader != instances.LoaderNeoForge {
+		return nil
+	}
+	if err := s.runLoaderProcessors(op.CancelContext, inst); err != nil {
+		if errors.Is(err, context.Canceled) || s.Registry.Get(id).Status == instances.OpStatusCancelled {
+			return s.cancelInstall(id, op, inst.State)
+		}
+		emit(s.Events, EventDownloadProgress, DownloadProgressEvent{OperationID: op.ID, InstanceID: id, Status: "failed", Error: err.Error()})
+		_ = transitionInstanceState(s.Events, s.Instances, id, instances.StateFailed, op.ID)
+		return NewIntegrityError("Unable to run loader installer processors: " + err.Error())
+	}
 	return nil
 }
 
