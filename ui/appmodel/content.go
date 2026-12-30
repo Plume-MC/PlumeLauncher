@@ -23,10 +23,50 @@ const (
 	ContentTabScreenshots   = "screenshots"
 )
 
+// ContentPageSize is the fixed number of rows per page in content lists
+// and in the Modrinth browser.
+const ContentPageSize = 25
+
+// PageCount returns the number of pages for total items (at least 1).
+func PageCount(total int) int {
+	if total <= 0 {
+		return 1
+	}
+	return (total + ContentPageSize - 1) / ContentPageSize
+}
+
+// ClampPage returns page constrained to [1, PageCount(total)].
+func ClampPage(page, total int) int {
+	pages := PageCount(total)
+	if page < 1 {
+		return 1
+	}
+	if page > pages {
+		return pages
+	}
+	return page
+}
+
+// PageSlice returns page (1-based) of items and the clamped page number.
+func PageSlice[T any](items []T, page int) ([]T, int) {
+	page = ClampPage(page, len(items))
+	start := (page - 1) * ContentPageSize
+	end := start + ContentPageSize
+	if start >= len(items) {
+		return nil, page
+	}
+	if end > len(items) {
+		end = len(items)
+	}
+	return items[start:end], page
+}
+
 // ContentState is the local content manager state for one instance detail.
 type ContentState struct {
-	InstanceID  string
-	Tab         string
+	InstanceID string
+	Tab        string
+	// Page is the 1-based page of the current tab's list.
+	Page        int
 	Loading     bool
 	Busy        bool
 	Error       string
@@ -66,7 +106,7 @@ func bitmapsEqual(x, y map[string]*ui.Bitmap) bool {
 }
 
 func contentStatesEqual(x, y ContentState) bool {
-	return x.InstanceID == y.InstanceID && x.Tab == y.Tab && x.Loading == y.Loading &&
+	return x.InstanceID == y.InstanceID && x.Tab == y.Tab && x.Page == y.Page && x.Loading == y.Loading &&
 		x.Busy == y.Busy && x.Error == y.Error &&
 		slices.Equal(x.Entries, y.Entries) && slices.Equal(x.Datapacks, y.Datapacks) &&
 		slices.Equal(x.Worlds, y.Worlds) && slices.Equal(x.Backups, y.Backups) &&
@@ -82,8 +122,9 @@ func contentStatesEqual(x, y ContentState) bool {
 
 // InitContent creates the content signals. Call in NewApp.
 func (a *App) InitContent() {
-	a.Content = ui.NewSignalFunc(ContentState{Tab: ContentTabSettings, EditingServer: -1, PendingIndex: -1}, contentStatesEqual)
+	a.Content = ui.NewSignalFunc(ContentState{Tab: ContentTabSettings, Page: 1, EditingServer: -1, PendingIndex: -1}, contentStatesEqual)
 	a.ContentConfirmOpen = ui.NewSignal(false)
+	a.InitModrinth()
 }
 
 func validContentTab(tab string) bool {
@@ -95,12 +136,22 @@ func validContentTab(tab string) bool {
 	return false
 }
 
-// SetContentTab switches the visible content category.
+// SetContentTab switches the visible content category and returns to
+// the first page.
 func (a *App) SetContentTab(tab string) {
 	if a.Content == nil || !validContentTab(tab) {
 		return
 	}
-	a.Content.Update(func(v ContentState) ContentState { v.Tab = tab; return v })
+	a.Content.Update(func(v ContentState) ContentState { v.Tab = tab; v.Page = 1; return v })
+}
+
+// SetContentPage jumps to a 1-based page of the current tab's list.
+// Pages below 1 are ignored; the UI clamps pages above the last one.
+func (a *App) SetContentPage(page int) {
+	if a.Content == nil || page < 1 {
+		return
+	}
+	a.Content.Update(func(v ContentState) ContentState { v.Page = page; return v })
 }
 
 // LoadContent (re)loads the local content lists for one instance. It is a
@@ -115,14 +166,22 @@ func (a *App) LoadContent(instanceID string) {
 		tab = ContentTabSettings
 	}
 	if a.ContentSvc == nil {
+		page := prev.Page
+		if prev.InstanceID != instanceID || page < 1 {
+			page = 1
+		}
 		if prev.InstanceID == instanceID {
-			a.Content.Update(func(v ContentState) ContentState { v.Loading = false; return v })
+			a.Content.Update(func(v ContentState) ContentState { v.Loading = false; v.Page = page; return v })
 		} else {
-			a.Content.Set(ContentState{InstanceID: instanceID, Tab: tab, EditingServer: -1, PendingIndex: -1})
+			a.Content.Set(ContentState{InstanceID: instanceID, Tab: tab, Page: 1, EditingServer: -1, PendingIndex: -1})
 		}
 		return
 	}
-	a.Content.Set(ContentState{InstanceID: instanceID, Tab: tab, Loading: true, EditingServer: -1, PendingIndex: -1})
+	page := prev.Page
+	if prev.InstanceID != instanceID || page < 1 {
+		page = 1
+	}
+	a.Content.Set(ContentState{InstanceID: instanceID, Tab: tab, Page: page, Loading: true, EditingServer: -1, PendingIndex: -1})
 	svc := a.ContentSvc
 	go func() {
 		mods, errMods := svc.ListContent(instanceID, "mod")

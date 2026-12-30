@@ -68,6 +68,13 @@ func (m *Manager) ListDatapacks(instanceID string) ([]Entry, error) {
 			entries = append(entries, entry)
 		}
 	}
+	if sidecarPath, err := m.sidecarPath(gameDir); err == nil {
+		if records, err := loadSidecarRecords(sidecarPath); err == nil {
+			for i := range entries {
+				enrichEntry(&entries[i], records)
+			}
+		}
+	}
 	sort.Slice(entries, func(i, j int) bool {
 		if entries[i].World != entries[j].World {
 			return entries[i].World < entries[j].World

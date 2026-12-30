@@ -64,6 +64,13 @@ func (m *Manager) ListContent(instanceID string, kind Kind) ([]Entry, error) {
 		}
 		entries = append(entries, entry)
 	}
+	if sidecarPath, err := m.sidecarPath(gameDir); err == nil {
+		if records, err := loadSidecarRecords(sidecarPath); err == nil {
+			for i := range entries {
+				enrichEntry(&entries[i], records)
+			}
+		}
+	}
 	sort.Slice(entries, func(i, j int) bool {
 		li, lj := strings.ToLower(entries[i].Name), strings.ToLower(entries[j].Name)
 		if li != lj {

@@ -48,6 +48,8 @@ func TestValidateArtifactURL(t *testing.T) {
 		"https://maven.fabricmc.net/example.jar",
 		"https://launchermeta.mojang.com/v1/packages/abc/1.8.json",
 		"https://launcher.mojang.com/v1/objects/abc/client.jar",
+		"https://api.modrinth.com/v2/search?query=x",
+		"https://cdn.modrinth.com/data/abc/file.jar",
 	} {
 		if err := ValidateArtifactURL(value); err != nil {
 			t.Errorf("ValidateArtifactURL(%q): %v", value, err)

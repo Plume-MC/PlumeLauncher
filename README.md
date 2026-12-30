@@ -66,6 +66,13 @@ with [MyGo](https://github.com/egoist/mygo); it has no WebView or browser runtim
 - Back up, restore, import, and delete worlds; deleting a world backs it up first.
 - Add, edit, and remove multiplayer servers in the instance's server list.
 - Browse screenshots with previews, and open or remove them.
+- Long content lists and Modrinth search results show 25 items per page with Previous, numbered, Next, and Last page navigation.
+
+### Modrinth browser
+
+- Search Modrinth from an instance's Content tab: browse mods, resource packs, shader packs, and datapacks with a Minecraft version and loader filter (defaulting to the instance's own).
+- Install a version with its required dependencies; downloads are hash-verified before they are committed, and files installed from Modrinth are tracked so updates and installed badges stay accurate.
+- Install a Modrinth modpack from New Instance → Modrinth: pick a pack and version, edit the instance name, and the pack's client files and overrides become a new instance (packs that need Forge or NeoForge are shown but cannot be installed yet).
 
 ### Download and repair
 

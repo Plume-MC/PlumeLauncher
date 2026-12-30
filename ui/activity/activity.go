@@ -101,6 +101,9 @@ func downloadsBody(a *appmodel.App) {
 		}
 		ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
+				ui.Show(func() bool { return a.PackInstall != nil && a.PackInstall.Get().Active }, func() {
+					packInstallCard(a)
+				})
 				ui.Show(func() bool {
 					d := a.Activity.Get().Download
 					return d != nil && visibleDownload(d.Status)
@@ -117,6 +120,9 @@ func downloadsBody(a *appmodel.App) {
 
 func downloadCardsKey(a *appmodel.App) string {
 	sig := ""
+	if a.PackInstall != nil && a.PackInstall.Get().Active {
+		sig += "p:modpack;"
+	}
 	if d := a.Activity.Get().Download; d != nil && visibleDownload(d.Status) {
 		sig += "d:" + d.InstanceID + ":" + d.Status + ";"
 	}
@@ -271,6 +277,58 @@ func downloadCard(a *appmodel.App) {
 			}).Style(errSt)
 		})
 	})
+}
+
+func packInstallCard(a *appmodel.App) {
+	pOf := func() appmodel.PackInstallState { return a.PackInstall.Get() }
+	ui.Column().Style(card).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(10)).Children(func() {
+			ui.Column().Style(s.Gap(3), s.Grow(1), s.MinWidth(0)).Children(func() {
+				ui.Text("Installing modpack").Style(cardTitle)
+				ui.Text(func() string {
+					p := pOf()
+					line := p.PackTitle
+					if p.Version != "" {
+						line += " · " + p.Version
+					}
+					if p.InstanceName != "" && p.InstanceName != p.PackTitle {
+						line += " → " + p.InstanceName
+					}
+					return line
+				}).Style(dimSt, s.MaxLines(1))
+			})
+			primitives.Button("Cancel download", primitives.ButtonDanger).Style(actSize).OnClick(func() {
+				a.CancelModrinthInstall()
+			})
+		})
+		ui.ProgressBar(func() float64 {
+			p := pOf()
+			if p.Total > 0 {
+				return float64(p.Done) / float64(p.Total)
+			}
+			return 0
+		}).Label("Modpack download progress").Style(s.Height(8), s.Radius(4))
+		ui.Row().Style(s.Gap(14), s.Wrap(true)).Children(func() {
+			ui.Text(func() string {
+				p := pOf()
+				if p.Total <= 0 {
+					return ""
+				}
+				return fmt.Sprintf("%s / %s", formatPackBytes(p.Done), formatPackBytes(p.Total))
+			}).Style(monoSt)
+		})
+	})
+}
+
+func formatPackBytes(n int64) string {
+	switch {
+	case n >= 1024*1024:
+		return fmt.Sprintf("%.1f MB", float64(n)/(1024*1024))
+	case n >= 1024:
+		return fmt.Sprintf("%.1f KB", float64(n)/1024)
+	default:
+		return fmt.Sprintf("%d B", n)
+	}
 }
 
 func launchCard(a *appmodel.App) {

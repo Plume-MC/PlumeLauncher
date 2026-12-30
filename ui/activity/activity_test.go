@@ -163,3 +163,19 @@ func TestCancelDownloadDoesNotPanicAndClearsStaleCard(t *testing.T) {
 		t.Errorf("download card must disappear, texts %q", tt.Texts())
 	}
 }
+
+func TestPackInstallCardShowsProgressAndCancel(t *testing.T) {
+	a := appmodel.NewApp()
+	a.SetActivity(func(v *appmodel.Activity) { v.PanelOpen = true; v.Tab = 1 })
+	a.PackInstall.Set(appmodel.PackInstallState{Active: true, PackTitle: "Demo Pack", Version: "1.0", InstanceName: "My Pack", Done: 25 << 20, Total: 100 << 20})
+	tt := ui.NewTester(func() { View(a) }, 500, 440)
+	tt.Frame()
+	for _, want := range []string{"Installing modpack", "Demo Pack · 1.0 → My Pack", "25.0 MB / 100.0 MB"} {
+		if !tt.HasText(want) {
+			t.Errorf("activity missing %q, texts %q", want, tt.Texts())
+		}
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}

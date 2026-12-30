@@ -44,6 +44,16 @@ func contentSection(a *appmodel.App) {
 			}
 		})
 		ui.Show(func() bool {
+			_, ok := modrinthKindForTab(a.Content.Get().Tab)
+			return ok
+		}, func() {
+			primitives.ButtonContent("Browse Modrinth", primitives.ButtonSoft, nil).Style(ghostSize).OnClick(func() {
+				if kind, ok := modrinthKindForTab(a.Content.Peek().Tab); ok {
+					a.OpenModrinthBrowser(kind)
+				}
+			})
+		})
+		ui.Show(func() bool {
 			c := a.Content.Get()
 			return c.Tab != appmodel.ContentTabSettings && c.Loading
 		}, func() {
@@ -107,6 +117,7 @@ func entriesSignature(st appmodel.ContentState, kind content.Kind) string {
 			fmt.Fprintf(&b, "%s|%v|%s|%s;", e.FileName, e.Enabled, e.ModID, e.Issue)
 		}
 	}
+	fmt.Fprintf(&b, "|page:%d", st.Page)
 	return b.String()
 }
 
@@ -115,7 +126,102 @@ func datapacksSignature(st appmodel.ContentState) string {
 	for _, e := range st.Datapacks {
 		fmt.Fprintf(&b, "%s/%s|%v|%d|%s;", e.World, e.FileName, e.Enabled, e.PackFormat, e.Issue)
 	}
+	fmt.Fprintf(&b, "|page:%d", st.Page)
 	return b.String()
+}
+
+// modrinthKindForTab maps a content tab to the Modrinth project type
+// browsed from it.
+func modrinthKindForTab(tab string) (string, bool) {
+	switch tab {
+	case appmodel.ContentTabMods:
+		return "mod", true
+	case appmodel.ContentTabResourcePacks:
+		return "resourcepack", true
+	case appmodel.ContentTabShaderPacks:
+		return "shaderpack", true
+	case appmodel.ContentTabDatapacks:
+		return "datapack", true
+	}
+	return "", false
+}
+
+// pageNumbers returns the compact 1 … current … last page list.
+func pageNumbers(page, pages int) []int {
+	if pages <= 7 {
+		out := make([]int, 0, pages)
+		for i := 1; i <= pages; i++ {
+			out = append(out, i)
+		}
+		return out
+	}
+	seen := map[int]bool{}
+	add := func(n int) {
+		if n >= 1 && n <= pages {
+			seen[n] = true
+		}
+	}
+	add(1)
+	add(page - 1)
+	add(page)
+	add(page + 1)
+	add(pages)
+	nums := make([]int, 0, len(seen))
+	for i := 1; i <= pages; i++ {
+		if seen[i] {
+			nums = append(nums, i)
+		}
+	}
+	return nums
+}
+
+// pageBar renders page navigation for a list of total items. The pager
+// stays hidden when everything fits on one page.
+func pageBar(page, total int, onGo func(int)) {
+	page = appmodel.ClampPage(page, total)
+	pages := appmodel.PageCount(total)
+	if pages <= 1 {
+		return
+	}
+	ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
+		if page > 1 {
+			primitives.ButtonContent("Previous page", primitives.ButtonSoft, func() {
+				ui.Text("Previous")
+			}).Style(ghostSize).OnClick(func() { onGo(page - 1) })
+		}
+		nums := pageNumbers(page, pages)
+		prev := 0
+		for _, n := range nums {
+			if prev != 0 && n-prev > 1 {
+				ui.Text("…").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+			}
+			num := n
+			variant := primitives.ButtonGhost
+			if num == page {
+				variant = primitives.ButtonPrimary
+			}
+			primitives.ButtonContent(fmt.Sprintf("Page %d", num), variant, func() {
+				ui.Text(fmt.Sprint(num))
+			}).Style(ghostSize).Disabled(func() bool {
+				return page == num
+			}).OnClick(func() { onGo(num) })
+			prev = num
+		}
+		if page < pages {
+			primitives.ButtonContent("Next page", primitives.ButtonSoft, func() {
+				ui.Text("Next")
+			}).Style(ghostSize).OnClick(func() { onGo(page + 1) })
+			primitives.ButtonContent("Last page", primitives.ButtonSoft, func() {
+				ui.Text("Last")
+			}).Style(ghostSize).OnClick(func() { onGo(pages) })
+		}
+		ui.Text(fmt.Sprintf("Page %d of %d", page, pages)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+	})
+}
+
+// pager renders page navigation for the current content tab list.
+func pager(a *appmodel.App, total int) {
+	pageBar(a.Content.Peek().Page, total, a.SetContentPage)
 }
 
 func simpleContentList(a *appmodel.App, st appmodel.ContentState, kind content.Kind) {
@@ -134,8 +240,10 @@ func simpleContentList(a *appmodel.App, st appmodel.ContentState, kind content.K
 		ui.Text(emptyText).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		return
 	}
+	shown, _ := appmodel.PageSlice(rows, st.Page)
+	pager(a, len(rows))
 	ui.Column().Style(s.Gap(6)).Children(func() {
-		for _, e := range rows {
+		for _, e := range shown {
 			contentRow(entryTitle(e), entryMeta(e), e, func() {
 				toggleLabel := "Disable"
 				if !e.Enabled {
@@ -161,8 +269,10 @@ func datapackList(a *appmodel.App, st appmodel.ContentState) {
 		ui.Text("No datapacks installed.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		return
 	}
+	shown, _ := appmodel.PageSlice(st.Datapacks, st.Page)
+	pager(a, len(st.Datapacks))
 	ui.Column().Style(s.Gap(6)).Children(func() {
-		for _, e := range st.Datapacks {
+		for _, e := range shown {
 			contentRow(e.World+" · "+e.Name, entryMeta(e), e, func() {
 				toggleLabel := "Disable"
 				if !e.Enabled {
@@ -242,7 +352,7 @@ func worldsSignature(st appmodel.ContentState) string {
 	for _, name := range st.Backups {
 		b.WriteString(name + ";")
 	}
-	fmt.Fprintf(&b, "|busy:%v", st.Busy)
+	fmt.Fprintf(&b, "|busy:%v|page:%d", st.Busy, st.Page)
 	return b.String()
 }
 
@@ -273,7 +383,12 @@ func worldsBody(a *appmodel.App, st appmodel.ContentState) {
 		if len(st.Worlds) == 0 && len(st.Backups) == 0 {
 			ui.Text("No worlds listed yet.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		}
-		for _, w := range st.Worlds {
+		pager(a, len(st.Worlds))
+		if len(st.Backups) > len(st.Worlds) {
+			pager(a, len(st.Backups))
+		}
+		shownWorlds, _ := appmodel.PageSlice(st.Worlds, st.Page)
+		for _, w := range shownWorlds {
 			world := w
 			meta := formatBytes(world.SizeBytes)
 			if !world.ModTime.IsZero() {
@@ -297,7 +412,8 @@ func worldsBody(a *appmodel.App, st appmodel.ContentState) {
 		}
 		if len(st.Backups) > 0 {
 			ui.Text("Backups").Style(s.FontSize(13), s.FontWeight(s.Semibold))
-			for _, backup := range st.Backups {
+			shownBackups, _ := appmodel.PageSlice(st.Backups, st.Page)
+			for _, backup := range shownBackups {
 				name := backup
 				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12)).Children(func() {
 					ui.Text(name).Style(s.FontSize(13), s.MaxLines(1))
@@ -315,7 +431,7 @@ func serversListSignature(st appmodel.ContentState) string {
 	for _, srv := range st.Servers {
 		fmt.Fprintf(&b, "%s|%s;", srv.Name, srv.Address)
 	}
-	fmt.Fprintf(&b, "|busy:%v", st.Busy)
+	fmt.Fprintf(&b, "|busy:%v|page:%d", st.Busy, st.Page)
 	return b.String()
 }
 
@@ -364,7 +480,9 @@ func serversBody(a *appmodel.App, st appmodel.ContentState) {
 		if len(st.Servers) == 0 {
 			ui.Text("No servers listed yet.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		}
-		for i, srv := range st.Servers {
+		pager(a, len(st.Servers))
+		shownServers, _ := appmodel.PageSlice(st.Servers, st.Page)
+		for i, srv := range shownServers {
 			index := i
 			entry := srv
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12)).Children(func() {
@@ -388,7 +506,7 @@ func screenshotsSignature(st appmodel.ContentState) string {
 	for _, shot := range st.Screenshots {
 		fmt.Fprintf(&b, "%s|%d|%dx%d;", shot.Name, shot.Size, shot.Width, shot.Height)
 	}
-	fmt.Fprintf(&b, "|images:%d|busy:%v", len(st.ScreenshotImages), st.Busy)
+	fmt.Fprintf(&b, "|images:%d|busy:%v|page:%d", len(st.ScreenshotImages), st.Busy, st.Page)
 	return b.String()
 }
 
@@ -397,8 +515,10 @@ func screenshotsBody(a *appmodel.App, st appmodel.ContentState) {
 		ui.Text("No screenshots yet.").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		return
 	}
+	pager(a, len(st.Screenshots))
 	ui.Column().Style(s.Gap(6)).Children(func() {
-		for _, shot := range st.Screenshots {
+		shownShots, _ := appmodel.PageSlice(st.Screenshots, st.Page)
+		for _, shot := range shownShots {
 			current := shot
 			meta := formatBytes(current.Size)
 			if current.Width > 0 && current.Height > 0 {

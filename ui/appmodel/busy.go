@@ -4,6 +4,9 @@ package appmodel
 // work: a running install/launch operation or a JDK download. The
 // window-close guard asks before destroying either (Fase 11).
 func (a *App) HasBusyWork() bool {
+	if a.PackInstall != nil && a.PackInstall.Peek().Active {
+		return true
+	}
 	if a.Content != nil && a.Content.Peek().Busy {
 		return true
 	}

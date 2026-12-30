@@ -22,6 +22,8 @@ var trustedArtifactHosts = map[string]struct{}{
 	"maven.quiltmc.org":                {},
 	"meta.quiltmc.org":                 {},
 	"github.com":                       {},
+	"api.modrinth.com":                 {},
+	"cdn.modrinth.com":                 {},
 }
 
 // ValidateArtifactURL restricts downloads to the upstream artifact hosts.

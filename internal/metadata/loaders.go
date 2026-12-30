@@ -83,6 +83,137 @@ func (c *Client) ResolveQuilt(ctx context.Context, gameVersion, loaderVersion st
 	return c.resolveLoader(ctx, "quilt", gameVersion, loaderVersion, quiltLoaderURL, quiltMavenURL)
 }
 
+// ResolveFabricForJava is ResolveFabric for a selected Java major. When the
+// pinned loader cannot read that Java's classfiles (its bundled ASM is too
+// old), the newest loader version whose ASM can is resolved instead; the
+// returned VersionDetail.ID carries the effective loader version.
+func (c *Client) ResolveFabricForJava(ctx context.Context, gameVersion, loaderVersion string, javaMajor int) (*VersionDetail, error) {
+	return c.resolveLoaderForJava(ctx, "fabric", gameVersion, loaderVersion, javaMajor, fabricLoaderURL, fabricMavenURL)
+}
+
+// ResolveQuiltForJava is ResolveQuiltForJava for Quilt; see ResolveFabricForJava.
+func (c *Client) ResolveQuiltForJava(ctx context.Context, gameVersion, loaderVersion string, javaMajor int) (*VersionDetail, error) {
+	return c.resolveLoaderForJava(ctx, "quilt", gameVersion, loaderVersion, javaMajor, quiltLoaderURL, quiltMavenURL)
+}
+
+func (c *Client) resolveLoaderForJava(ctx context.Context, loader, gameVersion, requestedVersion string, javaMajor int, endpoint, mavenURL string) (*VersionDetail, error) {
+	if javaMajor <= 0 {
+		return c.resolveLoader(ctx, loader, gameVersion, requestedVersion, endpoint, mavenURL)
+	}
+	versions, err := c.loaderMetadata(ctx, loader, gameVersion, endpoint)
+	if err != nil {
+		return nil, err
+	}
+	effective := requestedVersion
+	if requestedVersion != "" {
+		if pinned := findLoaderMetadata(versions, requestedVersion); pinned != nil && !loaderSupportsJava(*pinned, javaMajor) {
+			if newer := newestLoaderSupportingJava(versions, javaMajor); newer != nil {
+				effective = newer.Loader.Version
+			}
+		}
+	}
+	return c.resolveLoader(ctx, loader, gameVersion, effective, endpoint, mavenURL)
+}
+
+func findLoaderMetadata(versions []loaderMetadata, version string) *loaderMetadata {
+	for i := range versions {
+		if versions[i].Loader.Version == version {
+			return &versions[i]
+		}
+	}
+	return nil
+}
+
+// newestLoaderSupportingJava returns the preferred loader metadata whose
+// bundled ASM can read javaMajor's classfiles, or nil when none can.
+func newestLoaderSupportingJava(versions []loaderMetadata, javaMajor int) *loaderMetadata {
+	var best *loaderMetadata
+	for i := range versions {
+		if !loaderSupportsJava(versions[i], javaMajor) {
+			continue
+		}
+		if best == nil || loaderMetadataPreferred(versions[i], *best) {
+			best = &versions[i]
+		}
+	}
+	return best
+}
+
+// loaderSupportsJava reports whether the loader's bundled ASM can read
+// classfiles produced for javaMajor. Loaders without an ASM library in
+// their metadata are treated as supporting any Java.
+func loaderSupportsJava(m loaderMetadata, javaMajor int) bool {
+	asm := loaderASMVersion(m)
+	if asm == "" {
+		return true
+	}
+	maxMajor, ok := asmMaxJavaMajor(asm)
+	if !ok {
+		return true
+	}
+	return javaMajorToClassMajor(javaMajor) <= maxMajor
+}
+
+func loaderASMVersion(m loaderMetadata) string {
+	for _, scope := range []string{"common", "client"} {
+		for _, lib := range m.LauncherMeta.Libraries[scope] {
+			parts := strings.Split(lib.Name, ":")
+			if len(parts) == 3 && parts[0] == "org.ow2.asm" && parts[1] == "asm" {
+				return parts[2]
+			}
+		}
+	}
+	return ""
+}
+
+func javaMajorToClassMajor(javaMajor int) int {
+	if javaMajor >= 1 {
+		return javaMajor + 44
+	}
+	return 0
+}
+
+// asmMaxJavaMajor maps an ASM release to the newest Java classfile major
+// it can read (ASM 9.6 reads up to 66 = Java 22; 9.8 up to 69 = Java 25).
+// Verified empirically against each ASM jar's ClassReader accept limit.
+// Releases outside the table are unbounded.
+func asmMaxJavaMajor(asm string) (int, bool) {
+	parts := strings.Split(asm, ".")
+	minor, err := strconv.Atoi(parts[1])
+	if err != nil || len(parts) < 2 {
+		return 0, false
+	}
+	switch {
+	case minor <= 3:
+		return 59, true
+	case minor == 4:
+		return 64, true
+	case minor == 5:
+		return 65, true
+	case minor == 6:
+		return 66, true
+	case minor == 7:
+		patch := 0
+		if len(parts) > 2 {
+			patch, _ = strconv.Atoi(parts[2])
+		}
+		if patch >= 1 {
+			return 68, true
+		}
+		return 67, true
+	case minor == 8:
+		return 69, true
+	case minor == 9:
+		return 70, true
+	case minor == 10:
+		return 71, true
+	case minor == 11:
+		return 72, true
+	default:
+		return 0, false
+	}
+}
+
 // LoaderVersions returns the loader versions available for a Minecraft release.
 func (c *Client) LoaderVersions(ctx context.Context, loader, gameVersion string) ([]string, error) {
 	var endpoint string

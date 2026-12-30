@@ -60,6 +60,11 @@ type Entry struct {
 	PackFormat int       `json:"packFormat,omitempty"`
 	Valid      bool      `json:"valid"`
 	Issue      string    `json:"issue,omitempty"`
+	// ProjectID/VersionID/Source are filled from the installed sidecar
+	// (or hash detection) when the file came from Modrinth.
+	ProjectID string `json:"projectId,omitempty"`
+	VersionID string `json:"versionId,omitempty"`
+	Source    string `json:"source,omitempty"`
 }
 
 // World is one saved world under saves/.
@@ -92,11 +97,29 @@ type Screenshot struct {
 type Manager struct {
 	DataRoot  string
 	Instances *instances.Manager
+	// ModrinthClient is the Modrinth API client; nil means the default
+	// public-API client is created lazily.
+	ModrinthClient *ModrinthClient
+	// ValidateURL overrides download URL validation in tests; nil means
+	// security.ValidateArtifactURL.
+	ValidateURL func(string) error
+}
+
+func (m *Manager) modrinth() *ModrinthClient {
+	if m.ModrinthClient == nil {
+		m.ModrinthClient = NewModrinthClient()
+	}
+	return m.ModrinthClient
 }
 
 // NewManager creates a content manager for a data root.
 func NewManager(dataRoot string, inst *instances.Manager) *Manager {
 	return &Manager{DataRoot: dataRoot, Instances: inst}
+}
+
+// Modrinth returns the manager's Modrinth API client.
+func (m *Manager) Modrinth() *ModrinthClient {
+	return m.modrinth()
 }
 
 const disabledSuffix = ".disabled"

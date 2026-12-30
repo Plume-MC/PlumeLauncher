@@ -3,6 +3,7 @@ package appmodel
 import (
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"plumelauncher/internal/instances"
@@ -56,6 +57,11 @@ type App struct {
 	ContentSvc           *services.ContentService
 	Content              *ui.Signal[ContentState]
 	ContentConfirmOpen   *ui.Signal[bool]
+	Modrinth             *ui.Signal[ModrinthState]
+	ModrinthOpen         *ui.Signal[bool]
+	PackInstall          *ui.Signal[PackInstallState]
+	modrinthIcons        map[string]*ui.Bitmap
+	modrinthIconsMu      sync.Mutex
 	Post                 func(func())
 	ApplyTheme           func(setting string)
 	ApplyMotion          func(mode string)
@@ -461,6 +467,9 @@ func (a *App) ActivityCount() int {
 		if activeJavaDownload(jp.Status) {
 			n++
 		}
+	}
+	if a.PackInstall != nil && a.PackInstall.Get().Active {
+		n++
 	}
 	return n
 }
