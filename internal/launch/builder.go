@@ -356,6 +356,10 @@ func mapUserType(userType string) string {
 	}
 }
 
+func forgeStyleLaunch(version metadata.VersionDetail) bool {
+	return version.MainClass == "cpw.mods.bootstraplauncher.BootstrapLauncher"
+}
+
 func classpathRoot(opts Options) string {
 	root := opts.ClasspathRoot
 	if root == "" {
@@ -396,7 +400,12 @@ func buildClasspath(version metadata.VersionDetail, opts Options) string {
 	if version.Jar != "" {
 		clientVersion = version.Jar
 	}
-	add(filepath.Join(root, "versions", clientVersion, clientVersion+".jar"))
+	if !forgeStyleLaunch(version) {
+		// Forge/NeoForge replace the vanilla client jar with a patched
+		// generated library on the classpath; leaving vanilla there makes
+		// modlauncher see two modules exporting the same packages.
+		add(filepath.Join(root, "versions", clientVersion, clientVersion+".jar"))
+	}
 
 	// Add allowed runtime libraries. Generated loader artifacts (such as
 	// Forge's patched client jar) can have a path without a download URL.

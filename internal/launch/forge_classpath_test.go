@@ -10,8 +10,9 @@ import (
 
 func TestBuildClasspathDedupesAndIncludesGeneratedLibraries(t *testing.T) {
 	version := metadata.VersionDetail{
-		ID:  "1.20.1-forge-47.3.0",
-		Jar: "1.20.1",
+		ID:        "1.20.1-forge-47.3.0",
+		Jar:       "1.20.1",
+		MainClass: "cpw.mods.bootstraplauncher.BootstrapLauncher",
 		Libraries: []metadata.Library{
 			{Name: "a:b:1", Downloads: &metadata.LibraryDownloads{Artifact: metadata.DownloadInfo{URL: "https://maven.minecraftforge.net/a.jar", Path: "a/b/1/b-1.jar"}}},
 			{Name: "a:b:1", Downloads: &metadata.LibraryDownloads{Artifact: metadata.DownloadInfo{URL: "https://maven.minecraftforge.net/a.jar", Path: "a/b/1/b-1.jar"}}},
@@ -21,11 +22,21 @@ func TestBuildClasspathDedupesAndIncludesGeneratedLibraries(t *testing.T) {
 	opts := Options{ClasspathRoot: "/data/plume"}
 	cp := buildClasspath(version, opts)
 	parts := strings.Split(cp, classpathSeparator())
-	if len(parts) != 3 {
-		t.Fatalf("classpath entries = %d (%v), want client + deduped lib + generated lib", len(parts), parts)
+	if len(parts) != 2 {
+		t.Fatalf("classpath entries = %d (%v), want deduped lib + generated lib (no vanilla jar)", len(parts), parts)
 	}
-	if !strings.HasSuffix(filepath.ToSlash(parts[2]), "forge-1.20.1-47.3.0-client.jar") {
+	if !strings.HasSuffix(filepath.ToSlash(parts[1]), "forge-1.20.1-47.3.0-client.jar") {
 		t.Fatalf("generated library missing: %v", parts)
+	}
+}
+
+func TestForgeStyleLaunchOmitsVanillaClientJar(t *testing.T) {
+	version := metadata.VersionDetail{ID: "forge", Jar: "1.20.1", MainClass: "cpw.mods.bootstraplauncher.BootstrapLauncher",
+		Libraries: []metadata.Library{{Name: "net.minecraftforge:forge:1.20.1-47.3.0:client", Downloads: &metadata.LibraryDownloads{Artifact: metadata.DownloadInfo{Path: "net/minecraftforge/forge/1.20.1-47.3.0/forge-1.20.1-47.3.0-client.jar"}}}},
+	}
+	cp := buildClasspath(version, Options{ClasspathRoot: "/data/plume"})
+	if strings.Contains(cp, "versions/1.20.1/1.20.1.jar") {
+		t.Fatalf("forge launch must not include the vanilla client jar: %q", cp)
 	}
 }
 
