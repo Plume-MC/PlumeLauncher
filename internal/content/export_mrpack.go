@@ -22,6 +22,12 @@ func modpackLoaderKey(loader instances.LoaderType) (string, bool) {
 		return "fabric-loader", true
 	case instances.LoaderQuilt:
 		return "quilt-loader", true
+	case instances.LoaderForge:
+		return "forge", true
+	case instances.LoaderNeoForge:
+		return "neoforge", true
+	case instances.LoaderLegacyFabric:
+		return "fabric-loader", true
 	case "", instances.LoaderVanilla:
 		return "", true
 	}

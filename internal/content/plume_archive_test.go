@@ -37,7 +37,7 @@ func TestParsePlumeManifestRejectsInvalid(t *testing.T) {
 		"bad schema":      replace(`"schemaVersion": 1`, `"schemaVersion": 2`),
 		"bad kind":        replace(`"plume-instance"`, `"other"`),
 		"empty name":      replace(`"Demo Instance"`, `""`),
-		"forge loader":    replace(`"fabric"`, `"forge"`),
+		"bad loader":      replace(`"fabric"`, `"liteloader"`),
 		"traversal":       replace(`"mods/a.jar"`, `"../a.jar"`),
 		"bad role":        replace(`"role":"mod"`, `"role":"script"`),
 		"role path":       replace(`"mods/a.jar"`, `"config/a.jar"`),

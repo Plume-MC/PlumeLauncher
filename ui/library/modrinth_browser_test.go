@@ -105,8 +105,8 @@ func TestModrinthPackUnsupportedLoaderGate(t *testing.T) {
 
 	tt := ui.NewTester(func() { ModrinthBrowserDialog(a) }, 1600, 900)
 	tt.Frame()
-	if !tt.HasText("This pack needs Forge or NeoForge, which is not supported yet.") {
-		t.Fatalf("unsupported loader notice missing, texts=%q", tt.Texts())
+	if tt.HasText("This pack needs Forge or NeoForge, which is not supported yet.") {
+		t.Fatalf("forge pack must no longer show unsupported notice, texts=%q", tt.Texts())
 	}
 	if !tt.HasText("Install modpack") {
 		t.Fatalf("install modpack action missing, texts=%q", tt.Texts())

@@ -52,9 +52,8 @@ func (idx *ModpackIndex) MinecraftVersion() string {
 	return idx.Dependencies["minecraft"]
 }
 
-// Loader resolves the pack's primary loader dependency. supported is
-// false for loaders this launcher cannot install yet (Forge/NeoForge
-// before the loader slice), with key naming the dependency found.
+// Loader resolves the pack's primary loader dependency. known covers all
+// official loader keys supported by the shared artifact planner.
 func (idx *ModpackIndex) Loader() (loaderType instances.LoaderType, loaderVersion, key string, supported bool) {
 	for _, candidate := range []struct {
 		key    string
@@ -66,9 +65,20 @@ func (idx *ModpackIndex) Loader() (loaderType instances.LoaderType, loaderVersio
 		{"neoforge", instances.LoaderType("neoforge")},
 	} {
 		if version, ok := idx.Dependencies[candidate.key]; ok && version != "" {
-			supported = candidate.loader == instances.LoaderFabric || candidate.loader == instances.LoaderQuilt
+			supported = candidate.loader == instances.LoaderFabric || candidate.loader == instances.LoaderQuilt ||
+				candidate.loader == instances.LoaderForge || candidate.loader == instances.LoaderNeoForge
 			return candidate.loader, version, candidate.key, supported
 		}
+	}
+	for key, version := range idx.Dependencies {
+		if key == "minecraft" || version == "" {
+			continue
+		}
+		switch key {
+		case "fabric-loader", "quilt-loader", "forge", "neoforge":
+			continue
+		}
+		return instances.LoaderType(key), version, key, false
 	}
 	return instances.LoaderVanilla, "", "", true
 }
