@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -32,6 +33,25 @@ func preferExactJavaPath(configured java.JavaInfo, mcVersion string, candidates 
 // resolved detail ID ("fabric-loader-0.20.1-1.20.4"); "" when the ID does
 // not carry one (e.g. vanilla version chains).
 func loaderVersionFromDetailID(detailID string, inst *instances.Instance) string {
+	// Forge/NeoForge installer IDs: "<mc>-forge-<ver>" or
+	// "<mc>-neoforge-<ver>" (1.20.1 NeoForge uses the forge segment).
+	if inst.Loader == instances.LoaderForge || inst.Loader == instances.LoaderNeoForge {
+		if inst.Loader == instances.LoaderNeoForge {
+			if strings.HasPrefix(detailID, "neoforge-") {
+				return strings.TrimPrefix(detailID, "neoforge-")
+			}
+			for _, marker := range []string{"-neoforge-", "-forge-"} {
+				if idx := strings.Index(detailID, marker); idx >= 0 {
+					return detailID[idx+len(marker):]
+				}
+			}
+			return ""
+		}
+		if idx := strings.Index(detailID, "-forge-"); idx >= 0 {
+			return detailID[idx+len("-forge-"):]
+		}
+		return ""
+	}
 	v := strings.TrimPrefix(detailID, string(inst.Loader)+"-loader-")
 	if v == detailID {
 		return ""
@@ -133,7 +153,15 @@ func (s *HomeService) LaunchInstance(id string) (err error) {
 	}
 	detail, err := s.resolveInstanceDetailForJava(context.Background(), inst, selectedMajor)
 	if err != nil {
-		return NewUpstreamError("Unable to load version details. Check your connection and try again.")
+		if errors.Is(err, metadata.ErrJavaUnsupported) {
+			// Loader has no Java-compatible build for the selected runtime;
+			// use the pinned loader and let Java report the real incompatibility
+			// instead of blocking launch here.
+			detail, err = s.resolveInstanceDetail(context.Background(), inst)
+		}
+		if err != nil {
+			return NewUpstreamError("Unable to load version details. Check your connection and try again.")
+		}
 	}
 	if detail != nil {
 		s.persistEffectiveLoaderVersion(inst, loaderVersionFromDetailID(detail.ID, inst))

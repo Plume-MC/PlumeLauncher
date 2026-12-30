@@ -9,6 +9,31 @@ import (
 	"plumelauncher/internal/metadata"
 )
 
+// effectiveJavaMajor is the Java major the instance will launch with:
+// configured Java when valid, otherwise the best installed candidate.
+func (s *HomeService) effectiveJavaMajor(inst *instances.Instance) int {
+	required := java.RequiredJavaMajor(inst.MCVersion)
+	defaults, err := instances.LoadConfig(s.DataRoot)
+	if err != nil {
+		defaults = s.Defaults
+	}
+	settings := instances.EffectiveSettings(*inst, defaults)
+	if settings.JavaPath != "" {
+		if info, err := java.ValidateJavaPath(settings.JavaPath, required); err == nil && info != nil {
+			if info.Major > required {
+				return info.Major
+			}
+			return required
+		}
+	}
+	if found, err := launchJavaCandidates(s.DataRoot, s.Defaults); err == nil {
+		if sel, selErr := java.SelectJava(found, inst.MCVersion); selErr == nil && sel != nil && sel.Major > required {
+			return sel.Major
+		}
+	}
+	return required
+}
+
 // runLoaderProcessors runs verified Forge/NeoForge installer processors for
 // an instance with the Java runtime selected for its Minecraft version.
 func (s *HomeService) runLoaderProcessors(ctx context.Context, inst *instances.Instance) error {

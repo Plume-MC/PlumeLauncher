@@ -164,9 +164,9 @@ func (s *HomeService) resolveInstanceDetailForJava(ctx context.Context, inst *in
 	case instances.LoaderLegacyFabric:
 		detail, err = client.ResolveLegacyFabricForJava(ctx, inst.MCVersion, inst.LoaderVersion, javaMajor)
 	case instances.LoaderForge:
-		detail, err = client.ResolveForge(ctx, inst.MCVersion, inst.LoaderVersion)
+		detail, err = client.ResolveForgeForJava(ctx, inst.MCVersion, inst.LoaderVersion, javaMajor)
 	case instances.LoaderNeoForge:
-		detail, err = client.ResolveNeoForge(ctx, inst.MCVersion, inst.LoaderVersion)
+		detail, err = client.ResolveNeoForgeForJava(ctx, inst.MCVersion, inst.LoaderVersion, javaMajor)
 	default:
 		detail, err = client.ResolveVersionChain(ctx, inst.MCVersion)
 	}
