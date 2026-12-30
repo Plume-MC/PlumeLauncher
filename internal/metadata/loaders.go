@@ -486,9 +486,19 @@ func (c *Client) loaderMetadata(ctx context.Context, loader, gameVersion, endpoi
 }
 
 func loaderVersion(loader, gameVersion string, source loaderMetadata, mavenURL string) *VersionDetail {
-	libraries := []Library{loaderLibraryArtifact(source.Loader, mavenURL)}
+	loaderMaven := mavenURL
+	if strings.HasPrefix(source.Loader.Maven, "net.fabricmc:") {
+		loaderMaven = fabricMavenURL
+	} else if strings.HasPrefix(source.Loader.Maven, "net.legacyfabric:") {
+		loaderMaven = legacyFabricMavenURL
+	}
+	libraries := []Library{loaderLibraryArtifact(source.Loader, loaderMaven)}
 	if source.Intermediary.Maven != "" {
-		libraries = append(libraries, loaderLibraryArtifact(source.Intermediary, fabricMavenURL))
+		intermediaryMaven := fabricMavenURL
+		if loader == "legacyfabric" || strings.HasPrefix(source.Intermediary.Maven, "net.legacyfabric:") {
+			intermediaryMaven = legacyFabricMavenURL
+		}
+		libraries = append(libraries, loaderLibraryArtifact(source.Intermediary, intermediaryMaven))
 	}
 	version := &VersionDetail{
 		ID:        loader + "-loader-" + source.Loader.Version + "-" + gameVersion,

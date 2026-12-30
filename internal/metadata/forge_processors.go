@@ -88,7 +88,11 @@ func (c *Client) RunClientProcessors(ctx context.Context, loader, gameVersion, l
 		if raw == "" {
 			continue
 		}
-		vars[k] = resolveProcessorToken(raw, libRoot, extractDir)
+		resolved, err := resolveDataValue(raw, libRoot, extractDir)
+		if err != nil {
+			return fmt.Errorf("profile data %s: %w", k, err)
+		}
+		vars[k] = resolved
 	}
 
 	sep := ":"
@@ -244,6 +248,34 @@ func resolveProcessorToken(raw, libRoot, extractDir string) string {
 		return filepath.Join(extractDir, filepath.FromSlash(strings.TrimPrefix(raw, "/")))
 	}
 	return raw
+}
+
+// resolveDataValue resolves profile data tokens strictly: bracket Maven
+// coordinates, quoted literals, and /data paths. Unknown forms are rejected.
+func resolveDataValue(raw, libRoot, extractDir string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", fmt.Errorf("empty profile data value")
+	}
+	if strings.HasPrefix(raw, "[") && strings.HasSuffix(raw, "]") {
+		coord := raw[1 : len(raw)-1]
+		rel := ResolveMavenPath(coord)
+		if rel == "" || ValidatePath(rel) != nil {
+			return "", fmt.Errorf("invalid maven coordinate %q", coord)
+		}
+		return filepath.Join(libRoot, filepath.FromSlash(rel)), nil
+	}
+	if strings.HasPrefix(raw, "'") && strings.HasSuffix(raw, "'") && len(raw) >= 2 {
+		return raw[1 : len(raw)-1], nil
+	}
+	if strings.HasPrefix(raw, "/") {
+		rel := strings.TrimPrefix(raw, "/")
+		if ValidatePath(rel) != nil {
+			return "", fmt.Errorf("invalid data path %q", raw)
+		}
+		return filepath.Join(extractDir, filepath.FromSlash(rel)), nil
+	}
+	return raw, nil
 }
 
 func expandProcessorArg(arg string, vars map[string]string, libRoot, extractDir string) string {
