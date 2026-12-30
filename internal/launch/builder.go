@@ -329,6 +329,8 @@ func replaceVars(s string, version metadata.VersionDetail, opts Options) string 
 		"${launcher_name}":         "PlumeLauncher",
 		"${launcher_version}":      "1.3.0",
 		"${classpath}":             buildClasspath(version, opts),
+		"${library_directory}":     libraryDirectory(opts),
+		"${classpath_separator}":   classpathSeparator(),
 		"${resolution_width}":      fmt.Sprintf("%d", opts.Width),
 		"${resolution_height}":     fmt.Sprintf("%d", opts.Height),
 		"${quickPlayPath}":         "",
@@ -354,44 +356,67 @@ func mapUserType(userType string) string {
 	}
 }
 
-func buildClasspath(version metadata.VersionDetail, opts Options) string {
-	var paths []string
-
+func classpathRoot(opts Options) string {
 	root := opts.ClasspathRoot
 	if root == "" {
 		root = opts.GameDir
 	}
 	root, _ = filepath.Abs(root)
+	return root
+}
 
+func libraryDirectory(opts Options) string {
+	return filepath.Join(classpathRoot(opts), metadata.ResolveLibraryDir())
+}
+
+func classpathSeparator() string {
+	if runtime.GOOS == "windows" {
+		return ";"
+	}
+	return ":"
+}
+
+func buildClasspath(version metadata.VersionDetail, opts Options) string {
+	var paths []string
+	seen := map[string]struct{}{}
+	add := func(p string) {
+		if p == "" {
+			return
+		}
+		if _, dup := seen[p]; dup {
+			return
+		}
+		seen[p] = struct{}{}
+		paths = append(paths, p)
+	}
+
+	root := classpathRoot(opts)
 	// Loader metadata inherits the Minecraft client JAR from its base version.
 	clientVersion := version.ID
 	if version.Jar != "" {
 		clientVersion = version.Jar
 	}
-	clientPath := filepath.Join(root, "versions", clientVersion, clientVersion+".jar")
-	paths = append(paths, clientPath)
+	add(filepath.Join(root, "versions", clientVersion, clientVersion+".jar"))
 
-	// Add allowed libraries
+	// Add allowed runtime libraries. Generated loader artifacts (such as
+	// Forge's patched client jar) can have a path without a download URL.
 	libDir := metadata.ResolveLibraryDir()
 	for _, lib := range version.Libraries {
 		if !metadata.ShouldDownload(lib.Rules, launchSystem(opts)) {
 			continue
 		}
-		if lib.Downloads != nil && lib.Downloads.Artifact.URL != "" {
-			path := lib.Downloads.Artifact.Path
-			if path == "" {
-				path = metadata.ResolveMavenPath(lib.Name)
-			}
-			if path == "" {
-				continue
-			}
-			paths = append(paths, filepath.Join(root, libDir, path))
+		if lib.Downloads == nil {
+			continue
 		}
+		path := lib.Downloads.Artifact.Path
+		if path == "" && lib.Downloads.Artifact.URL != "" {
+			path = metadata.ResolveMavenPath(lib.Name)
+		}
+		if path == "" {
+			continue
+		}
+		add(filepath.Join(root, libDir, path))
 	}
 
-	sep := ":"
-	if runtime.GOOS == "windows" {
-		sep = ";"
-	}
-	return strings.Join(paths, sep)
+	return strings.Join(paths, classpathSeparator())
 }
