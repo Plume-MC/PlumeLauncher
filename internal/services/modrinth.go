@@ -29,15 +29,32 @@ func (s *ContentService) SearchModrinthWithTotal(ctx context.Context, instanceID
 		return nil, 0, contentErr(err, "Unable to search Modrinth. Check your connection and try again.")
 	}
 	if instanceID != "" {
-		s.enrichInstalled(ctx, instanceID, opts.Kind, hits)
+		s.enrichInstalled(ctx, instanceID, opts.Kind, opts.World, hits)
 	}
 	return hits, total, nil
 }
 
-func (s *ContentService) enrichInstalled(ctx context.Context, instanceID, kind string, hits []content.SearchHit) {
+// EnrichModrinthInstalled refreshes the Installed decoration on existing
+// hits for a new datapack world without repeating the network search.
+func (s *ContentService) EnrichModrinthInstalled(instanceID, kind, world string, hits []content.SearchHit) []content.SearchHit {
+	if instanceID == "" {
+		return hits
+	}
+	s.enrichInstalled(context.Background(), instanceID, kind, world, hits)
+	return hits
+}
+
+func (s *ContentService) enrichInstalled(ctx context.Context, instanceID, kind, world string, hits []content.SearchHit) {
 	records, _ := s.manager().InstalledRecords(instanceID)
 	byProject := map[string]content.InstalledRecord{}
 	for _, rec := range records {
+		if kind == string(content.KindDatapack) {
+			if rec.Kind != string(content.KindDatapack) || rec.World != world {
+				continue
+			}
+		} else if rec.Kind == string(content.KindDatapack) {
+			continue
+		}
 		byProject[rec.ProjectID] = rec
 	}
 
@@ -51,6 +68,8 @@ func (s *ContentService) enrichInstalled(ctx context.Context, instanceID, kind s
 	}
 
 	for i := range hits {
+		hits[i].Installed = false
+		hits[i].InstalledVersionID = ""
 		if rec, ok := byProject[hits[i].ProjectID]; ok {
 			hits[i].Installed = true
 			hits[i].InstalledVersionID = rec.VersionID
@@ -94,7 +113,7 @@ func (s *ContentService) ModrinthProject(ctx context.Context, projectID string) 
 
 // ModrinthDependencies resolves one version's dependencies using the
 // given Minecraft version and loader filters. Empty values mean "any".
-func (s *ContentService) ModrinthDependencies(ctx context.Context, instanceID, versionID, kind, mcVersion, loader string) ([]content.ResolvedDependency, error) {
+func (s *ContentService) ModrinthDependencies(ctx context.Context, instanceID, versionID, kind, mcVersion, loader, world string) ([]content.ResolvedDependency, error) {
 	if versionID == "" {
 		return nil, NewValidationError("Pick a version first.", "version")
 	}
@@ -111,7 +130,14 @@ func (s *ContentService) ModrinthDependencies(ctx context.Context, instanceID, v
 			if deps[i].ProjectID == "" {
 				continue
 			}
-			if rec, ok := s.manager().FindInstalledByProject(instanceID, deps[i].ProjectID); ok {
+			var rec content.InstalledRecord
+			var ok bool
+			if kind == string(content.KindDatapack) {
+				rec, ok = s.manager().FindInstalledByProjectInWorld(instanceID, deps[i].ProjectID, world)
+			} else {
+				rec, ok = s.manager().FindInstalledByProject(instanceID, deps[i].ProjectID)
+			}
+			if ok {
 				deps[i].Installed = rec.VersionID == deps[i].VersionID || deps[i].VersionID == ""
 			}
 		}

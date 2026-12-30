@@ -19,6 +19,9 @@ type SearchOptions struct {
 	Sort      string
 	Limit     int
 	Offset    int
+	// World scopes datapack installed detection to one world; empty for
+	// other kinds or when no world is selected.
+	World string
 }
 
 func projectTypeForKind(kind string) (string, bool) {

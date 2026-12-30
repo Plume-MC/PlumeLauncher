@@ -170,6 +170,21 @@ func (m *Manager) FindInstalledByProject(instanceID, projectID string) (Installe
 	return InstalledRecord{}, false
 }
 
+// FindInstalledByProjectInWorld returns the sidecar record for a project
+// installed into one exact datapack world.
+func (m *Manager) FindInstalledByProjectInWorld(instanceID, projectID, world string) (InstalledRecord, bool) {
+	records, err := m.InstalledRecords(instanceID)
+	if err != nil {
+		return InstalledRecord{}, false
+	}
+	for _, rec := range records {
+		if rec.ProjectID == projectID && rec.Kind == string(KindDatapack) && rec.World == world {
+			return rec, true
+		}
+	}
+	return InstalledRecord{}, false
+}
+
 const maxHashDetectBytes = 128 << 20
 
 // DetectInstalledByHash maps local file names of one kind to the Modrinth

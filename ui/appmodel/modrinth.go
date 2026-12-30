@@ -278,12 +278,38 @@ func (a *App) SetModrinthVersion(versionID string) {
 	a.loadModrinthDependencies(versionID)
 }
 
-// SetModrinthWorld selects the destination world for datapack installs.
+// SetModrinthWorld selects the destination world for datapack installs
+// and refreshes Installed badges for the results against that world.
 func (a *App) SetModrinthWorld(name string) {
-	if a.Modrinth == nil {
+	if a.Modrinth == nil || name == "" {
+		return
+	}
+	st := a.Modrinth.Peek()
+	if st.World == name {
 		return
 	}
 	a.Modrinth.Update(func(s ModrinthState) ModrinthState { s.World = name; return s })
+	if a.ContentSvc == nil || st.InstanceID == "" || st.Kind != "datapack" {
+		return
+	}
+	svc := a.ContentSvc
+	instanceID, kind, versionID := st.InstanceID, st.Kind, st.SelectedVersionID
+	hitsCopy := append([]content.SearchHit(nil), st.Results...)
+	go func() {
+		updated := svc.EnrichModrinthInstalled(instanceID, kind, name, hitsCopy)
+		a.post(func() {
+			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
+				if s.InstanceID != instanceID || s.Kind != kind || s.World != name {
+					return s
+				}
+				s.Results = updated
+				return s
+			})
+			if versionID != "" {
+				a.loadModrinthDependencies(versionID)
+			}
+		})
+	}()
 }
 
 // SearchModrinthBrowser runs the current search in the background.
@@ -301,23 +327,24 @@ func (a *App) SearchModrinthBrowser() {
 		s.Error = ""
 		return s
 	})
+	keepSelectedID := st.SelectedID
+	keepVersionID := st.SelectedVersionID
 	svc := a.ContentSvc
 	go func() {
 		ctx := context.Background()
-		hits, total, err := svc.SearchModrinthWithTotal(ctx, st.InstanceID, content.SearchOptions{
-			Query: st.Query, Kind: st.Kind, Sort: st.Sort, Limit: ContentPageSize,
-			Offset:    (page - 1) * ContentPageSize,
-			MCVersion: st.FilterVersion, Loader: st.FilterLoader,
-		})
-		icons := map[string]*ui.Bitmap{}
-		if err == nil {
-			icons = a.fetchModrinthIcons(ctx, svc, hits)
-		}
 		var worlds []content.World
 		world := st.World
 		if st.Kind == "datapack" && st.InstanceID != "" {
 			worlds, _ = svc.ListWorlds(st.InstanceID)
-			if world == "" {
+			valid := false
+			for _, w := range worlds {
+				if w.Name == world {
+					valid = true
+					break
+				}
+			}
+			if !valid {
+				world = ""
 				for _, w := range worlds {
 					if w.HasLevelDat {
 						world = w.Name
@@ -328,6 +355,19 @@ func (a *App) SearchModrinthBrowser() {
 					world = worlds[0].Name
 				}
 			}
+		}
+		searchWorld := ""
+		if st.Kind == "datapack" {
+			searchWorld = world
+		}
+		hits, total, err := svc.SearchModrinthWithTotal(ctx, st.InstanceID, content.SearchOptions{
+			Query: st.Query, Kind: st.Kind, Sort: st.Sort, Limit: ContentPageSize,
+			Offset:    (page - 1) * ContentPageSize,
+			MCVersion: st.FilterVersion, Loader: st.FilterLoader, World: searchWorld,
+		})
+		icons := map[string]*ui.Bitmap{}
+		if err == nil {
+			icons = a.fetchModrinthIcons(ctx, svc, hits)
 		}
 		a.post(func() {
 			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
@@ -350,9 +390,23 @@ func (a *App) SearchModrinthBrowser() {
 				}
 				return s
 			})
-			if err == nil && len(hits) > 0 {
-				a.SelectModrinthProject(hits[0].ProjectID)
+			if err != nil || len(hits) == 0 {
+				return
 			}
+			keep := false
+			for _, hit := range hits {
+				if hit.ProjectID == keepSelectedID && keepSelectedID != "" {
+					keep = true
+					break
+				}
+			}
+			if keep {
+				if keepVersionID != "" {
+					a.loadModrinthDependencies(keepVersionID)
+				}
+				return
+			}
+			a.SelectModrinthProject(hits[0].ProjectID)
 		})
 	}()
 }
@@ -482,16 +536,22 @@ func (a *App) loadModrinthDependencies(versionID string) {
 	svc := a.ContentSvc
 	go func() {
 		kind := ""
-		filterVersion, filterLoader := "", ""
+		filterVersion, filterLoader, world := "", "", ""
 		if a.Modrinth != nil {
 			cur := a.Modrinth.Peek()
 			kind = cur.Kind
 			filterVersion, filterLoader = cur.FilterVersion, cur.FilterLoader
+			if kind == "datapack" {
+				world = cur.World
+			}
 		}
-		deps, err := svc.ModrinthDependencies(context.Background(), st.InstanceID, versionID, kind, filterVersion, filterLoader)
+		deps, err := svc.ModrinthDependencies(context.Background(), st.InstanceID, versionID, kind, filterVersion, filterLoader, world)
 		a.post(func() {
 			a.Modrinth.Update(func(s ModrinthState) ModrinthState {
 				if s.SelectedVersionID != versionID {
+					return s
+				}
+				if kind == "datapack" && s.World != world {
 					return s
 				}
 				if err != nil {
