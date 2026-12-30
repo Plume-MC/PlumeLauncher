@@ -77,9 +77,12 @@ type Instance struct {
 type LoaderType string
 
 const (
-	LoaderVanilla LoaderType = "vanilla"
-	LoaderFabric  LoaderType = "fabric"
-	LoaderQuilt   LoaderType = "quilt"
+	LoaderVanilla      LoaderType = "vanilla"
+	LoaderFabric       LoaderType = "fabric"
+	LoaderQuilt        LoaderType = "quilt"
+	LoaderForge        LoaderType = "forge"
+	LoaderNeoForge     LoaderType = "neoforge"
+	LoaderLegacyFabric LoaderType = "legacyfabric"
 )
 
 // Settings holds per-instance launch settings.
