@@ -74,6 +74,12 @@ with [MyGo](https://github.com/egoist/mygo); it has no WebView or browser runtim
 - Install a version with its required dependencies; downloads are hash-verified before they are committed, and files installed from Modrinth are tracked so updates and installed badges stay accurate.
 - Install a Modrinth modpack from New Instance → Modrinth: pick a pack and version, edit the instance name, and the pack's client files and overrides become a new instance (packs that need Forge or NeoForge are shown but cannot be installed yet).
 
+### Additional loaders
+
+- Create Vanilla, Fabric, Quilt, Legacy Fabric, Forge, and NeoForge instances from New Instance; loader versions come from the loaders' official metadata.
+- Forge and NeoForge installer profiles are resolved from official Maven hosts with checksum verification; install/repair runs verified processor steps in staging with constrained arguments (no shell), and launch uses the resolved loader libraries and arguments. Modern Forge installer profiles (spec 1) are supported; legacy Forge spec 0 and OptiFine are deferred.
+- Forge/NeoForge modpacks, Modrinth loader filters, Prism/MultiMC import, and Plume archive round-trip accept the new loaders; unsupported loaders are still rejected explicitly.
+
 ### Import and export
 
 - Import a local `.mrpack`, a Plume archive, or a Prism/MultiMC instance (folder or zip) from the library's Import dialog. The dialog validates the source first and shows its format, game version, loader, and file count before committing.
