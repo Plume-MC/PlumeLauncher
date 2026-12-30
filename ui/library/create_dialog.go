@@ -40,6 +40,9 @@ var loaders = []struct {
 	{"vanilla", "Vanilla"},
 	{"fabric", "Fabric"},
 	{"quilt", "Quilt"},
+	{"legacyfabric", "Legacy Fabric"},
+	{"forge", "Forge"},
+	{"neoforge", "NeoForge"},
 }
 
 // CreateDialog is the New Instance modal: the manual form or, when the
@@ -107,7 +110,7 @@ func createManualView(a *appmodel.App, name *ui.Signal[string]) {
 				})
 				ui.Column().Style(s.Gap(6)).Children(func() {
 					ui.Text("Loader").Style(fieldLabel)
-					ui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true)).Children(func() {
 						for _, l := range loaders {
 							id, label := l.id, l.label
 							primitives.SegmentContent(label, func() bool { return a.Create.Get().Loader == id }, func() { a.SetCreateLoader(id) }, func() {
