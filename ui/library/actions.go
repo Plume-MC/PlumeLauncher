@@ -106,17 +106,6 @@ func cardActions(a *appmodel.App, i instances.Instance) {
 				runAction(a, i.ID, appmodel.ActionCancel)
 			}
 		})
-		ui.Show(func() bool {
-			st := stOf()
-			return st == instances.StateFailed || st == instances.StateCrashed
-		}, func() {
-			primitives.ButtonContent("Repair "+i.Name, primitives.ButtonGhost, func() {
-				ui.Icon(assets.Icon("download")).Style(s.Width(15), s.Height(15))
-				ui.Text("Repair")
-			}).Style(actGhost).Disabled(busy).OnClick(func() {
-				runAction(a, i.ID, appmodel.ActionRepair)
-			})
-		})
 		ui.Show(func() bool { return stOf() == instances.StateCrashed }, func() {
 			primitives.ButtonContent("Logs "+i.Name, primitives.ButtonGhost, nil).Style(actGhost).OnClick(func() {
 				a.SetActivity(func(v *appmodel.Activity) { v.PanelOpen = true })

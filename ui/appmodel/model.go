@@ -375,6 +375,8 @@ func LiveStatus(m Model) string {
 			return "Downloading " + itoa(d.FileProgress) + "/" + itoa(d.TotalFiles)
 		case "repairing":
 			return "Repairing instance"
+		case "verifying":
+			return "Finalizing install"
 		case "cancelled":
 			return "Download cancelled"
 		case "failed":
@@ -494,7 +496,7 @@ func activeJavaDownload(status string) bool {
 
 // activeDownload reports whether a download is in a running state.
 func activeDownload(status string) bool {
-	return status == "downloading" || status == "repairing"
+	return status == "downloading" || status == "repairing" || status == "verifying"
 }
 
 // activeLaunch reports whether a launch is in a running state.

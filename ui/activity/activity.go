@@ -165,7 +165,7 @@ func instanceLabel(a *appmodel.App, id string) string {
 }
 
 func visibleDownload(status string) bool {
-	return status == "downloading" || status == "repairing" || status == "failed"
+	return status == "downloading" || status == "repairing" || status == "verifying" || status == "failed"
 }
 
 func visibleLaunch(state string) bool {
@@ -197,6 +197,8 @@ func downloadCard(a *appmodel.App) {
 					switch d.Status {
 					case "repairing":
 						return "Repairing files"
+					case "verifying":
+						return "Finalizing install"
 					case "failed":
 						return "Install failed"
 					}

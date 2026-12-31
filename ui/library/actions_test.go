@@ -20,10 +20,13 @@ func TestCardActionsByState(t *testing.T) {
 		{ID: "fail", Name: "Fail One", MCVersion: "1.21", Loader: instances.LoaderVanilla, State: instances.StateFailed, CreatedAt: time.Now()},
 	})
 	tt := ui.NewTester(func() { View(a) }, 1600, 900)
-	for _, want := range []string{"Play Ready One", "Install Off One", "Stop Run One", "Retry Fail One", "Repair Fail One"} {
+	for _, want := range []string{"Play Ready One", "Install Off One", "Stop Run One", "Retry Fail One"} {
 		if _, ok := tt.Find(want); !ok {
 			t.Errorf("action %q missing, texts %q", want, tt.Texts())
 		}
+	}
+	if tt.HasText("Repair Fail One") {
+		t.Fatal("separate Repair button must be merged into Play/Retry")
 	}
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("untracked reads: %v", u)

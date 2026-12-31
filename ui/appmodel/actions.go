@@ -19,7 +19,6 @@ const (
 	ActionStop    Action = "stop"
 	ActionCancel  Action = "cancel"
 	ActionRetry   Action = "retry"
-	ActionRepair  Action = "repair"
 )
 
 // ToastKind selects the icon and tone of a window toast.
@@ -96,9 +95,6 @@ func (a *App) RunAction(id string, act Action, post func(func()), toast ToastSin
 		case ActionRetry:
 			label = "Retry"
 			err = a.Home.RetryInstance(id)
-		case ActionRepair:
-			label = "Repair"
-			err = a.Home.RepairInstance(id)
 		case ActionCancel:
 			label = "Cancel"
 			err = a.Home.CancelInstance(id)
