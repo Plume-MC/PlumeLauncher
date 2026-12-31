@@ -157,14 +157,9 @@ func (s *HomeService) LaunchInstance(id string) (err error) {
 	detail, err := s.resolveInstanceDetailForJava(context.Background(), inst, selectedMajor)
 	if err != nil {
 		if errors.Is(err, metadata.ErrJavaUnsupported) {
-			// Loader has no Java-compatible build for the selected runtime;
-			// use the pinned loader and let Java report the real incompatibility
-			// instead of blocking launch here.
-			detail, err = s.resolveInstanceDetail(context.Background(), inst)
+			return loaderJavaUnsupportedError(inst.Loader, selectedMajor)
 		}
-		if err != nil {
-			return NewUpstreamError("Unable to load version details. Check your connection and try again.")
-		}
+		return NewUpstreamError("Unable to load version details. Check your connection and try again.")
 	}
 	if detail != nil {
 		s.persistEffectiveLoaderVersion(inst, loaderVersionFromDetailID(detail.ID, inst))

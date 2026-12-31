@@ -146,3 +146,14 @@ func TestLoaderVersionFromDetailIDForForgeAndNeoForge(t *testing.T) {
 		t.Errorf("neoforge = %q, want 21.1.269", got)
 	}
 }
+
+func TestLoaderJavaUnsupportedIsIncompatible(t *testing.T) {
+	err := loaderJavaUnsupportedError(instances.LoaderNeoForge, 25)
+	svcErr, ok := err.(*ServiceError)
+	if !ok || svcErr.Code != ErrCodeIncompatible {
+		t.Fatalf("error = %#v, want INCOMPATIBLE ServiceError", err)
+	}
+	if !strings.Contains(svcErr.Message, "neoforge") || !strings.Contains(svcErr.Message, "Java 25") {
+		t.Fatalf("message = %q, want loader and Java major", svcErr.Message)
+	}
+}

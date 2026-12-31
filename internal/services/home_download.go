@@ -33,17 +33,16 @@ func (s *HomeService) InstallInstance(id string) error {
 		}
 	}()
 
-	detail, err := s.resolveInstanceDetailForJava(op.CancelContext, inst, s.effectiveJavaMajor(inst))
+	javaMajor := s.effectiveJavaMajor(inst)
+	detail, err := s.resolveInstanceDetailForJava(op.CancelContext, inst, javaMajor)
 	if err != nil {
 		if errors.Is(err, context.Canceled) {
 			return s.cancelInstall(id, op, inst.State)
 		}
 		if errors.Is(err, metadata.ErrJavaUnsupported) {
-			detail, err = s.resolveInstanceDetail(op.CancelContext, inst)
+			return loaderJavaUnsupportedError(inst.Loader, javaMajor)
 		}
-		if err != nil {
-			return NewUpstreamError("Unable to load version details. Check your connection and try again.")
-		}
+		return NewUpstreamError("Unable to load version details. Check your connection and try again.")
 	}
 	plan := metadata.ResolvePlan(*detail, metadata.CurrentSystem())
 	for _, artifact := range plan.Artifacts {

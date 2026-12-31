@@ -3,11 +3,21 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"plumelauncher/internal/instances"
 	"plumelauncher/internal/java"
 	"plumelauncher/internal/metadata"
 )
+
+// loaderJavaUnsupportedError surfaces a loader/Java incompatibility instead of
+// launching a pinned loader that is guaranteed to crash on this JDK.
+func loaderJavaUnsupportedError(loader instances.LoaderType, javaMajor int) error {
+	return NewIncompatibleError(fmt.Sprintf(
+		"The selected %s loader does not support Java %d. Choose another loader version or Minecraft version.",
+		loader, javaMajor,
+	))
+}
 
 // effectiveJavaMajor is the Java major the instance will launch with:
 // configured Java when valid, otherwise the best installed candidate.
