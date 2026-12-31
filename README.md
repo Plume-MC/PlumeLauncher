@@ -72,7 +72,7 @@ with [MyGo](https://github.com/egoist/mygo); it has no WebView or browser runtim
 
 - Search Modrinth from an instance's Content tab: browse mods, resource packs, shader packs, and datapacks with a Minecraft version and loader filter (defaulting to the instance's own).
 - Install a version with its required dependencies; downloads are hash-verified before they are committed, and files installed from Modrinth are tracked so updates and installed badges stay accurate.
-- Install a Modrinth modpack from New Instance → Modrinth: pick a pack and version, edit the instance name, and the pack's client files and overrides become a new instance (packs that need Forge or NeoForge are shown but cannot be installed yet).
+- Install a Modrinth modpack from New Instance → Modrinth: pick a pack and version, edit the instance name, and the pack's client files and overrides become a new instance (Forge and NeoForge packs are accepted).
 
 ### Additional loaders
 
@@ -86,7 +86,7 @@ with [MyGo](https://github.com/egoist/mygo); it has no WebView or browser runtim
 - Every import creates a new instance with a unique slug; failed or cancelled imports remove their staging files and never overwrite existing instances.
 - Imported game files are not bundled in archives; after import the instance installs vanilla artifacts through the normal artifact planner.
 - Export an instance from its detail sheet as a Plume archive (schema version 1), `.mrpack`, or a Prism/MultiMC-compatible zip. Worlds are opt-in, screenshots and logs are never exported, and settings exclude Java path and wrapper commands.
-- `.mrpack` export keeps Modrinth-tracked files as download entries and puts other content/configs in overrides; hosts outside the approved download list are rejected or moved to overrides. Packs or instances needing Forge or NeoForge are rejected with a clear message until loader support lands.
+- `.mrpack` export keeps Modrinth-tracked files as download entries and puts other content/configs in overrides; hosts outside the approved download list are rejected or moved to overrides. Packs or instances needing an unsupported loader are rejected with a clear message.
 
 ### Download and repair
 

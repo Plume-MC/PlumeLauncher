@@ -141,11 +141,6 @@ func (s *HomeService) LaunchInstance(id string) (err error) {
 		}
 		javaPath = selected.Path
 	}
-	if inst.Loader == instances.LoaderForge || inst.Loader == instances.LoaderNeoForge {
-		if procErr := s.runLoaderProcessorsWithJava(context.Background(), inst, javaPath); procErr != nil {
-			return NewIntegrityError("Unable to prepare loader game files: " + procErr.Error())
-		}
-	}
 	// Resolve the loader for the Java actually selected: a loader pinned
 	// by an old modpack may bundle an ASM too old for a newer Java, in
 	// which case a newer loader is resolved and persisted instead. The

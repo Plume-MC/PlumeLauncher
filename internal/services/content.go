@@ -39,7 +39,7 @@ func contentErr(err error, fallback string) error {
 	case errors.Is(err, content.ErrConflict):
 		return NewConflictError("That file already exists.")
 	case errors.Is(err, content.ErrUnsupportedLoader):
-		return NewIncompatibleError("This modpack or instance uses a loader that is not supported yet. Forge and NeoForge support is coming in a later update.")
+		return NewIncompatibleError("This modpack or instance uses a loader that Plume does not support.")
 	case errors.Is(err, content.ErrValidation):
 		return NewValidationError("That content request is not valid.", "content")
 	case errors.Is(err, content.ErrUpstream):
