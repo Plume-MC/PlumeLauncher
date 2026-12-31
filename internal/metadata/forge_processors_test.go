@@ -46,3 +46,30 @@ func TestVerifyCachedInstallerRequiresMatchingChecksum(t *testing.T) {
 		t.Fatalf("tampered installer err = %v", err)
 	}
 }
+
+func TestProcessorOutputSpecInfersUnflaggedOutputs(t *testing.T) {
+	dir := t.TempDir()
+	srg := filepath.Join(dir, "client-srg.jar")
+	slim := filepath.Join(dir, "client-slim.jar")
+	extra := filepath.Join(dir, "client-extra.jar")
+	patched := filepath.Join(dir, "forge-client.jar")
+	sum := strings.Repeat("a", 40)
+	vars := map[string]string{
+		"MC_SRG": srg, "MC_SLIM": slim, "MC_EXTRA": extra,
+		"MC_SLIM_SHA": sum, "PATCHED": patched, "PATCHED_SHA": sum,
+	}
+	spec := processorOutputSpec(ForgeProcessor{Args: []string{
+		"--output", "{PATCHED}", "--slim", "{MC_SLIM}", "--extra", "{MC_EXTRA}",
+	}}, vars, dir, dir)
+	if len(spec) != 3 {
+		t.Fatalf("spec = %+v, want 3 inferred outputs", spec)
+	}
+	if spec[patched] != sum || spec[slim] != sum || spec[extra] != "" {
+		t.Fatalf("spec hashes = %+v", spec)
+	}
+	declared := map[string]string{srg: sum}
+	got := processorOutputSpec(ForgeProcessor{Outputs: declared, Args: []string{"--output", "{PATCHED}"}}, vars, dir, dir)
+	if len(got) != 1 || got[srg] != sum {
+		t.Fatalf("declared outputs must win, got %+v", got)
+	}
+}

@@ -111,7 +111,8 @@ func (c *Client) RunClientProcessors(ctx context.Context, loader, gameVersion, l
 		if !processorMatchesSide(proc.Sides, "client") {
 			continue
 		}
-		if len(proc.Outputs) > 0 && processorOutputsValid(proc.Outputs, vars, libRoot, extractDir) {
+		outputs := processorOutputSpec(proc, vars, libRoot, extractDir)
+		if len(outputs) > 0 && processorOutputsValid(outputs, vars, libRoot, extractDir) {
 			continue
 		}
 		jarPath := filepath.Join(libRoot, ResolveMavenPath(proc.Jar))
@@ -157,7 +158,7 @@ func (c *Client) RunClientProcessors(ctx context.Context, loader, gameVersion, l
 			}
 			return fmt.Errorf("processor %d (%s) failed: %w: %s", idx, proc.Jar, runErr, strings.TrimSpace(stderr.buf.String()))
 		}
-		if len(proc.Outputs) > 0 && !processorOutputsValid(proc.Outputs, vars, libRoot, extractDir) {
+		if len(outputs) > 0 && !processorOutputsValid(outputs, vars, libRoot, extractDir) {
 			return fmt.Errorf("processor %d (%s) did not produce valid outputs", idx, proc.Jar)
 		}
 	}
@@ -294,6 +295,40 @@ func expandProcessorArg(arg string, vars map[string]string, libRoot, extractDir 
 	out := arg
 	for k, v := range vars {
 		out = strings.ReplaceAll(out, "{"+k+"}", v)
+	}
+	return out
+}
+
+// processorOutputSpec returns declared processor outputs or, for older
+// installer profiles that omit outputs, the files named by output flags.
+func processorOutputSpec(proc ForgeProcessor, vars map[string]string, libRoot, extractDir string) map[string]string {
+	if len(proc.Outputs) > 0 {
+		return proc.Outputs
+	}
+	out := map[string]string{}
+	for i := 0; i+1 < len(proc.Args); i++ {
+		switch proc.Args[i] {
+		case "--output", "--slim", "--extra", "--to":
+			raw := proc.Args[i+1]
+			if !strings.Contains(raw, "{") {
+				continue
+			}
+			target := expandProcessorArg(raw, vars, libRoot, extractDir)
+			if !filepath.IsAbs(target) {
+				continue
+			}
+			hash := ""
+			for k, v := range vars {
+				if !strings.HasSuffix(k, "_SHA") {
+					continue
+				}
+				if vars[strings.TrimSuffix(k, "_SHA")] == target {
+					hash = v
+					break
+				}
+			}
+			out[target] = hash
+		}
 	}
 	return out
 }
