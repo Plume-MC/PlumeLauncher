@@ -174,6 +174,8 @@ func (m *Manager) installModpackIndex(ctx context.Context, packPath string, idx 
 		return ModpackInstallResult{}, err
 	}
 
+	m.applyModpackIcon(ctx, packPath, inst.ID, version)
+
 	success = true
 	return ModpackInstallResult{InstanceID: inst.ID, InstanceName: inst.Name}, nil
 }

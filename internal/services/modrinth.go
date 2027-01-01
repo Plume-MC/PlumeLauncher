@@ -199,6 +199,21 @@ func (s *ContentService) ModrinthIconBytes(ctx context.Context, rawURL string) (
 	return data, nil
 }
 
+// RefreshInstanceIcon re-downloads a modpack-supplied Modrinth icon.
+// Instances without an icon source (manual icons, no icon) are untouched.
+func (s *ContentService) RefreshInstanceIcon(ctx context.Context, instanceID string) error {
+	if instanceID == "" {
+		return NewValidationError("Something went wrong. Restart the launcher and try again.", "id")
+	}
+	if err := s.manager().RefreshModrinthIcon(ctx, instanceID); err != nil {
+		if errors.Is(err, context.Canceled) {
+			return NewCancelledError("Download cancelled.")
+		}
+		return contentErr(err, "Unable to refresh the instance icon.")
+	}
+	return nil
+}
+
 func (s *ContentService) instance(id string) (instanceView, error) {
 	if id == "" || s.Instances == nil {
 		if id == "" {

@@ -166,6 +166,17 @@ func (m *Manager) UpdateSettings(id string, settings Settings) error {
 	return m.save(inst)
 }
 
+// SetIconSource persists which modpack project supplied the instance icon.
+func (m *Manager) SetIconSource(id, source string) error {
+	inst, err := m.load(id)
+	if err != nil {
+		return err
+	}
+	inst.IconSource = source
+	inst.UpdatedAt = time.Now()
+	return m.save(inst)
+}
+
 // UpdateLoaderVersion persists a loader version change (e.g. after a
 // launch-time fallback upgraded a pinned loader that could not run on
 // the selected Java).

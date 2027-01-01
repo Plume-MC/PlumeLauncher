@@ -1,6 +1,7 @@
 package appmodel
 
 import (
+	"context"
 	"os"
 	"slices"
 	"strings"
@@ -562,6 +563,47 @@ func (a *App) ClearIcon(id string) {
 			a.refresh()
 		})
 	}()
+}
+
+// loadStoredIcons decodes stored instance icons missing from the
+// in-memory map, so manual and pack icons replace loader logos on load.
+func (a *App) loadStoredIcons(list []instances.Instance) {
+	if a.InstancesSvc == nil {
+		return
+	}
+	var missing []string
+	for _, inst := range list {
+		if inst.IconPath == "" {
+			continue
+		}
+		if _, ok := a.Store.Peek().Icons[inst.ID]; !ok {
+			missing = append(missing, inst.ID)
+		}
+	}
+	for _, id := range missing {
+		a.ReloadIcon(id)
+	}
+}
+
+// RefreshPackIcons re-downloads icons that came from a Modrinth project.
+// Failures are quiet: the stored icon (or loader logo) stays on screen.
+func (a *App) RefreshPackIcons(list []instances.Instance) {
+	if a.ContentSvc == nil {
+		return
+	}
+	svc := a.ContentSvc
+	for _, inst := range list {
+		if inst.IconSource == "" {
+			continue
+		}
+		id := inst.ID
+		go func() {
+			if err := svc.RefreshInstanceIcon(context.Background(), id); err != nil {
+				return
+			}
+			a.ReloadIcon(id)
+		}()
+	}
 }
 
 // ReloadIcon decodes the stored icon into the model's bitmap map.

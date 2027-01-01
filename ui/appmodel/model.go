@@ -171,14 +171,18 @@ func (a *App) SetInstances(list []instances.Instance) {
 		}
 		return 0
 	})
+	withIcons := make([]instances.Instance, len(sorted))
+	copy(withIcons, sorted)
 	a.Store.Update(func(m *Model) {
-		m.Instances = sorted
-		for _, inst := range sorted {
+		m.Instances = withIcons
+		for _, inst := range withIcons {
 			if _, ok := m.States[inst.ID]; !ok {
 				m.States[inst.ID] = string(inst.State)
 			}
 		}
 	})
+	a.loadStoredIcons(withIcons)
+	a.RefreshPackIcons(withIcons)
 }
 
 // StateOf reads one instance state from the store snapshot.
