@@ -205,6 +205,7 @@ func modrinthFilterBar(a *appmodel.App) {
 				{"quilt", "Quilt"},
 				{"forge", "Forge"},
 				{"neoforge", "NeoForge"},
+				{"legacyfabric", "Legacy Fabric"},
 			}
 			loaderLabel := func(v string) string {
 				for _, o := range loaderOptions {
@@ -337,19 +338,6 @@ func modrinthDetailSignature(st appmodel.ModrinthState) string {
 }
 
 func unsupportedPackLoader(st appmodel.ModrinthState) bool {
-	if st.Kind != "modpack" {
-		return false
-	}
-	for _, v := range st.Versions {
-		if v.ID != st.SelectedVersionID {
-			continue
-		}
-		for _, loader := range v.Loaders {
-			if loader == "forge" || loader == "neoforge" {
-				return true
-			}
-		}
-	}
 	return false
 }
 

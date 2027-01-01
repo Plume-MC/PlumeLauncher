@@ -131,3 +131,29 @@ func TestLaunchRequiredMajorPrefersDetailJavaVersion(t *testing.T) {
 		t.Fatalf("plain detail required = %d, want 8", got)
 	}
 }
+
+func TestLoaderVersionFromDetailIDForForgeAndNeoForge(t *testing.T) {
+	forge := &instances.Instance{Loader: instances.LoaderForge, MCVersion: "1.20.1"}
+	if got := loaderVersionFromDetailID("1.20.1-forge-47.4.32", forge); got != "47.4.32" {
+		t.Errorf("forge = %q, want 47.4.32", got)
+	}
+	neoLegacy := &instances.Instance{Loader: instances.LoaderNeoForge, MCVersion: "1.20.1"}
+	if got := loaderVersionFromDetailID("1.20.1-forge-47.1.106", neoLegacy); got != "1.20.1-47.1.106" {
+		t.Errorf("neoforge legacy = %q, want 1.20.1-47.1.106", got)
+	}
+	neo := &instances.Instance{Loader: instances.LoaderNeoForge, MCVersion: "1.21.1"}
+	if got := loaderVersionFromDetailID("neoforge-21.1.269", neo); got != "21.1.269" {
+		t.Errorf("neoforge = %q, want 21.1.269", got)
+	}
+}
+
+func TestLoaderJavaUnsupportedIsIncompatible(t *testing.T) {
+	err := loaderJavaUnsupportedError(instances.LoaderNeoForge, 25)
+	svcErr, ok := err.(*ServiceError)
+	if !ok || svcErr.Code != ErrCodeIncompatible {
+		t.Fatalf("error = %#v, want INCOMPATIBLE ServiceError", err)
+	}
+	if !strings.Contains(svcErr.Message, "neoforge") || !strings.Contains(svcErr.Message, "Java 25") {
+		t.Fatalf("message = %q, want loader and Java major", svcErr.Message)
+	}
+}

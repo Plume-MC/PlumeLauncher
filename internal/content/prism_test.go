@@ -97,9 +97,9 @@ func TestImportPrismRejectsUnsupportedLoaderAndTraversal(t *testing.T) {
 	before, _ := manager.Instances.List()
 
 	forge := filepath.Join(t.TempDir(), "forge")
-	writePrismFolder(t, forge, `{"formatVersion":1,"components":[{"uid":"net.minecraft","version":"1.20.1"},{"uid":"net.minecraftforge","version":"47.2.0"}]}`)
+	writePrismFolder(t, forge, `{"formatVersion":1,"components":[{"uid":"net.minecraft","version":"1.20.1"},{"uid":"com.mumfrey.liteloader","version":"1.12"}]}`)
 	if _, err := manager.ImportPrism(context.Background(), forge, "", false, nil); !errors.Is(err, ErrUnsupportedLoader) {
-		t.Fatalf("forge err = %v, want ErrUnsupportedLoader", err)
+		t.Fatalf("liteloader err = %v, want ErrUnsupportedLoader", err)
 	}
 
 	badZip := filepath.Join(t.TempDir(), "bad.zip")

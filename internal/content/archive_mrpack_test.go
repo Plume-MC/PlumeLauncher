@@ -58,10 +58,10 @@ func TestImportLocalMRPackCreatesInstance(t *testing.T) {
 func TestImportLocalMRPackRejectsUnsupportedLoaderAndTraversal(t *testing.T) {
 	mgr, _, _ := fixtureManager(t)
 	before, _ := mgr.Instances.List()
-	forge := filepath.Join(t.TempDir(), "forge.mrpack")
-	writeZipFixture(t, forge, map[string]string{"modrinth.index.json": `{"formatVersion":1,"game":"minecraft","name":"Forge Pack","dependencies":{"minecraft":"1.21.4","forge":"52.0.1"},"files":[]}`})
-	if _, err := mgr.ImportMRPack(context.Background(), forge, "", nil); !errors.Is(err, ErrUnsupportedLoader) || !errors.Is(err, ErrValidation) {
-		t.Fatalf("forge err = %v, want unsupported loader validation", err)
+	bad := filepath.Join(t.TempDir(), "bad.mrpack")
+	writeZipFixture(t, bad, map[string]string{"modrinth.index.json": `{"formatVersion":1,"game":"minecraft","name":"Lite","dependencies":{"minecraft":"1.21.4","liteloader":"1.12"},"files":[]}`})
+	if _, err := mgr.ImportMRPack(context.Background(), bad, "", nil); !errors.Is(err, ErrValidation) {
+		t.Fatalf("unsupported loader err = %v, want validation", err)
 	}
 
 	traversal := filepath.Join(t.TempDir(), "traversal.mrpack")

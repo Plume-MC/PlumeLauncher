@@ -68,6 +68,8 @@ type Instance struct {
 	UpdatedAt     time.Time     `json:"updatedAt"`
 	// IconPath is the annex A-4 custom icon file name, omitted when unset.
 	IconPath string `json:"iconPath,omitempty"`
+	// IconSource is "modrinth:<project-id>" when a modpack icon is stored.
+	IconSource string `json:"iconSource,omitempty"`
 	// LastPlayedAt and PlaytimeSeconds are annex A-1, omitted when never played.
 	LastPlayedAt    *time.Time `json:"lastPlayedAt,omitempty"`
 	PlaytimeSeconds int64      `json:"playtimeSeconds,omitempty"`
@@ -77,9 +79,12 @@ type Instance struct {
 type LoaderType string
 
 const (
-	LoaderVanilla LoaderType = "vanilla"
-	LoaderFabric  LoaderType = "fabric"
-	LoaderQuilt   LoaderType = "quilt"
+	LoaderVanilla      LoaderType = "vanilla"
+	LoaderFabric       LoaderType = "fabric"
+	LoaderQuilt        LoaderType = "quilt"
+	LoaderForge        LoaderType = "forge"
+	LoaderNeoForge     LoaderType = "neoforge"
+	LoaderLegacyFabric LoaderType = "legacyfabric"
 )
 
 // Settings holds per-instance launch settings.

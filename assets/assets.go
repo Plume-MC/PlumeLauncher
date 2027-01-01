@@ -77,7 +77,7 @@ func init() {
 	logo = mustBitmap("plume-logo.png")
 	logo512 = mustBitmap("plume-logo-512.png")
 	loaders = map[string]*ui.Bitmap{}
-	for _, name := range []string{"vanilla", "fabric", "quilt"} {
+	for _, name := range []string{"vanilla", "fabric", "quilt", "forge", "neoforge", "legacyfabric"} {
 		data, err := loaderFiles.ReadFile("loaders/" + name + ".png")
 		if err != nil {
 			log.Fatalf("assets: loader %s: %v", name, err)
@@ -131,8 +131,8 @@ func MarkSVG() *ui.SVG {
 	return ui.MustParseSVG(data)
 }
 
-// LoaderIcon returns the loader logo for "vanilla", "fabric" or "quilt";
-// unknown loaders fall back to vanilla.
+// LoaderIcon returns the loader logo for a supported loader; unknown
+// loaders fall back to vanilla.
 func LoaderIcon(loader string) *ui.Bitmap {
 	if b, ok := loaders[loader]; ok {
 		return b

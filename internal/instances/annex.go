@@ -5,7 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	_ "image/gif"
+	_ "image/jpeg"
 	"image/png"
+
+	_ "golang.org/x/image/webp"
 	"os"
 	"path/filepath"
 	"strings"
@@ -49,6 +53,7 @@ func (m *Manager) SetIcon(id string, data []byte) error {
 		return err
 	}
 	inst.IconPath = "icon.png"
+	inst.IconSource = ""
 	inst.UpdatedAt = time.Now()
 	return m.save(inst)
 }
@@ -65,6 +70,7 @@ func (m *Manager) ClearIcon(id string) error {
 		return err
 	}
 	inst.IconPath = ""
+	inst.IconSource = ""
 	inst.UpdatedAt = time.Now()
 	return m.save(inst)
 }

@@ -63,14 +63,14 @@ func TestParseModpackIndexRejectsInvalid(t *testing.T) {
 	}
 }
 
-func TestModpackLoaderUnsupportedForge(t *testing.T) {
+func TestModpackLoaderAcceptsForge(t *testing.T) {
 	idx, err := ParseModpackIndex(strings.NewReader(`{"formatVersion":1,"dependencies":{"minecraft":"1.21.4","forge":"52.0.1"},"files":[]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, _, key, supported := idx.Loader()
-	if supported || key != "forge" {
-		t.Errorf("forge pack loader key=%q supported=%v, want forge/false", key, supported)
+	loaderType, version, key, supported := idx.Loader()
+	if !supported || key != "forge" || loaderType != "forge" || version != "52.0.1" {
+		t.Errorf("forge pack loader = %q %q key=%q supported=%v", loaderType, version, key, supported)
 	}
 }
 

@@ -45,7 +45,20 @@ func (s *HomeService) SupportedVersions(loader string) ([]string, error) {
 		}
 		return versions, nil
 	}
-	if loader != "fabric" && loader != "quilt" {
+	if loader == "forge" || loader == "neoforge" {
+		var versions []string
+		var err error
+		if loader == "neoforge" {
+			versions, err = client.NeoForgeGameVersions(context.Background())
+		} else {
+			versions, err = client.ForgeGameVersions(context.Background())
+		}
+		if err != nil {
+			return nil, NewUpstreamError("Unable to load version details. Check your connection and try again.")
+		}
+		return versions, nil
+	}
+	if loader != "fabric" && loader != "quilt" && loader != "legacyfabric" {
 		return nil, NewValidationError("Pick a valid loader.", "loader")
 	}
 	versions, err := client.SupportedLoaderVersions(context.Background(), loader)
@@ -57,7 +70,21 @@ func (s *HomeService) SupportedVersions(loader string) ([]string, error) {
 
 // LoaderVersions returns versions of the selected Fabric or Quilt loader.
 func (s *HomeService) LoaderVersions(loader, gameVersion string) ([]string, error) {
-	if loader != "fabric" && loader != "quilt" {
+	if loader == "forge" || loader == "neoforge" {
+		client := metadata.NewClient(s.DataRoot)
+		var versions []string
+		var err error
+		if loader == "neoforge" {
+			versions, err = client.NeoForgeLoaderVersions(context.Background(), gameVersion)
+		} else {
+			versions, err = client.ForgeLoaderVersions(context.Background(), gameVersion)
+		}
+		if err != nil {
+			return nil, NewUpstreamError("Unable to load loader versions. Check your connection and try again.")
+		}
+		return versions, nil
+	}
+	if loader != "fabric" && loader != "quilt" && loader != "legacyfabric" {
 		return nil, NewValidationError("Pick a valid loader.", "loader")
 	}
 	versions, err := metadata.NewClient(s.DataRoot).LoaderVersions(context.Background(), loader, gameVersion)
@@ -106,6 +133,12 @@ func parseLoader(value string) (instances.LoaderType, error) {
 		return instances.LoaderFabric, nil
 	case "quilt":
 		return instances.LoaderQuilt, nil
+	case "legacyfabric":
+		return instances.LoaderLegacyFabric, nil
+	case "forge":
+		return instances.LoaderForge, nil
+	case "neoforge":
+		return instances.LoaderNeoForge, nil
 	default:
 		return "", NewValidationError("Pick a valid loader.", "loader")
 	}
@@ -128,6 +161,12 @@ func (s *HomeService) resolveInstanceDetailForJava(ctx context.Context, inst *in
 		detail, err = client.ResolveFabricForJava(ctx, inst.MCVersion, inst.LoaderVersion, javaMajor)
 	case instances.LoaderQuilt:
 		detail, err = client.ResolveQuiltForJava(ctx, inst.MCVersion, inst.LoaderVersion, javaMajor)
+	case instances.LoaderLegacyFabric:
+		detail, err = client.ResolveLegacyFabricForJava(ctx, inst.MCVersion, inst.LoaderVersion, javaMajor)
+	case instances.LoaderForge:
+		detail, err = client.ResolveForgeForJava(ctx, inst.MCVersion, inst.LoaderVersion, javaMajor)
+	case instances.LoaderNeoForge:
+		detail, err = client.ResolveNeoForgeForJava(ctx, inst.MCVersion, inst.LoaderVersion, javaMajor)
 	default:
 		detail, err = client.ResolveVersionChain(ctx, inst.MCVersion)
 	}

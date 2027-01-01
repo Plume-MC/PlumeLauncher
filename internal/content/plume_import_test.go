@@ -111,7 +111,7 @@ func TestImportPlumeArchiveRejectsExtraEntryAndUnsupportedLoader(t *testing.T) {
 	if _, err := manager.ImportPlumeArchive(context.Background(), zipPath, "", nil); !errors.Is(err, ErrValidation) {
 		t.Fatalf("extra entry err = %v", err)
 	}
-	forge := strings.Replace(manifest, `"loader":"fabric"`, `"loader":"forge"`, 1)
+	forge := strings.Replace(manifest, `"loader":"fabric"`, `"loader":"liteloader"`, 1)
 	buildPlumeZip(t, zipPath2, forge, map[string]string{"payload/mods/a.jar": body, "payload/config/x.toml": "abcde"})
 	if _, err := manager.ImportPlumeArchive(context.Background(), zipPath2, "", nil); !errors.Is(err, ErrUnsupportedLoader) {
 		t.Fatalf("forge err = %v, want ErrUnsupportedLoader", err)

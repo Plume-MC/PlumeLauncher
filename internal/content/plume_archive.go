@@ -105,8 +105,11 @@ func validatePlumeManifest(m *PlumeArchiveManifest) error {
 	switch instances.LoaderType(m.Instance.Loader) {
 	case instances.LoaderVanilla:
 		m.Instance.LoaderVersion = ""
-	case instances.LoaderFabric, instances.LoaderQuilt:
+	case instances.LoaderFabric, instances.LoaderQuilt, instances.LoaderForge, instances.LoaderNeoForge, instances.LoaderLegacyFabric:
 		if strings.ContainsAny(m.Instance.LoaderVersion, "/\\") || strings.ContainsRune(m.Instance.LoaderVersion, 0) {
+			return ErrValidation
+		}
+		if (m.Instance.Loader == string(instances.LoaderForge) || m.Instance.Loader == string(instances.LoaderNeoForge)) && strings.TrimSpace(m.Instance.LoaderVersion) == "" {
 			return ErrValidation
 		}
 	default:

@@ -225,3 +225,23 @@ func TestImportCardShowsErrorWithDismiss(t *testing.T) {
 		t.Fatal("dismiss did not clear error")
 	}
 }
+
+func TestDownloadCardShowsFinalizingPhase(t *testing.T) {
+	a := appmodel.NewApp()
+	a.SetActivity(func(v *appmodel.Activity) { v.PanelOpen = true })
+	a.Apply(services.Event{Name: services.EventDownloadProgress, Data: services.DownloadProgressEvent{
+		InstanceID: "i1", Status: "verifying", FileProgress: 425, TotalFiles: 425,
+		ByteProgress: 265 << 20, TotalBytes: 265 << 20,
+	}})
+	tt := ui.NewTester(func() { View(a) }, 500, 440)
+	if err := tt.Click("Downloads"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("Finalizing install") || tt.HasText("Installing files") || tt.HasText("Cancel download") {
+		t.Fatalf("verifying card wrong, texts %q", tt.Texts())
+	}
+	if !tt.HasText("425/425 files") {
+		t.Fatalf("progress missing, texts %q", tt.Texts())
+	}
+}

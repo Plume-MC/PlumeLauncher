@@ -4,7 +4,6 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
-	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -116,12 +115,12 @@ func TestInstallModpackRejectsUnsupportedLoaderWithoutInstance(t *testing.T) {
 	mgr.ValidateURL = func(string) error { return nil }
 
 	_, err := mgr.InstallModpack(context.Background(), "packforge", "", nil)
-	if !errors.Is(err, ErrValidation) {
-		t.Fatalf("err = %v, want ErrValidation (unsupported loader)", err)
+	if err != nil {
+		t.Fatalf("forge modpack install: %v", err)
 	}
 	after, _ := mgr.Instances.List()
-	if len(after) != len(before) {
-		t.Fatalf("instances before=%d after=%d, want unchanged", len(before), len(after))
+	if len(after) != len(before)+1 {
+		t.Fatalf("instances before=%d after=%d, want new forge instance", len(before), len(after))
 	}
 }
 func TestInstallModpackUsesNameOverride(t *testing.T) {

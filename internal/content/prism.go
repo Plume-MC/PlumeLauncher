@@ -77,7 +77,13 @@ func resolvePrismInstance(cfg map[string]string, pack *prismPack) (prismInstance
 			out.Loader, out.LoaderVersion = instances.LoaderFabric, c.Version
 		case "org.quiltmc.quilt-loader":
 			out.Loader, out.LoaderVersion = instances.LoaderQuilt, c.Version
-		case "net.minecraftforge", "net.neoforged", "com.mumfrey.liteloader":
+		case "net.minecraftforge":
+			out.Loader, out.LoaderVersion = instances.LoaderForge, c.Version
+		case "net.neoforged", "net.neoforged.neoforge":
+			out.Loader, out.LoaderVersion = instances.LoaderNeoForge, c.Version
+		case "org.legacyfabric.legacy-fabric-loader", "net.legacyfabric.legacy-fabric-loader", "legacyfabric":
+			out.Loader, out.LoaderVersion = instances.LoaderLegacyFabric, c.Version
+		case "com.mumfrey.liteloader":
 			return prismInstance{}, unsupportedLoaderError(c.UID)
 		}
 	}

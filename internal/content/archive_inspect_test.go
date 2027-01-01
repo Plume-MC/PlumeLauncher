@@ -61,10 +61,10 @@ func TestPreviewImportRejectsUnknownAndUnsupportedLoader(t *testing.T) {
 	if _, err := manager.PreviewImport(context.Background(), filepath.Join(t.TempDir(), "nope.zip")); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("missing err = %v", err)
 	}
-	forge := filepath.Join(t.TempDir(), "forge.mrpack")
-	writeZipFixture(t, forge, map[string]string{"modrinth.index.json": `{"formatVersion":1,"game":"minecraft","name":"Forge","dependencies":{"minecraft":"1.21.4","forge":"52"},"files":[]}`})
-	if _, err := manager.PreviewImport(context.Background(), forge); !errors.Is(err, ErrUnsupportedLoader) {
-		t.Fatalf("forge err = %v, want ErrUnsupportedLoader", err)
+	liteloader := filepath.Join(t.TempDir(), "liteloader.mrpack")
+	writeZipFixture(t, liteloader, map[string]string{"modrinth.index.json": `{"formatVersion":1,"game":"minecraft","name":"Lite","dependencies":{"minecraft":"1.21.4","liteloader":"1.12"},"files":[]}`})
+	if _, err := manager.PreviewImport(context.Background(), liteloader); !errors.Is(err, ErrValidation) {
+		t.Fatalf("unsupported loader err = %v, want ErrValidation", err)
 	}
 	if _, err := os.Stat(unknown); err != nil {
 		t.Fatal(err)

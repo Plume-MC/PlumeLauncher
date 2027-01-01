@@ -109,6 +109,14 @@ type modrinthCacheEntry struct {
 	body    []byte
 }
 
+// ModrinthIconSource identifies the project that supplied an instance icon.
+func ModrinthIconSource(projectID string) string {
+	if projectID == "" {
+		return ""
+	}
+	return "modrinth:" + projectID
+}
+
 // ModrinthClient talks to the Labrinth API v2.
 type ModrinthClient struct {
 	baseURL    string

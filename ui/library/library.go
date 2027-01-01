@@ -40,12 +40,17 @@ var (
 	searchSt    = s.Of(s.Width(s.Fill), s.Height(40), s.FontSize(13))
 )
 
-var loaderChoices = []string{"", "vanilla", "fabric", "quilt"}
+var loaderChoices = []string{"", "vanilla", "fabric", "quilt", "legacyfabric", "forge", "neoforge"}
 var sortChoices = []string{"recent", "newest", "oldest", "name"}
 
 func loaderLabel(v string) string {
-	if v == "" {
+	switch v {
+	case "":
 		return "All loaders"
+	case "legacyfabric":
+		return "Legacy Fabric"
+	case "neoforge":
+		return "NeoForge"
 	}
 	return strings.ToUpper(v[:1]) + v[1:]
 }

@@ -82,7 +82,7 @@ func TestServiceTransferMapsValidationAndCancel(t *testing.T) {
 
 func TestServiceUnsupportedLoaderIsIncompatible(t *testing.T) {
 	svc, _, _ := newContentServiceFixture(t)
-	pack := filepath.Join(t.TempDir(), "forge.mrpack")
+	pack := filepath.Join(t.TempDir(), "liteloader.mrpack")
 	payload, err := contentExportForgeFixture()
 	if err != nil {
 		t.Fatal(err)
@@ -91,7 +91,7 @@ func TestServiceUnsupportedLoaderIsIncompatible(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := svc.PreviewImport(context.Background(), pack); serviceCode(err) != services.ErrCodeIncompatible {
-		t.Fatalf("forge preview err = %v, want INCOMPATIBLE", err)
+		t.Fatalf("unsupported loader preview err = %v, want INCOMPATIBLE", err)
 	}
 }
 
@@ -110,7 +110,7 @@ func contentExportForgeFixture() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := w.Write([]byte(`{"formatVersion":1,"game":"minecraft","name":"Forge Pack","dependencies":{"minecraft":"1.20.1","forge":"47.2.0"},"files":[]}`)); err != nil {
+	if _, err := w.Write([]byte(`{"formatVersion":1,"game":"minecraft","name":"Forge Pack","dependencies":{"minecraft":"1.20.1","liteloader":"1.12"},"files":[]}`)); err != nil {
 		return nil, err
 	}
 	if err := zw.Close(); err != nil {

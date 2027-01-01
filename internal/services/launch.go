@@ -142,6 +142,7 @@ func (s *LaunchService) monitor(cmd *exec.Cmd, opts launch.Options, op *instance
 		emit(s.Events, EventLaunchState, LaunchStateEvent{OperationID: op.ID, InstanceID: opts.VersionID, State: "stopped"})
 		return
 	}
+	dedupe := newLogDeduper(128)
 	err := launch.MonitorWithStart(cmd, func(line string, isStderr bool) {
 		level := launchLogLevel(line, isStderr)
 		if isStderr {
@@ -151,6 +152,9 @@ func (s *LaunchService) monitor(cmd *exec.Cmd, opts launch.Options, op *instance
 				stderr = stderr[1:]
 			}
 			stderrMu.Unlock()
+		}
+		if !dedupe.allow(line) {
+			return
 		}
 		emit(s.Events, EventLogLine, LogLineEvent{Level: level, Message: launch.Redact(line, opts.AccessToken), OperationID: op.ID, InstanceID: opts.VersionID})
 		if s.Logger != nil {

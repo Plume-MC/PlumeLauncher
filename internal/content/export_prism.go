@@ -22,6 +22,12 @@ func prismLoaderUID(loader instances.LoaderType) (string, bool) {
 		return "net.fabricmc.fabric-loader", true
 	case instances.LoaderQuilt:
 		return "org.quiltmc.quilt-loader", true
+	case instances.LoaderForge:
+		return "net.minecraftforge", true
+	case instances.LoaderNeoForge:
+		return "net.neoforged", true
+	case instances.LoaderLegacyFabric:
+		return "org.legacyfabric.legacy-fabric-loader", true
 	case "", instances.LoaderVanilla:
 		return "", true
 	}
